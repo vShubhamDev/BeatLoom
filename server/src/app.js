@@ -54,7 +54,7 @@ const resolveAllowedOrigins = () => {
   ]
     .filter(Boolean)
     .flatMap((v) => v.split(","))
-    .map((v) => v.trim())
+    .map((v) => v.trim().replace(/\/$/, ""))
     .filter(Boolean);
 };
 
