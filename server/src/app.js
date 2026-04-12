@@ -321,43 +321,59 @@ const activeDownloads = new Map();
 // ──────────────────────────────────────────────────────────────────────────
 // GET /api/audio — stream YouTube via youtube-dl-exec (Cached Concurrent)
 // ──────────────────────────────────────────────────────────────────────────
+
 app.get('/api/audio', async (req, res) => {
   const videoUrl = req.query.url;
-
-  if (!videoUrl || typeof videoUrl !== 'string') {
-    return res.status(400).json({ error: 'Valid YouTube URL is required' });
+  const match = videoUrl?.match(/(?:v=|\/)([0-9A-Za-z_-]{11})/);
+  const videoId = match?.[1];
+  
+  if (!videoId) {
+    return res.status(400).json({ error: 'Invalid YouTube URL' });
   }
-
-  const match = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
-  const videoId = match ? match[1] : Buffer.from(videoUrl).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 11);
-
-  try {
-    if (!activeDownloads.has(videoId)) {
-      const urlPromise = yt(videoUrl, {
-        getUrl: true,
-        f: 'bestaudio',
-      });
-      activeDownloads.set(videoId, urlPromise);
-
-      // Clean up cache after 1 hour
-      setTimeout(() => {
-        activeDownloads.delete(videoId);
-        logger.info(`[🗑️] Cleaned up cached exact URL for: ${videoId}`);
-      }, 60 * 60 * 1000);
-    }
-
-    const directUrlInfo = await activeDownloads.get(videoId);
-
-    if (directUrlInfo) {
-      logger.info(`[🎵] Redirecting player to direct YouTube stream URL for ${videoId}`);
-      return res.redirect(directUrlInfo);
-    }
-  } catch (error) {
-    logger.error(`❌ Server error fetching direct URL: ${error.message}`);
-    activeDownloads.delete(videoId);
-    if (!res.headersSent) res.status(500).json({ error: error.message || 'Internal server error' });
-  }
+  
+  const audioUrl = `https://api.waka.wf/audio/${videoId}`;
+  logger.info(`[🎵 AUDIO] Proxy streaming: ${videoId}`);
+  res.redirect(302, audioUrl);
 });
+
+// -------------------------------------------old code - 13-04-2026
+// app.get('/api/audio', async (req, res) => {
+//   const videoUrl = req.query.url;
+
+//   if (!videoUrl || typeof videoUrl !== 'string') {
+//     return res.status(400).json({ error: 'Valid YouTube URL is required' });
+//   }
+
+//   const match = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
+//   const videoId = match ? match[1] : Buffer.from(videoUrl).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 11);
+
+//   try {
+//     if (!activeDownloads.has(videoId)) {
+//       const urlPromise = yt(videoUrl, {
+//         getUrl: true,
+//         f: 'bestaudio',
+//       });
+//       activeDownloads.set(videoId, urlPromise);
+
+//       // Clean up cache after 1 hour
+//       setTimeout(() => {
+//         activeDownloads.delete(videoId);
+//         logger.info(`[🗑️] Cleaned up cached exact URL for: ${videoId}`);
+//       }, 60 * 60 * 1000);
+//     }
+
+//     const directUrlInfo = await activeDownloads.get(videoId);
+
+//     if (directUrlInfo) {
+//       logger.info(`[🎵] Redirecting player to direct YouTube stream URL for ${videoId}`);
+//       return res.redirect(directUrlInfo);
+//     }
+//   } catch (error) {
+//     logger.error(`❌ Server error fetching direct URL: ${error.message}`);
+//     activeDownloads.delete(videoId);
+//     if (!res.headersSent) res.status(500).json({ error: error.message || 'Internal server error' });
+//   }
+// });
 // ─── 404 & Error handlers ──────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
