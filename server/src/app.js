@@ -83,6 +83,9 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(morgan("dev"));
 
+// ─── Trust Proxy - Rate limit error fix 
+app.set('trust proxy', 1);
+
 // ─── Cloudinary Config ───────────────────────────────────────────────────────
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
