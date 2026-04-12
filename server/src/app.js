@@ -316,7 +316,7 @@ app.get("/youtube/search", async (req, res) => {
   }
 });
 
-const activeDownloads = new Map();
+// const activeDownloads = new Map();
 
 // ──────────────────────────────────────────────────────────────────────────
 // GET /api/audio — stream YouTube via youtube-dl-exec (Cached Concurrent)
