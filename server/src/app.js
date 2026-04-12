@@ -220,7 +220,7 @@ app.post("/youtube/add", async (req, res) => {
 
   try {
     const room = ensureRoom(roomId);
-    
+
     // Add temporary processing placeholder
     room.audioSources.push({
       title,
@@ -240,18 +240,18 @@ app.post("/youtube/add", async (req, res) => {
     (async () => {
       try {
         const directUrl = await yt(youtubeWatchUrl, { getUrl: true, f: 'bestaudio' });
-        
+
         const { data: audioStream, headers } = await axios({
           method: "GET",
           url: directUrl,
           responseType: "stream"
         });
-        
+
         const b2ObjectKey = `yt-audio-${roomId}-${videoId}-${Date.now()}.webm`;
         const contentType = headers["content-type"] || "audio/webm";
-        
+
         const b2Url = await uploadToB2(b2ObjectKey, audioStream, contentType);
-        
+
         // Update room track details
         const tIndex = room.audioSources.findIndex(t => t.videoId === videoId && t.isDownloading);
         if (tIndex !== -1) {
@@ -267,7 +267,7 @@ app.post("/youtube/add", async (req, res) => {
         } catch (e) {
           logger.warn(`Track DB save skipped: ${e.message}`);
         }
-        
+
         logger.info(`[YOUTUBE_B2_SUCCESS] Uploaded to ${b2Url}`);
       } catch (err) {
         logger.error(`[YOUTUBE_B2_ERROR] Failed during background upload for ${videoId}: ${err.message}`);
@@ -327,7 +327,7 @@ app.get('/api/audio', async (req, res) => {
 
   const match = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
   const videoId = match ? match[1] : Buffer.from(videoUrl).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 11);
-  
+
   try {
     if (!activeDownloads.has(videoId)) {
       const urlPromise = yt(videoUrl, {

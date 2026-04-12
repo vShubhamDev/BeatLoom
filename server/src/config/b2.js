@@ -1,6 +1,6 @@
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
-import { logger } from "../../utils/logger.js";
+import { logger } from "../utils/logger.js";
 
 const b2Endpoint = process.env.B2_ENDPOINT;
 const b2Bucket = process.env.B2_BUCKET;
