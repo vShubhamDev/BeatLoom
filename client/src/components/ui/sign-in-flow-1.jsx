@@ -329,7 +329,7 @@ export const SignInPage = ({ className }) => {
       setTimeout(() => setInitialCanvasVisible(false), 50);
       setTimeout(() => {
         setStep("success");
-        setTimeout(() => window.location.href = "/", 1000);
+        setTimeout(() => window.location.href = "/dashboard", 1000);
       }, 1500);
 
     } catch (err) {
