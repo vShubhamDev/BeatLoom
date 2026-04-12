@@ -1,0 +1,160 @@
+/**
+ * What: Business logic for room management and playback states.
+ * Why: To keep logic away from the socket transport layer, making it easy to test and maintain.
+ */
+
+import { rooms, socketToRoom } from "./state.js";
+import { SYNC_CONSTANTS, ROOM_CONSTANTS } from "../../config/constants.js";
+import { calculateCurrentPosition } from "../../utils/sync.utils.js";
+
+// Helper to find the room a socket belongs to
+export const getJoinedRoomId = (socketId) => socketToRoom.get(socketId);
+
+// Beatsync Ref: Create a new room with starting state
+export const ensureRoom = (roomId) => {
+  if (!rooms[roomId]) {
+    rooms[roomId] = {
+      roomId,
+      users: [],
+      hostId: null,
+      currentAudio: null,
+      isPlaying: false,
+      startTime: null,
+      currentPosition: 0,
+      audioSources: [], // Holds { title, url, type }
+      clientStats: new Map(), // Record RTT feedback for dynamic buffer
+    };
+  }
+  return rooms[roomId];
+};
+
+// Beatsync Ref: Host-only playback control logic
+export const isHost = (socketParticipantId, room) => socketParticipantId === room.hostId;
+
+// Beatsync Ref: Join room with capacity limit and host check
+export const joinRoom = ({ socketId, participantId, roomId, username }) => {
+  const room = ensureRoom(roomId);
+  
+  if (room.users.length >= ROOM_CONSTANTS.MAX_USERS) {
+    throw new Error("Room capacity reached");
+  }
+
+  const existingUser = room.users.find(u => u.participantId === participantId);
+  if (existingUser) {
+    socketToRoom.delete(existingUser.socketId);
+    existingUser.socketId = socketId;
+    existingUser.username = username || existingUser.username || "User";
+  } else {
+    room.users.push({ participantId, socketId, username: username || "User" });
+  }
+
+  // Assign host if first user
+  if (!room.hostId) room.hostId = participantId;
+
+  socketToRoom.set(socketId, roomId);
+  return room;
+};
+
+// Beatsync Ref: Room Cleanup and Host Re-election
+export const leaveRoom = ({ socketId, participantId }) => {
+  const roomId = getJoinedRoomId(socketId);
+  if (!roomId || !rooms[roomId]) return { roomId: null };
+
+  const room = rooms[roomId];
+  const wasHost = room.hostId === participantId;
+  
+  room.users = room.users.filter(u => u.participantId !== participantId);
+  socketToRoom.delete(socketId);
+
+  if (room.users.length === 0) {
+    // Identify uploaded local files to Cloudinary and B2
+    const cloudinaryIds = room.audioSources
+      .filter(source => source.type === "local" && source.cloudinaryId)
+      .map(source => source.cloudinaryId);
+      
+    // Identify tracked YouTube-B2 objects
+    const b2Objects = room.audioSources
+      .filter(source => source.type === "youtube-b2" && source.b2ObjectKey)
+      .map(source => source.b2ObjectKey);
+      
+    if (cloudinaryIds.length > 0 || b2Objects.length > 0) {
+      console.log(`[Room ${roomId}] Scheduling cleanup for ${cloudinaryIds.length} Cloudinary audios and ${b2Objects.length} B2 objects in 30 minutes`);
+      
+      // Schedule cleanup for 30 minutes later matching user request (30 min of 1 hr)
+      setTimeout(async () => {
+        try {
+          if (cloudinaryIds.length > 0) {
+            const { v2: cloudinary } = await import("cloudinary");
+            console.log(`[Room ${roomId}] Executing scheduled Cloudinary cleanup...`);
+            for (const publicId of cloudinaryIds) {
+              // Audio files uploaded to cloudinary via auto are flagged as 'video' resource_type
+              await cloudinary.uploader.destroy(publicId, { resource_type: "video" }).catch(() => {});
+            }
+            console.log(`[Room ${roomId}] Completed Cloudinary cleanup.`);
+          }
+
+          if (b2Objects.length > 0) {
+            const { deleteFromB2 } = await import("../../config/b2.js");
+            console.log(`[Room ${roomId}] Executing scheduled B2 cleanup...`);
+            for (const key of b2Objects) {
+              await deleteFromB2(key).catch(() => {});
+            }
+            console.log(`[Room ${roomId}] Completed B2 cleanup.`);
+          }
+        } catch (err) {
+          console.error(`[Room ${roomId}] Cleanup failed: ${err.message}`);
+        }
+      }, 30 * 60 * 1000); // 30 minutes delay
+    }
+
+    delete rooms[roomId]; // Cleanup empty room
+    return { roomId, wasDeleted: true };
+  }
+
+  // Beatsync Ref: Automatic host reelection
+  if (wasHost) room.hostId = room.users[0].participantId;
+  
+  return { roomId, wasDeleted: false, nextHostId: room.hostId, room };
+};
+
+// Beatsync Ref: Dynamic buffer playback calculation
+export const preparePlay = ({ room, currentAudio, position }) => {
+  room.currentAudio = currentAudio ?? room.currentAudio;
+  const startPos = position ?? room.currentPosition;
+  
+  // Calculate dynamic buffer
+  let maxRTT = 0;
+  room.clientStats.forEach(stats => {
+    if (stats.rtt > maxRTT) maxRTT = stats.rtt;
+  });
+
+  const dynamicDelay = Math.max(SYNC_CONSTANTS.DEFAULT_BUFFER_MS, maxRTT + 200);
+  const startTime = Date.now() + dynamicDelay;
+
+  room.isPlaying = true;
+  room.startTime = startTime;
+  room.currentPosition = startPos;
+
+  const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
+  const isDownloading = currentSource?.isDownloading || false;
+
+  return {
+    action: "play",
+    currentAudio: room.currentAudio,
+    isDownloading,
+    position: startPos,
+    startTime
+  };
+};
+
+export const pause = ({ room }) => {
+  room.currentPosition = calculateCurrentPosition(room.isPlaying, room.startTime, room.currentPosition);
+  room.isPlaying = false;
+  room.startTime = null;
+  
+  return {
+    action: "pause",
+    currentAudio: room.currentAudio,
+    currentPosition: room.currentPosition
+  };
+};

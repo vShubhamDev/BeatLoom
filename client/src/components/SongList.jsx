@@ -1,0 +1,196 @@
+"use client";
+
+import React from "react";
+import { motion } from "framer-motion";
+import { Play, Pause, Clock, Music, Disc3 } from "lucide-react";
+
+/**
+ * Format duration from seconds to MM:SS
+ * @param {number} seconds 
+ * @returns {string}
+ */
+const formatDuration = (seconds) => {
+  if (!seconds || isNaN(seconds)) return "--:--";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+};
+
+/**
+ * Format duration from string (e.g., "3:45") to seconds
+ * @param {string} durationStr 
+ * @returns {number}
+ */
+const parseDuration = (durationStr) => {
+  if (!durationStr) return 0;
+  const parts = durationStr.split(":");
+  if (parts.length === 2) {
+    return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+  }
+  return 0;
+};
+
+/**
+ * Song List Component
+ * @param {Object} props
+ * @param {Array} props.tracks - Array of tracks
+ * @param {string} props.currentTrackId - Currently playing track ID
+ * @param {boolean} props.isPlaying - Whether audio is playing
+ * @param {Function} props.onTrackClick - Callback when track is clicked
+ * @param {Function} props.onPlayPause - Callback for play/pause toggle
+ */
+export const SongList = ({
+  tracks = [],
+  currentTrackId,
+  isPlaying,
+  onTrackClick,
+  onPlayPause
+}) => {
+  const handleTrackClick = (track, index) => {
+    if (onTrackClick) {
+      onTrackClick(track, tracks, index);
+    }
+  };
+
+  const handlePlayPause = (e, track) => {
+    e.stopPropagation();
+    if (onPlayPause) {
+      onPlayPause(track);
+    }
+  };
+
+  if (!tracks || tracks.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <Music className="w-12 h-12 text-white/20 mx-auto mb-4" />
+        <p className="text-white/50 text-sm">No tracks available</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {tracks.map((track, index) => {
+        const isCurrentTrack = track.id === currentTrackId;
+        const trackDuration = track.duration 
+          ? (typeof track.duration === 'string' ? parseDuration(track.duration) : track.duration)
+          : 0;
+
+        return (
+          <motion.div
+            key={track.id || index}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05 }}
+            onClick={() => handleTrackClick(track, index)}
+            className={`
+              group flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all
+              ${isCurrentTrack 
+                ? "bg-[#1ed760]/10 border border-[#1ed760]/30" 
+                : "bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10"
+              }
+            `}
+          >
+            {/* Track Number / Play Button */}
+            <div className="relative w-10 h-10 shrink-0">
+              {/* Track Number */}
+              <span className={`
+                absolute inset-0 flex items-center justify-center text-sm font-medium
+                ${isCurrentTrack ? "text-[#1ed760]" : "text-white/40"}
+                group-hover:opacity-0 transition-opacity
+              `}>
+                {index + 1}
+              </span>
+              
+              {/* Play/Pause Button */}
+              <button
+                onClick={(e) => handlePlayPause(e, track)}
+                className={`
+                  absolute inset-0 flex items-center justify-center rounded-lg
+                  ${isCurrentTrack 
+                    ? "bg-[#1ed760] text-black" 
+                    : "bg-white/10 text-white opacity-0 group-hover:opacity-100"
+                  }
+                  transition-all
+                `}
+              >
+                {isCurrentTrack && isPlaying ? (
+                  <Pause className="w-4 h-4" fill="currentColor" />
+                ) : (
+                  <Play className="w-4 h-4 ml-0.5" fill="currentColor" />
+                )}
+              </button>
+            </div>
+
+            {/* Track Thumbnail */}
+            <div className="w-10 h-10 rounded-lg bg-white/10 overflow-hidden shrink-0">
+              {track.thumbnail ? (
+                <img 
+                  src={track.thumbnail} 
+                  alt={track.title}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.nextSibling.style.display = "flex";
+                  }}
+                />
+              ) : null}
+              <div 
+                className={`w-full h-full items-center justify-center ${track.thumbnail ? 'hidden' : 'flex'}`}
+              >
+                <Disc3 className="w-5 h-5 text-white/30" />
+              </div>
+            </div>
+
+            {/* Track Info */}
+            <div className="flex-1 min-w-0">
+              <h4 className={`text-sm font-medium truncate ${
+                isCurrentTrack ? "text-[#1ed760]" : "text-white"
+              }`}>
+                {track.title}
+              </h4>
+              <p className="text-xs text-white/50 truncate">
+                {track.artist}
+                {track.genre && (
+                  <span className="ml-2 text-white/30">• {track.genre}</span>
+                )}
+              </p>
+            </div>
+
+            {/* Duration */}
+            <div className="flex items-center gap-2 text-white/40 shrink-0">
+              <Clock className="w-3.5 h-3.5" />
+              <span className="text-xs font-medium">
+                {formatDuration(trackDuration)}
+              </span>
+            </div>
+
+            {/* Now Playing Indicator */}
+            {isCurrentTrack && isPlaying && (
+              <div className="flex items-end gap-0.5 h-4 shrink-0">
+                <motion.div
+                  animate={{ height: [4, 12, 4] }}
+                  transition={{ repeat: Infinity, duration: 0.5 }}
+                  className="w-1 bg-[#1ed760] rounded-full"
+                />
+                <motion.div
+                  animate={{ height: [4, 16, 4] }}
+                  transition={{ repeat: Infinity, duration: 0.5, delay: 0.1 }}
+                  className="w-1 bg-[#1ed760] rounded-full"
+                />
+                <motion.div
+                  animate={{ height: [4, 10, 4] }}
+                  transition={{ repeat: Infinity, duration: 0.5, delay: 0.2 }}
+                  className="w-1 bg-[#1ed760] rounded-full"
+                />
+              </div>
+            )}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+};
+
+export default SongList;
+

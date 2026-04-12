@@ -1,0 +1,109 @@
+import * as userService from './service.js';
+import { logger } from '../../utils/logger.js';
+
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  path: '/',
+};
+
+const ACCESS_MAX_AGE = 1 * 60 * 60 * 1000; // 1h
+const REFRESH_MAX_AGE = 15 * 24 * 60 * 60 * 1000; // 15d
+
+const setAuthCookies = (res, accessToken, refreshToken) => {
+  res.cookie('accessToken', accessToken, { ...COOKIE_OPTIONS, maxAge: ACCESS_MAX_AGE });
+  res.cookie('refreshToken', refreshToken, { ...COOKIE_OPTIONS, maxAge: REFRESH_MAX_AGE });
+};
+
+export const register = async (req, res) => {
+  try {
+    const { fullName, email, password } = req.body;
+    const { user, accessToken, refreshToken } = await userService.register({ fullName, email, password });
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(201).json({ success: true, user });
+  } catch (err) {
+    logger.error(`Register error: ${err.message}`);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const { user, accessToken, refreshToken } = await userService.login({ email, password });
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(200).json({ success: true, user });
+  } catch (err) {
+    logger.error(`Login error: ${err.message}`);
+    res.status(401).json({ success: false, message: err.message });
+  }
+};
+
+export const googleAuth = async (req, res) => {
+  try {
+    const { idToken } = req.body;
+    const { user, accessToken, refreshToken } = await userService.googleLogin(idToken);
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(200).json({ success: true, user });
+  } catch (err) {
+    logger.error(`Google Auth error: ${err.message}`);
+    res.status(401).json({ success: false, message: err.message });
+  }
+};
+
+export const refreshToken = async (req, res) => {
+  try {
+    const oldRefreshToken = req.cookies.refreshToken;
+    if (!oldRefreshToken) throw new Error('No refresh token provided');
+
+    const { accessToken, refreshToken } = await userService.refresh(oldRefreshToken);
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(200).json({ success: true });
+  } catch (err) {
+    res.status(401).json({ success: false, message: err.message });
+  }
+};
+
+export const logout = async (req, res) => {
+  try {
+    const refreshToken = req.cookies.refreshToken;
+    const logoutAll = req.query.all === 'true';
+
+    await userService.logout(req.user.id, logoutAll ? null : refreshToken);
+    
+    res.clearCookie('accessToken');
+    res.clearCookie('refreshToken');
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    await userService.requestPasswordReset(email);
+    res.status(200).json({ success: true, message: 'If an account exists, a reset link has been sent.' });
+  } catch (err) {
+    res.status(200).json({ success: true, message: 'If an account exists, a reset link has been sent.' });
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    await userService.resetPassword(token, password);
+    res.status(200).json({ success: true, message: 'Password has been reset successfully' });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const getMe = async (req, res) => {
+  res.status(200).json({ success: true, user: req.user });
+};

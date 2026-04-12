@@ -1,0 +1,186 @@
+import User from '../../models/User.js';
+import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
+
+const JWT_SECRET = process.env.JWT_SECRET || 'beatloom_access_secret_123';
+const REFRESH_SECRET = process.env.REFRESH_SECRET || 'beatloom_refresh_secret_123';
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+
+// Token expiration
+const ACCESS_TOKEN_EXPIRY = '1h'; // Short-lived
+const REFRESH_TOKEN_EXPIRY_DAYS = 15;
+
+// Helper to hash token for DB storage
+const hashToken = (token) => {
+  return crypto.createHash('sha256').update(token).digest('hex');
+};
+
+export const generateTokens = (userId) => {
+  const accessToken = jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRY });
+  // Generate a random plain text refresh token
+  const refreshToken = crypto.randomBytes(40).toString('hex');
+  return { accessToken, refreshToken };
+};
+
+export const register = async ({ fullName, email, password }) => {
+  const existingUser = await User.findOne({ email });
+  if (existingUser) throw new Error('User with this email already exists');
+
+  const username = fullName.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 1000);
+  const user = new User({ fullName, email, password, username });
+  
+  const { accessToken, refreshToken } = generateTokens(user._id);
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+
+  user.refreshTokens.push({
+    token: hashToken(refreshToken),
+    expiresAt
+  });
+
+  await user.save();
+  return { user: formatUser(user), accessToken, refreshToken };
+};
+
+export const login = async ({ email, password }) => {
+  const user = await User.findOne({ email });
+  if (!user || !(await user.comparePassword(password))) {
+    throw new Error('Invalid email or password');
+  }
+
+  const { accessToken, refreshToken } = generateTokens(user._id);
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+
+  user.refreshTokens.push({
+    token: hashToken(refreshToken),
+    expiresAt
+  });
+
+  // Limit number of active sessions if needed
+  if (user.refreshTokens.length > 5) user.refreshTokens.shift();
+
+  await user.save();
+  return { user: formatUser(user), accessToken, refreshToken };
+};
+
+export const googleLogin = async (idToken) => {
+  const ticket = await googleClient.verifyIdToken({
+    idToken,
+    audience: GOOGLE_CLIENT_ID
+  });
+  const payload = ticket.getPayload();
+  const { sub: googleId, email, name, picture } = payload;
+
+  let user = await User.findOne({ $or: [{ googleId }, { email }] });
+
+  if (!user) {
+    user = new User({
+      fullName: name,
+      email,
+      googleId,
+      avatar: picture,
+      username: name.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 1000)
+    });
+  } else if (!user.googleId) {
+    user.googleId = googleId;
+    if (!user.avatar) user.avatar = picture;
+  }
+
+  const { accessToken, refreshToken } = generateTokens(user._id);
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+
+  user.refreshTokens.push({
+    token: hashToken(refreshToken),
+    expiresAt
+  });
+
+  await user.save();
+  return { user: formatUser(user), accessToken, refreshToken };
+};
+
+export const refresh = async (oldRefreshToken) => {
+  const hashedOldToken = hashToken(oldRefreshToken);
+  const user = await User.findOne({ "refreshTokens.token": hashedOldToken });
+
+  if (!user) {
+    // Potential token reuse / theft detected
+    throw new Error('Invalid refresh token or potential session hijacking');
+  }
+
+  // Find the token index
+  const tokenIndex = user.refreshTokens.findIndex(rt => rt.token === hashedOldToken);
+  const tokenData = user.refreshTokens[tokenIndex];
+
+  if (new Date() > tokenData.expiresAt) {
+    user.refreshTokens.splice(tokenIndex, 1);
+    await user.save();
+    throw new Error('Refresh token expired');
+  }
+
+  // ROTATION: Remove old, add new
+  user.refreshTokens.splice(tokenIndex, 1);
+  const { accessToken, refreshToken } = generateTokens(user._id);
+  
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+  user.refreshTokens.push({
+    token: hashToken(refreshToken),
+    expiresAt
+  });
+
+  await user.save();
+  return { accessToken, refreshToken };
+};
+
+export const logout = async (userId, refreshToken) => {
+  if (refreshToken) {
+    const hashedToken = hashToken(refreshToken);
+    await User.findByIdAndUpdate(userId, {
+      $pull: { refreshTokens: { token: hashedToken } }
+    });
+  } else {
+    // Logout all devices
+    await User.findByIdAndUpdate(userId, { $set: { refreshTokens: [] } });
+  }
+};
+
+export const requestPasswordReset = async (email) => {
+  const user = await User.findOne({ email });
+  if (!user) throw new Error('User not found');
+
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  user.resetPasswordToken = hashToken(resetToken);
+  user.resetPasswordExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+  await user.save();
+
+  console.log(`Password reset token for ${email}: ${resetToken}`);
+  return resetToken; 
+};
+
+export const resetPassword = async (token, newPassword) => {
+  const hashedToken = hashToken(token);
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: Date.now() }
+  });
+
+  if (!user) throw new Error('Reset token is invalid or has expired');
+
+  user.password = newPassword;
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+};
+
+const formatUser = (user) => ({
+  id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  username: user.username,
+  avatar: user.avatar
+});

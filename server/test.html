@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Sync Test Client</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f7fb;
+      color: #132238;
+    }
+
+    .page {
+      max-width: 920px;
+      margin: 32px auto;
+      padding: 24px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #d8e1ec;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(19, 34, 56, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 28px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #b7c5d6;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #0f62fe;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #3a4a5f;
+    }
+
+    button.warn {
+      background: #b42318;
+    }
+
+    .status {
+      margin: 16px 0;
+      font-weight: 700;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      min-height: 280px;
+      background: #0f1720;
+      color: #d7e3f1;
+      border-radius: 12px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="card">
+      <h1>Audio Sync Test Client</h1>
+
+      <div class="grid">
+        <div>
+          <label for="serverUrl">Server URL</label>
+          <input id="serverUrl" value="" />
+        </div>
+        <div>
+          <label for="roomId">Room ID</label>
+          <input id="roomId" value="room1" />
+        </div>
+        <div>
+          <label for="participantId">Participant ID</label>
+          <input id="participantId" value="" placeholder="optional" />
+        </div>
+        <div>
+          <label for="audioUrl">Audio URL</label>
+          <input id="audioUrl" value="/song.mp3" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="connectBtn">Connect</button>
+        <button id="joinBtn">Join Room</button>
+        <button id="syncBtn" class="secondary">Sync State</button>
+        <button id="playBtn">Play</button>
+        <button id="pauseBtn" class="secondary">Pause</button>
+        <button id="resumeBtn" class="secondary">Resume</button>
+        <button id="seekBtn" class="warn">Seek 30s</button>
+      </div>
+
+      <div class="status" id="status">Disconnected</div>
+      <pre id="logs"></pre>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+  <script>
+    const serverUrlInput = document.getElementById("serverUrl");
+    
+    // Auto-detect the correct backend URL based on where the page is loaded
+    serverUrlInput.value = window.location.origin;
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      serverUrlInput.value = 'http://localhost:5000';
+    }
+
+    const roomIdInput = document.getElementById("roomId");
+    const participantIdInput = document.getElementById("participantId");
+    const audioUrlInput = document.getElementById("audioUrl");
+    const statusEl = document.getElementById("status");
+    const logsEl = document.getElementById("logs");
+
+    let socket = null;
+    let serverOffset = 0;
+    let lastKnownState = null;
+    let pendingSyncStartedAt = null;
+    let averageLatency = 0;
+    const offsetSamples = [];
+    let activeStartTime = null;
+    let activeStartPosition = 0;
+
+    // --- AudioContext State ---
+    let audioCtx = null;
+    let audioBuffer = null;
+    let activeSourceNode = null;
+    let ctxStartTime = null;
+    let ctxStartOffset = 0;
+    window.currentAudioUrl = null;
+
+    // --- Room join state guards ---
+    let isJoined = false;
+    let currentRoomId = null;
+
+    const log = (label, payload) => {
+      const time = new Date().toLocaleTimeString();
+      const line = `[${time}] ${label}${payload !== undefined ? ` ${JSON.stringify(payload)}` : ""}`;
+      logsEl.textContent = `${line}\n${logsEl.textContent}`.trim();
+    };
+
+    const updateStatus = (text) => {
+      statusEl.textContent = text;
+    };
+
+    const initAudioContext = () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    };
+
+    const stopPlayback = () => {
+      if (activeSourceNode) {
+        try { activeSourceNode.stop(); } catch(e) {}
+        activeSourceNode.disconnect();
+        activeSourceNode = null;
+      }
+      ctxStartTime = null;
+    };
+
+    const getAudioCurrentTime = () => {
+      if (!activeSourceNode || !ctxStartTime) return 0;
+      if (audioCtx.currentTime < ctxStartTime) {
+        return ctxStartOffset * 1000;
+      }
+      const elapsedSec = audioCtx.currentTime - ctxStartTime;
+      return (ctxStartOffset + (elapsedSec * activeSourceNode.playbackRate.value)) * 1000;
+    };
+
+    const getServerNow = () => Date.now() + serverOffset;
+
+    const syncTime = () => {
+      if (!socket) return;
+      pendingSyncStartedAt = Date.now();
+      socket.emit("sync_request", { clientTime: pendingSyncStartedAt });
+    };
+
+    const setAudioSource = async (source) => {
+      if (!source) return;
+
+      let fullUrl = source;
+      if (source.startsWith("/")) {
+        fullUrl = `${serverUrlInput.value}${source}`;
+      }
+
+      if (window.currentAudioUrl === fullUrl && audioBuffer) {
+        return;
+      }
+      window.currentAudioUrl = fullUrl;
+
+      updateStatus("Downloading audio...");
+      try {
+        const response = await fetch(fullUrl);
+        const arrayBuffer = await response.arrayBuffer();
+        updateStatus("Decoding audio...");
+        if (!audioCtx) initAudioContext();
+        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        updateStatus("Audio ready");
+        log("AUDIO_SOURCE", { source: fullUrl });
+      } catch(err) {
+        log("AUDIO_LOAD_ERROR", { message: err.message });
+      }
+    };
+
+    const schedulePlayback = ({ startTime, position = 0, currentAudio }) => {
+      if (!audioBuffer) return;
+      
+      stopPlayback();
+
+      activeSourceNode = audioCtx.createBufferSource();
+      activeSourceNode.buffer = audioBuffer;
+      activeSourceNode.connect(audioCtx.destination);
+
+      const nowServer = getServerNow();
+      let delaySec = (startTime - nowServer) / 1000;
+      let offsetSec = position / 1000;
+
+      if (delaySec < 0) {
+        offsetSec += Math.abs(delaySec);
+        delaySec = 0;
+      }
+
+      const targetCtxTime = audioCtx.currentTime + delaySec;
+      activeSourceNode.start(targetCtxTime, offsetSec);
+
+      ctxStartTime = targetCtxTime;
+      ctxStartOffset = offsetSec;
+      activeSourceNode.playbackRate.value = 1.0;
+
+      log("SCHEDULE_PLAY", {
+        delaySec,
+        offsetSec,
+        targetCtxTime,
+      });
+    };
+
+    const applySyncState = (state) => {
+      lastKnownState = state;
+
+      if (state.currentAudio) {
+        // Run in background, schedule later
+        setAudioSource(state.currentAudio).then(() => {
+          if (state.isPlaying && state.startTime) {
+            activeStartTime = state.startTime;
+            activeStartPosition = state.currentPosition || 0;
+            schedulePlayback({
+              startTime: state.startTime,
+              position: state.currentPosition || 0,
+            });
+            return;
+          }
+          stopPlayback();
+          activeStartTime = null;
+          activeStartPosition = state.currentPosition || 0;
+        });
+      } else {
+        if (state.isPlaying && state.startTime) {
+            activeStartTime = state.startTime;
+            activeStartPosition = state.currentPosition || 0;
+            schedulePlayback({
+              startTime: state.startTime,
+              position: state.currentPosition || 0,
+            });
+            return;
+        }
+        stopPlayback();
+        activeStartTime = null;
+        activeStartPosition = state.currentPosition || 0;
+      }
+    };
+
+    const emitWithAck = (eventName, payload) => {
+      if (!socket) {
+        log("ERROR", { message: "Socket not connected" });
+        return;
+      }
+      socket.emit(eventName, payload, (ack) => {
+        log(`ACK:${eventName}`, ack);
+      });
+    };
+
+    const reportPlaybackStatus = () => {
+      if (!socket || !isJoined || !currentRoomId) return;
+
+      socket.emit("report_playback_status", {
+        roomId: currentRoomId,
+        currentPosition: Math.floor(getAudioCurrentTime()),
+      });
+    };
+
+    const trackSyncDelta = () => {
+      if (!activeStartTime || !activeSourceNode) return;
+
+      const expected = Math.max(0, getServerNow() - activeStartTime + activeStartPosition);
+      const actual = getAudioCurrentTime();
+      const diff = Math.round(actual - expected);
+
+      log("SYNC_DIFF", { diff, expected: Math.round(expected), actual: Math.round(actual) });
+    };
+
+    const attachSocketListeners = () => {
+      socket.on("connect", () => {
+        isJoined = false;
+        currentRoomId = null;
+        updateStatus(`Connected: ${socket.id}`);
+        log("CONNECT", { socketId: socket.id });
+        syncTime();
+      });
+
+      socket.on("disconnect", (reason) => {
+        isJoined = false;
+        currentRoomId = null;
+        updateStatus(`Disconnected: ${reason}`);
+        log("DISCONNECT", { reason });
+        stopPlayback();
+      });
+
+      socket.on("room_deleted", (payload) => {
+        log("EVENT:room_deleted", payload);
+        isJoined = false;
+        currentRoomId = null;
+        lastKnownState = null;
+        stopPlayback();
+        activeStartTime = null;
+        updateStatus(`Room deleted: ${payload?.roomId ?? ""}`);
+      });
+
+      socket.on("sync_state", (payload) => {
+        log("EVENT:sync_state", payload);
+        applySyncState(payload);
+      });
+
+      socket.on("play", (payload) => {
+        log("EVENT:play", payload);
+        if (payload.currentAudio && payload.currentAudio !== window.currentAudioUrl) {
+            setAudioSource(payload.currentAudio).then(() => {
+              activeStartTime = payload.startTime;
+              activeStartPosition = payload.position || 0;
+              schedulePlayback({
+                startTime: payload.startTime,
+                position: payload.position || 0,
+              });
+            });
+        } else {
+            activeStartTime = payload.startTime;
+            activeStartPosition = payload.position || 0;
+            schedulePlayback({
+              startTime: payload.startTime,
+              position: payload.position || 0,
+            });
+        }
+      });
+
+      socket.on("pause", (payload) => {
+        log("EVENT:pause", payload);
+        stopPlayback();
+        activeStartTime = null;
+        activeStartPosition = payload.currentPosition || 0;
+      });
+
+      socket.on("seek", (payload) => {
+        log("EVENT:seek", payload);
+
+        if (payload.isPlaying && payload.startTime) {
+          activeStartTime = payload.startTime;
+          activeStartPosition = payload.position || 0;
+          schedulePlayback({
+            startTime: payload.startTime,
+            position: payload.position || 0,
+          });
+          return;
+        }
+
+        stopPlayback();
+        activeStartTime = null;
+        activeStartPosition = payload.position || 0;
+      });
+
+      socket.on("sync_response", (payload) => {
+        const responseTime = Date.now();
+        const requestTime = pendingSyncStartedAt ?? payload.clientTime ?? responseTime;
+        const latency = (responseTime - requestTime) / 2;
+        const nextOffset = payload.serverTime + latency - responseTime;
+
+        offsetSamples.push(nextOffset);
+        if (offsetSamples.length > 5) offsetSamples.shift();
+
+        serverOffset = offsetSamples.reduce((total, sample) => total + sample, 0) / offsetSamples.length;
+        averageLatency = latency;
+        pendingSyncStartedAt = null;
+
+        log("EVENT:sync_response", { ...payload, latency, serverOffset });
+      });
+
+      socket.on("sync_check", (payload) => {
+        log("EVENT:sync_check", payload);
+        lastKnownState = payload;
+      });
+
+      socket.on("lag_correction", (payload) => {
+        log("EVENT:lag_correction", payload);
+
+        if (payload.mode === "hard_seek") {
+          const diff = Math.abs(payload.difference || 0);
+
+          if (diff > 500) {
+            log("LAG_CORRECTION_HARD_SEEK", { diff, targetPosition: payload.targetPosition });
+            
+            if (activeStartTime) {
+              const newOffset = payload.targetPosition || 0;
+              activeStartPosition = newOffset;
+              activeStartTime = getServerNow();
+              schedulePlayback({
+                startTime: activeStartTime,
+                position: newOffset,
+              });
+            }
+          }
+          return;
+        }
+
+        if (payload.mode === "playback_rate") {
+          const diff = payload.difference;
+          
+          if (Math.abs(diff) < 30) {
+            if (activeSourceNode && activeSourceNode.playbackRate.value !== 1) {
+              ctxStartOffset = getAudioCurrentTime() / 1000;
+              ctxStartTime = audioCtx.currentTime;
+              activeSourceNode.playbackRate.value = 1;
+              log("PLAYBACK_RATE_DEAD_ZONE", { diff });
+            }
+            return;
+          }
+
+          let rate = 1;
+          if (diff < -40) rate = 1.02;
+          else if (diff > 40) rate = 0.98;
+
+          if (activeSourceNode) {
+            ctxStartOffset = getAudioCurrentTime() / 1000;
+            ctxStartTime = audioCtx.currentTime;
+            activeSourceNode.playbackRate.value = rate;
+            log("PLAYBACK_RATE_PRECISION", { rate, diff });
+          }
+        }
+      });
+
+      ["host_updated", "socket_error", "action_ack"].forEach((eventName) => {
+        socket.on(eventName, (payload) => log(`EVENT:${eventName}`, payload));
+      });
+    };
+
+    document.getElementById("connectBtn").addEventListener("click", () => {
+      initAudioContext();
+      if (socket) socket.disconnect();
+
+      socket = io(serverUrlInput.value, { transports: ["websocket", "polling"] });
+
+      updateStatus("Connecting...");
+      attachSocketListeners();
+    });
+
+    document.getElementById("joinBtn").addEventListener("click", () => {
+      initAudioContext();
+      const targetRoomId = roomIdInput.value;
+
+      socket.emit("join_room", {
+        roomId: targetRoomId,
+        participantId: participantIdInput.value || undefined,
+      }, (ack) => {
+        log("ACK:join_room", ack);
+        if (ack?.success) {
+          isJoined = true;
+          currentRoomId = targetRoomId;
+        } else {
+          isJoined = false;
+          currentRoomId = null;
+        }
+      });
+      syncTime();
+    });
+
+    document.getElementById("syncBtn").addEventListener("click", () => {
+      emitWithAck("sync_state", { roomId: roomIdInput.value });
+      syncTime();
+    });
+
+    document.getElementById("playBtn").addEventListener("click", () => {
+      initAudioContext();
+      setAudioSource(audioUrlInput.value).then(() => {
+        emitWithAck("play", {
+          roomId: roomIdInput.value,
+          currentAudio: audioUrlInput.value,
+          position: Math.floor(getAudioCurrentTime()),
+        });
+      });
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      emitWithAck("pause", { roomId: roomIdInput.value });
+    });
+
+    document.getElementById("resumeBtn").addEventListener("click", () => {
+      initAudioContext();
+      emitWithAck("resume", { roomId: roomIdInput.value });
+    });
+
+    document.getElementById("seekBtn").addEventListener("click", () => {
+      initAudioContext();
+      emitWithAck("seek", { roomId: roomIdInput.value, position: 30000 });
+    });
+
+    window.setInterval(reportPlaybackStatus, 1000);
+    window.setInterval(syncTime, 7000);
+    window.setInterval(trackSyncDelta, 1000);
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,1486 @@
+"use client";
+
+import React, { useState, useRef, useEffect, Suspense } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Float, Sphere, MeshDistortMaterial, Points, PointMaterial } from "@react-three/drei";
+import * as THREE from "three";
+import {
+    AudioWaveform, Bell, ChevronLeft, ChevronRight, CirclePlay,
+    CloudUpload, Copy, Crown, Disc3, Grid2x2, Headphones, Home,
+    LayoutDashboard, Library, Link2, Mic2, MessageCircle,
+    MonitorSpeaker, MoreVertical, Music, Music4, Pause,
+    Play, Plus, Repeat, Search, Send, Settings,
+    Settings2, Shuffle, SkipBack, SkipForward, Smile,
+    Upload, Users, Volume2, Waves, Youtube, FolderUp,
+    Sparkles, Zap, Smartphone, ExternalLink, ChevronsUpDown,
+    BadgeCheck, CreditCard, LogOut, QrCode, Menu, X
+} from "lucide-react";
+
+import { useRoomSession } from "../../../hooks/useRoomSession";
+import { WebAudioEngine } from "../../../components/WebAudioEngine";
+import { FastQRCode } from "../../../components/FastQRCode";
+import { useSyncStore } from "../../../lib/syncStore";
+import { getApiUrl } from "../../../lib/config";
+import { 
+    DashboardTutorial, 
+    TutorialHelpButton,
+    EmptyStateEnhanced 
+} from "../../../components/Onboarding";
+import UserList from "../../../components/UserList";
+import "./dashboard.css";
+
+const DATA = {
+    user: {
+        name: "BeatLoom",
+        email: "admin@beatloom.com",
+        initials: "BL",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80",
+    },
+    navMain: [
+        { title: "Home", icon: Home },
+        { title: "Search", icon: Search },
+        { title: "Your Library", icon: Library },
+        { title: "Live Chat", icon: MessageCircle },
+        { title: "Settings", icon: Settings }
+    ],
+};
+
+// --- 3D Background Component ---
+function BackgroundOrbs() {
+    return (
+        <div className="fixed inset-0 pointer-events-none z-0">
+            <Canvas camera={{ position: [0, 0, 5], fov: 75 }}>
+                <Suspense fallback={null}>
+                    <ambientLight intensity={0.5} />
+                    <pointLight position={[10, 10, 10]} intensity={1} color="#1ed760" />
+                    <pointLight position={[-10, -10, -10]} intensity={0.5} color="#1db954" />
+                    
+                    <Float speed={2} rotationIntensity={1} floatIntensity={2}>
+                        <Sphere args={[1, 32, 32]} position={[4, 2, -2]}>
+                            <MeshDistortMaterial
+                                color="#1ed760"
+                                speed={4}
+                                distort={0.4}
+                                radius={1}
+                                opacity={0.15}
+                                transparent
+                            />
+                        </Sphere>
+                    </Float>
+
+                    <Float speed={1.5} rotationIntensity={0.5} floatIntensity={1.5}>
+                        <Sphere args={[0.8, 32, 32]} position={[-5, -3, -1]}>
+                            <MeshDistortMaterial
+                                color="#1db954"
+                                speed={3}
+                                distort={0.3}
+                                radius={1}
+                                opacity={0.1}
+                                transparent
+                            />
+                        </Sphere>
+                    </Float>
+                    
+                    <StarField />
+                </Suspense>
+            </Canvas>
+        </div>
+    );
+}
+
+function StarField() {
+    const pointsRef = useRef();
+    const [points] = useState(() => {
+        const p = new Float32Array(3000);
+        for (let i = 0; i < 3000; i++) p[i] = (Math.random() - 0.5) * 20;
+        return p;
+    });
+
+    useFrame((state) => {
+        if (pointsRef.current) {
+            const time = performance.now() / 1000;
+            pointsRef.current.rotation.y = time * 0.05;
+            pointsRef.current.rotation.x = time * 0.02;
+        }
+    });
+
+    return (
+        <Points ref={pointsRef} positions={points} stride={3} frustumCulled={false}>
+            <PointMaterial
+                transparent
+                color="#555"
+                size={0.03}
+                sizeAttenuation={true}
+                depthWrite={false}
+                opacity={0.4}
+            />
+        </Points>
+    );
+}
+
+import { useParams } from "next/navigation";
+
+// --- Main Dashboard Page ---
+export default function DashboardPage() {
+    const params = useParams();
+    const routerRoomId = params?.roomId || "BLM247";
+    const [user, setUser] = useState(null);
+    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+    const [clientId, setClientId] = useState("default-client");
+    const [mounted, setMounted] = useState(false);
+    
+    useEffect(() => {
+        const fetchMe = async () => {
+            try {
+                // Fix import path to be relative
+                const { getApiUrl } = await import("../../../lib/config.js");
+                const apiUrl = getApiUrl();
+                const response = await fetch(`${apiUrl}/api/auth/me`, {
+                    credentials: "include"
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    setUser(data.user);
+                    // Antigravity: Use DB user ID to ensure different accounts are unique even on same browser
+                    setClientId(data.user._id);
+                } else {
+                    // Fallback to stored anonymous ID
+                    let storedId = sessionStorage.getItem("beatloom_client_id");
+                    if (!storedId) {
+                        storedId = "client-" + Math.random().toString(36).substring(7);
+                        sessionStorage.setItem("beatloom_client_id", storedId);
+                    }
+                    setClientId(storedId);
+                }
+            } catch (e) {
+                console.error("Auth check failed", e);
+                // Fallback to stored anonymous ID
+                let storedId = sessionStorage.getItem("beatloom_client_id");
+                if (!storedId) {
+                    storedId = "client-" + Math.random().toString(36).substring(7);
+                    sessionStorage.setItem("beatloom_client_id", storedId);
+                }
+                setClientId(storedId);
+            } finally {
+                setIsCheckingAuth(false);
+                setMounted(true);
+            }
+        };
+        fetchMe();
+    }, []);
+
+    const [ytInput, setYtInput] = useState("");
+    const [uploading, setUploading] = useState(false);
+    const [searchResults, setSearchResults] = useState([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasInteracted, setHasInteracted] = useState(false);
+    const [activeItem, setActiveItem] = useState("Home");
+    const [currentView, setCurrentView] = useState("Home");
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [isShareOpen, setIsShareOpen] = useState(false);
+    const [isQROpen, setIsQROpen] = useState(false);
+    const [runTutorial, setRunTutorial] = useState(false);
+    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+    const [uploadFeedback, setUploadFeedback] = useState("");
+
+    const fileInputRef = useRef(null);
+    const playlistInputRef = useRef(null);
+
+    const roomCode = routerRoomId; // active room from URL
+
+    useEffect(() => {
+        if (roomCode) {
+            localStorage.setItem("sessionId", roomCode);
+        }
+    }, [roomCode]);
+
+    const {
+        socket,
+        isConnected,
+        audioSources,
+        playbackState,
+        globalVolume,
+        listeners,
+        messages,
+        sendMessage,
+        ntpStats,
+        playQueue,
+        loadTrack,
+        pausePlayback,
+        setGlobalVolume,
+    } = useRoomSession({
+        roomId: roomCode,
+        clientId,
+        username: user?.fullName || "BeatLoom", 
+    });
+
+    const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
+    const [chatInput, setChatInput] = useState("");
+    const [replyTo, setReplyTo] = useState(null);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [hoveredMessage, setHoveredMessage] = useState(null);
+    const chatEndRef = useRef(null);
+    const [floatingReactions, setFloatingReactions] = useState([]);
+    const [showReactionPanel, setShowReactionPanel] = useState(false);
+
+    // Room Permissions State - Admin or Everyone only
+    const [roomPermissions, setRoomPermissions] = useState({
+        playControl: 'admin',      // 'admin' | 'everyone'
+        pauseControl: 'everyone',  // Always everyone (forced)
+        seekControl: 'admin',      // 'admin' | 'everyone'
+        skipControl: 'admin'       // 'admin' | 'everyone'
+    });
+
+    const emojis = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏"];
+
+    const handleReply = (msg) => {
+        setReplyTo(msg);
+    };
+
+    const cancelReply = () => {
+        setReplyTo(null);
+    };
+
+    const insertEmoji = (emoji) => {
+        setChatInput(prev => prev + emoji);
+        setShowEmojiPicker(false);
+    };
+
+    // Launch a floating emoji reaction burst
+    const launchReaction = (emoji) => {
+        if (socket) {
+            socket.emit("send_reaction", { roomId: roomCode, emoji });
+        } else {
+            // Fallback for local testing if socket not ready
+            const id = Date.now() + Math.random();
+            const left = 30 + Math.random() * 40;
+            setFloatingReactions(prev => [...prev, { id, emoji, left, username: user?.fullName || "You" }]);
+            setTimeout(() => {
+                setFloatingReactions(prev => prev.filter(r => r.id !== id));
+            }, 2800);
+        }
+        setShowReactionPanel(false);
+    };
+
+    useEffect(() => {
+        if (!socket) return;
+        
+        const handleNewReaction = ({ emoji, username }) => {
+            const id = Date.now() + Math.random();
+            const left = 30 + Math.random() * 40;
+            setFloatingReactions(prev => [...prev, { id, emoji, left, username }]);
+            setTimeout(() => {
+                setFloatingReactions(prev => prev.filter(r => r.id !== id));
+            }, 2800);
+        };
+
+        socket.on("new_reaction", handleNewReaction);
+
+        return () => {
+            socket.off("new_reaction", handleNewReaction);
+        };
+    }, [socket]);
+
+    // Permission helper
+    const updatePermission = (control, value) => {
+        setRoomPermissions(prev => ({ ...prev, [control]: value }));
+    };
+
+    const scrollToBottom = () => {
+        chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    };
+
+    useEffect(() => {
+        if (currentView === "Live Chat" || currentView === "Members") scrollToBottom();
+    }, [messages, currentView]);
+
+
+
+    const isPlaying = playbackState.type === "playing";
+    const currentTrack = audioSources?.find(s => s.url === playbackState.audioSource) || null;
+
+    const getEffectiveOffset = useSyncStore(state => state.getEffectiveOffset);
+    const [uiPosition, setUiPosition] = useState(0);
+
+    useEffect(() => {
+        let animationFrameId;
+        const tick = () => {
+            if (playbackState.type === "playing") {
+                const effectiveOffset = getEffectiveOffset();
+                const now = Date.now() + effectiveOffset;
+                const elapsedSincePlay = (now - playbackState.serverTimeToExecute) / 1000;
+                let currentPos = (playbackState.trackPositionSeconds || 0) + elapsedSincePlay;
+                if (currentPos < 0) currentPos = 0;
+                setUiPosition(currentPos);
+            } else {
+                setUiPosition(playbackState.trackPositionSeconds || 0);
+            }
+            animationFrameId = requestAnimationFrame(tick);
+        };
+        tick();
+        return () => cancelAnimationFrame(animationFrameId);
+    }, [playbackState, getEffectiveOffset]);
+
+    const togglePlayback = () => {
+        if (!hasInteracted) setHasInteracted(true);
+        if (isPlaying) pausePlayback();
+        else playQueue();
+    };
+
+    const handleUploadClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handlePlaylistClick = () => {
+        playlistInputRef.current?.click();
+    };
+
+    const uploadLocalFiles = async (files) => {
+        const audioFiles = Array.from(files || []).filter((file) => file.type.startsWith("audio/"));
+        if (!audioFiles.length) {
+            setUploadFeedback("No audio files were selected.");
+            return;
+        }
+
+        setUploading(true);
+        setUploadFeedback(`Uploading ${audioFiles.length} audio file${audioFiles.length > 1 ? "s" : ""}...`);
+
+        try {
+            const formData = new FormData();
+            for (const file of audioFiles) {
+                formData.append("audio", file);
+            }
+            formData.append("roomId", roomCode);
+
+            const socketUrl = getApiUrl();
+            const res = await fetch(`${socketUrl}/upload`, {
+                method: "POST",
+                body: formData
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || "Upload failed");
+            }
+
+            const uploadedCount = Array.isArray(data.files) ? data.files.length : audioFiles.length;
+            setUploadFeedback(`${uploadedCount} track${uploadedCount > 1 ? "s" : ""} added to My Library.`);
+            setCurrentView("Your Library");
+            setActiveItem("Your Library");
+        } catch (error) {
+            console.error("Upload failed", error);
+            setUploadFeedback(error.message || "Upload failed");
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const handlePlaylistChange = async (e) => {
+        try {
+            await uploadLocalFiles(e.target.files);
+        } finally {
+            e.target.value = null;
+        }
+    };
+
+    const handleFileChange = async (e) => {
+        try {
+            await uploadLocalFiles(e.target.files);
+        } finally {
+            e.target.value = null;
+        }
+    };
+
+    const handleYouTubeAdd = async (urlOverride, titleOverride, durationSeconds, durationStr) => {
+        const urlToUse = typeof urlOverride === 'string' ? urlOverride : ytInput;
+        if (!urlToUse) return;
+        setUploading(true);
+        try {
+            const socketUrl = getApiUrl();
+            const res = await fetch(`${socketUrl}/youtube/add`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                    url: urlToUse, 
+                    providedTitle: typeof titleOverride === 'string' ? titleOverride : undefined, 
+                    providedDuration: durationSeconds,
+                    providedDurationStr: durationStr,
+                    roomId: roomCode 
+                })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setYtInput("");
+                setSearchResults([]);
+                setCurrentView("Home");
+                setActiveItem("Home");
+                
+                // Automatically set this newly added track as the current audio without starting playback
+                if (data.url) {
+                    loadTrack(data.url);
+                }
+            }
+        } catch (error) {
+            console.error("YouTube error", error);
+        } finally {
+            setUploading(false);
+            setIsSearching(false);
+        }
+    };
+
+    const handleYouTubeSearch = async () => {
+        if (!ytInput) return;
+        
+        // If it's a URL, just add it
+        const isUrl = /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/.test(ytInput);
+        if (isUrl) {
+            return handleYouTubeAdd();
+        }
+
+        setIsSearching(true);
+        setCurrentView("Search");
+        setActiveItem("Search");
+        try {
+            const socketUrl = getApiUrl();
+            const res = await fetch(`${socketUrl}/youtube/search?q=${encodeURIComponent(ytInput)}`);
+            const data = await res.json();
+            if (data.success) {
+                const arr = data.videos || [];
+                // API se aane wale videos filter karein (Sirf > 60 seconds wale ya 0 mtlb Live show honge)
+                const filteredVids = arr.filter(v => typeof v.durationSeconds !== "number" || v.durationSeconds >= 60 || v.durationSeconds === 0);
+                setSearchResults(filteredVids);
+            }
+        } catch (error) {
+            console.error("YouTube search error", error);
+        } finally {
+            setIsSearching(false);
+        }
+    };
+
+    const formatTime = (time) => {
+        if (!time || isNaN(time)) return "0:00";
+        const mins = Math.floor(time / 60);
+        const secs = Math.floor(time % 60);
+        return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+    };
+
+    if (isCheckingAuth) return (
+        <div className="fixed inset-0 bg-[#09090b] flex items-center justify-center z-50">
+            <div className="w-12 h-12 border-4 border-[#1ed760]/20 border-t-[#1ed760] rounded-full animate-spin" />
+        </div>
+    );
+
+    return (
+        <div className="dashboard_root relative">
+            <BackgroundOrbs />
+
+            {/* Floating Emoji Reactions Overlay */}
+            <div className="fixed inset-0 pointer-events-none z-[999] overflow-hidden">
+                <AnimatePresence>
+                    {floatingReactions.map(r => (
+                        <motion.div
+                            key={r.id}
+                            initial={{ opacity: 1, y: 0, x: 0, scale: 0.5 }}
+                            animate={{
+                                opacity: [1, 1, 0],
+                                y: -380,
+                                x: [0, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 80],
+                                scale: [0.5, 1.4, 1.1],
+                            }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 2.6, ease: "easeOut" }}
+                            style={{ position: 'absolute', bottom: '90px', left: `${r.left}%` }}
+                            className="flex flex-col items-center justify-center select-none"
+                        >
+                            <span className="text-[2.2rem] drop-shadow-lg leading-none">{r.emoji}</span>
+                            {r.username && (
+                                <span className="text-[10px] bg-black/60 px-2 py-0.5 rounded-full mt-1 font-medium text-white/90 whitespace-nowrap shadow-sm backdrop-blur-sm tracking-wider">
+                                    {r.username}
+                                </span>
+                            )}
+                        </motion.div>
+                    ))}
+                </AnimatePresence>
+            </div>
+            <WebAudioEngine 
+                playbackState={playbackState} 
+                globalVolume={globalVolume} 
+                ntpStats={ntpStats} 
+                onAutoplayBlocked={() => {}}
+                hasInteracted={hasInteracted}
+            />
+
+            <AnimatePresence>
+                {isQROpen && (
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-300 flex items-center justify-center bg-black/80 backdrop-blur-3xl"
+                        onClick={() => setIsQROpen(false)}
+                    >
+                        <motion.div 
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.9, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-center p-6 md:p-12 rounded-4xl md:rounded-[3.5rem] border border-white/10 bg-[#09090b]/80 shadow-2xl w-[90%] max-w-sm flex flex-col items-center"
+                        >
+                            <h2 className="flex items-center justify-center gap-2 text-xl font-bold text-white mb-4">
+                                <QrCode size={20} className="text-neutral-400" />
+                                Share Room
+                            </h2>
+                            
+                            {/* Room Code Display */}
+                            <div className="w-full text-center justify-center flex mb-6">
+                                <div className="text-3xl md:text-4xl font-black text-[#1ed760] bg-[#1ed760]/10 border border-[#1ed760]/20 rounded-xl px-6 md:px-12 py-3 inline-block tracking-widest shadow-[0_0_30px_rgba(30,215,96,0.15)]">
+                                    {roomCode}
+                                </div>
+                            </div>
+
+                            <div className="relative mb-6 w-full flex justify-center">
+                                <div className="text-neutral-400 text-xs font-semibold tracking-widest uppercase text-center mb-4 absolute -top-8 w-full">Or Scan QR</div>
+                                <div className="bg-white p-4 rounded-xl shadow-2xl w-max">
+                                    <FastQRCode 
+                                        url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.com/${roomCode}`} 
+                                        isVisible={isQROpen} 
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Copy URL Button */}
+                            <button
+                                onClick={() => {
+                                    navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : `https://beatloom.com/${roomCode}`);
+                                    setIsQROpen(false);
+                                }}
+                                className="w-full flex items-center justify-between px-4 py-3 bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 rounded-2xl transition-all duration-200 group cursor-pointer mb-3 overflow-hidden"
+                            >
+                                <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
+                                    <div className="text-neutral-400 bg-white/10 p-2 rounded-lg shrink-0">
+                                        <Link2 size={18} />
+                                    </div>
+                                    <div className="flex flex-col items-start min-w-0 flex-1 text-left">
+                                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider font-bold mb-0.5">Copy Link</span>
+                                        <span className="text-xs font-mono text-white/90 truncate w-full max-w-full">
+                                            {typeof window !== "undefined" ? window.location.href : `https://beatloom.com/${roomCode}`}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="text-neutral-500 group-hover:text-white transition-colors p-2.5 bg-white/10 rounded-xl shrink-0">
+                                    <Copy size={16} />
+                                </div>
+                            </button>
+
+                            <button
+                                onClick={() => setIsQROpen(false)}
+                                className="w-full py-3 rounded-2xl text-neutral-400 font-semibold text-sm hover:text-white hover:bg-white/5 transition-all"
+                            >
+                                Close
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            
+
+            <div className={`dashboard-container relative ${isMobileSidebarOpen ? 'z-105' : 'z-10'} flex-1 flex min-h-0`}>
+                <motion.aside 
+                    initial={{ x: -100, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    className={`sidebar ${isMobileSidebarOpen ? 'mobile-open' : ''}`}
+                >
+                    <div className="sidebar-logo flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2">
+                            <div className="logo-icon-container">
+                                <Waves size={24} className="text-black" />
+                            </div>
+                            <span className="bg-gradient-to-r from-white to-white/60 bg-clip-text text-transparent">BeatLoom</span>
+                        </div>
+                        <button className="md:hidden text-white/50 hover:text-white mr-4 p-2" onClick={() => setIsMobileSidebarOpen(false)}>
+                            <X size={24} />
+                        </button>
+                    </div>
+
+                    <nav className="menu-section">
+                        <div className="menu-group">
+                            <p className="menu-title">Control Center</p>
+                            <ul className="menu-list">
+                                {[ 
+                                    { title: "Home", icon: Home },
+                                    { title: "Search", icon: Search },
+                                    { title: "Your Library", icon: Library },
+                                    { title: "Live Chat", icon: MessageCircle }
+                                ].map((item) => (
+                                    <motion.li
+                                        whileTap={{ scale: 0.96 }}
+                                        key={item.title}
+                                        className={`menu-item ${activeItem === item.title ? "active" : ""}`}
+                                        onClick={() => {
+                                            setActiveItem(item.title);
+                                            setCurrentView(item.title);
+                                            setIsMobileSidebarOpen(false);
+                                        }}
+                                    >
+                                        <item.icon size={20} />
+                                        <span>{item.title}</span>
+                                    </motion.li>
+                                ))}
+                            </ul>
+                        </div>
+
+                        <div className="menu-group">
+                            <p className="menu-title">Room Monitor</p>
+                            <ul className="menu-list">
+                                <li className="menu-item" onClick={() => { setCurrentView("Members"); setActiveItem("Members"); }}>
+                                    <Users size={18} />
+                                    <span>{listeners.length} Joined</span>
+                                    {listeners.length > 0 && <span className="ml-auto w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_red] animate-pulse" />}
+                                </li>
+                                <div className="relative flex flex-col" onMouseLeave={() => setIsShareOpen(false)} data-tutorial="room-code">
+                                    <li className="menu-item" onClick={() => setIsShareOpen(!isShareOpen)}>
+                                        <Link2 size={18} />
+                                        <span className="font-mono text-xs opacity-80">{roomCode}</span>
+                                        <Copy size={14} className="ml-auto opacity-40 hover:opacity-100 transition-opacity" onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : roomCode);
+                                        }} />
+                                    </li>
+                                    
+                                    <AnimatePresence>
+                                        {isShareOpen && (
+                                            <motion.div 
+                                                initial={{ opacity: 0, height: 0, scale: 0.95 }}
+                                                animate={{ opacity: 1, height: 'auto', scale: 1 }}
+                                                exit={{ opacity: 0, height: 0, scale: 0.95 }}
+                                                transition={{ duration: 0.15, ease: "easeOut" }}
+                                                className="w-full z-50 bg-[#111114] border border-white/10 rounded-xl p-1.5 shadow-2xl flex flex-col mb-2 overflow-hidden origin-top"
+                                                data-tutorial="share-options"
+                                            >
+                                                <button 
+                                                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-left text-white mb-1"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : roomCode);
+                                                        setIsShareOpen(false);
+                                                    }}
+                                                >
+                                                    <Link2 size={16} className="opacity-70" />
+                                                    <span>Share room link</span>
+                                                </button>
+                                                <button 
+                                                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-left text-white"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setIsQROpen(true);
+                                                        setIsShareOpen(false);
+                                                    }}
+                                                >
+                                                    <QrCode size={16} className="opacity-70" />
+                                                    <span>Show QR-Code</span>
+                                                </button>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                                
+                                <div className="h-1px bg-white/5 my-4 mx-2" />
+                                
+                                <li className="menu-item group" onClick={handleUploadClick}>
+                                    <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                                        <Upload size={16} />
+                                    </div>
+                                    <span>Local Media</span>
+                                </li>
+                                <li className="menu-item group" onClick={handlePlaylistClick}>
+                                    <div className="w-8 h-8 rounded-lg bg-[#1ed760]/10 flex items-center justify-center group-hover:bg-[#1ed760]/20 transition-colors">
+                                        <FolderUp size={16} className="text-[#1ed760]" />
+                                    </div>
+                                    <span>Local Playlist</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        {isHost && (
+                            <div className="menu-group mt-6 border-t border-white/5 pt-6 px-1">
+                                <p className="text-[10px] font-bold tracking-widest text-white/40 uppercase mb-3 flex items-center gap-2">
+                                    <Play size={12} className="text-white/40" /> PLAYBACK PERMISSIONS
+                                </p>
+                                <div className="flex items-center bg-[#282828] rounded-xl p-1 border border-white/5 w-full relative">
+                                    {/* Active Slider indicator */}
+                                    <div 
+                                        className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${
+                                            roomPermissions.playControl === 'admin' 
+                                                ? 'bg-[#d97706] left-[calc(50%+2px)]' 
+                                                : 'bg-[#3b3b3b] left-1'
+                                        }`}
+                                    />
+                                    <button
+                                        onClick={() => {
+                                            updatePermission('playControl', 'everyone');
+                                            updatePermission('pauseControl', 'everyone');
+                                            updatePermission('seekControl', 'everyone');
+                                            updatePermission('skipControl', 'everyone');
+                                        }}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
+                                            roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/50 hover:text-white/70'
+                                        }`}
+                                    >
+                                        <Users size={14} className={roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/50'} /> Everyone
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            updatePermission('playControl', 'admin');
+                                            updatePermission('pauseControl', 'admin');
+                                            updatePermission('seekControl', 'admin');
+                                            updatePermission('skipControl', 'admin');
+                                        }}
+                                        className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
+                                            roomPermissions.playControl === 'admin' ? 'text-white' : 'text-[#d97706] hover:text-[#d97706]/80'
+                                        }`}
+                                    >
+                                        <Crown size={14} className={roomPermissions.playControl === 'admin' ? 'text-white' : 'currentColor'} /> Admins
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </nav>
+
+                    <div className="relative mt-10">
+                        <AnimatePresence>
+                            {isProfileOpen && (
+                                <motion.div 
+                                    initial={{ opacity: 0, x: -10, scale: 0.95 }}
+                                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                                    exit={{ opacity: 0, x: -10, scale: 0.95 }}
+                                    transition={{ duration: 0.15, ease: "easeOut" }}
+                                    className="absolute bottom-0 left-[105%] w-[240px] bg-[#121212] border border-white/5 rounded-[1.2rem] p-1.5 shadow-2xl z-50 flex flex-col"
+                                >
+                                    <div className="flex items-center gap-3 p-3 mb-1 border-b border-white/5">
+                                        {mounted ? (
+                                            <img 
+                                                src={`https://api.dicebear.com/7.x/notionists/svg?seed=${user?.fullName || clientId}`} 
+                                                alt="User Profile" 
+                                                className="w-10 h-10 rounded-[10px] bg-white/10 object-cover shrink-0" 
+                                            />
+                                        ) : (
+                                            <div className="w-10 h-10 rounded-[10px] bg-white/10 animate-pulse shrink-0" />
+                                        )}
+                                        <div className="flex flex-col justify-center overflow-hidden">
+                                            <span className="text-[14px] font-bold text-white leading-tight truncate">{user?.fullName || "BeatLoom"}</span>
+                                            <span className="text-[12px] font-medium text-[#888888] leading-tight mt-1 truncate">{user?.email || "guest@beatloom.com"}</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="px-1 py-1 space-y-0.5">
+                                        <button className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-semibold text-white hover:bg-white/5 rounded-lg transition-colors text-left">
+                                            <Sparkles size={16} className="text-white" />
+                                            Upgrade to Pro
+                                        </button>
+                                        
+                                        <Link href="/account" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-medium text-[#a1a1aa] hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left">
+                                            <BadgeCheck size={16} className="text-[#a1a1aa]" />
+                                            Account
+                                        </Link>
+                                        <Link href="/account?tab=billing" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-medium text-[#a1a1aa] hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left">
+                                            <CreditCard size={16} className="text-[#a1a1aa]" />
+                                            Billing
+                                        </Link>
+                                        <Link href="/account?tab=notifications" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-medium text-[#a1a1aa] hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left">
+                                            <Bell size={16} className="text-[#a1a1aa]" />
+                                            Notifications
+                                        </Link>
+                                    </div>
+                                    
+                                    <div className="mt-2 pt-1 border-t border-white/5 px-1 pb-1">
+                                        <button 
+                                            onClick={async () => {
+                                                try {
+                                                    const { getApiUrl } = await import("../../../lib/config.js");
+                                                    const apiUrl = getApiUrl();
+                                                    await fetch(`${apiUrl}/api/auth/logout`, {
+                                                        method: "POST",
+                                                        credentials: "include"
+                                                    });
+                                                } catch (e) {
+                                                    console.error("Logout error:", e);
+                                                } finally {
+                                                    window.location.href = "/login";
+                                                }
+                                            }}
+                                            className="flex items-center gap-3 w-full px-2 py-2 text-[13px] font-medium text-[#a1a1aa] hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left group"
+                                        >
+                                            <LogOut size={16} className="text-[#a1a1aa] group-hover:text-white" />
+                                            Log out
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        <motion.div 
+                            onClick={() => setIsProfileOpen(!isProfileOpen)}
+                            whileHover={{ y: -2 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="user-profile hover:bg-white/5 transition-colors flex items-center gap-3 p-3 rounded-xl border border-white/5 cursor-pointer relative"
+                        >
+                            {mounted ? (
+                                <img 
+                                    src={`https://api.dicebear.com/7.x/notionists/svg?seed=${user?.fullName || clientId}`} 
+                                    alt="User Profile" 
+                                    className="w-9 h-9 rounded-md bg-white/10 object-cover border border-white/10 shrink-0" 
+                                />
+                            ) : (
+                                <div className="w-9 h-9 rounded-md bg-white/10 animate-pulse shrink-0" />
+                            )}
+                            <div className="user-info flex flex-col justify-center flex-1 overflow-hidden">
+                                <span className="user-name truncate text-[13px] font-semibold text-white leading-tight">{user?.fullName || "BeatLoom"}</span>
+                                <span className="user-email truncate text-[11px] text-white/50 leading-tight mt-0.5">{user?.email || "guest@beatloom.com"}</span>
+                            </div>
+                            <ChevronsUpDown size={14} className="ml-auto text-white/40 shrink-0" />
+                        </motion.div>
+                    </div>
+                </motion.aside>
+
+                <main className="main-area">
+                    <header className="header">
+                        <div className="header-controls">
+                            <button className="btn-icon md:hidden mr-2" onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}>
+                                {isMobileSidebarOpen ? <X size={24} /> : <Menu size={24} />}
+                            </button>
+                            <button className="btn-icon hide-on-mobile md:flex" onClick={() => { setCurrentView("Home"); setActiveItem("Home"); }}>
+                                <ChevronLeft size={24} />
+                            </button>
+                            <button className="btn-icon hide-on-mobile md:flex">
+                                <ChevronRight size={24} />
+                            </button>
+                        </div>
+
+                        {currentView === "Search" ? (
+                            <div className="search-bar" data-tutorial="youtube-input">
+                                <Youtube size={18} className="text-red-500 shrink-0" />
+                                <input 
+                                    type="text" 
+                                    placeholder="Search YouTube or paste link..." 
+                                    value={ytInput}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setYtInput(val);
+                                        // Auto-add if it's a complete valid URL directly pasted
+                                        const isUrl = /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/.test(val);
+                                        if (isUrl && !uploading) {
+                                            handleYouTubeAdd(val);
+                                        }
+                                    }}
+                                    onKeyDown={(e) => e.key === "Enter" && handleYouTubeSearch()}
+                                    className="font-medium bg-transparent border-none text-white w-full outline-none"
+                                />
+                                {ytInput && !uploading ? (
+                                    <button className="focus:outline-none shrink-0" onClick={handleYouTubeSearch}>
+                                        <Search size={16} className="text-[#1ed760] hover:text-white transition-colors" />
+                                    </button>
+                                ) : uploading ? (
+                                    <div className="w-4 h-4 border-2 border-[#1ed760] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                                ) : null}
+                            </div>
+                        ) : (
+                            <div className="flex-1"></div>
+                        )}
+
+                        <div className="hidden md:flex gap-4 items-center">
+                            {/* Floating Emoji Reaction Trigger */}
+                            <div className="relative">
+                                <motion.button
+                                    whileHover={{ scale: 1.1 }}
+                                    whileTap={{ scale: 0.9 }}
+                                    onClick={() => setShowReactionPanel(p => !p)}
+                                    className="btn-icon text-[18px]"
+                                    title="Send a reaction"
+                                >
+                                    <Smile size={20} />
+                                </motion.button>
+                                <AnimatePresence>
+                                    {showReactionPanel && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: 8, scale: 0.92 }}
+                                            transition={{ duration: 0.15 }}
+                                            className="absolute right-0 top-full mt-2 bg-[#111114] border border-white/10 rounded-2xl p-2 shadow-2xl z-50 flex gap-1"
+                                        >
+                                            {emojis.map(emoji => (
+                                                <motion.button
+                                                    key={emoji}
+                                                    whileHover={{ scale: 1.3 }}
+                                                    whileTap={{ scale: 0.9 }}
+                                                    onClick={() => launchReaction(emoji)}
+                                                    className="w-9 h-9 flex items-center justify-center text-[20px] hover:bg-white/10 rounded-xl transition-colors"
+                                                >
+                                                    {emoji}
+                                                </motion.button>
+                                            ))}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                            <motion.button whileHover={{ scale: 1.1 }} className="btn-icon">
+                                <Bell size={20} />
+                            </motion.button>
+                            <motion.button whileHover={{ scale: 1.1 }} className="btn-icon">
+                                <Smartphone size={20} />
+                            </motion.button>
+                        </div>
+                    </header>
+
+                    <div className="content_area">
+                        <AnimatePresence mode="wait">
+                            {currentView === "Home" && (
+                                <motion.div
+                                    key="home"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                >
+                                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+                                        <h2 className="section-title mb-0">Synchronized Queue</h2>
+                                    <div className="flex gap-3">
+                                        <button className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-black font-bold text-sm shadow-lg hover:scale-105 transition-transform" onClick={() => playQueue(0)}>
+                                            <Play size={16} fill="black" /> Play Host
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {uploadFeedback && (
+                                    <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">
+                                        {uploadFeedback}
+                                    </div>
+                                )}
+                                    
+                                <div className="track-list">
+                                        <div className="hidden md:grid grid-cols-[48px_1fr_200px_100px] items-center px-4 mb-4 text-[11px] font-bold uppercase tracking-widest text-white/20">
+                                            <span>#</span>
+                                            <span>Collection</span>
+                                            <span>Origin</span>
+                                            <span>State</span>
+                                        </div>
+
+                                        {audioSources.map((track, index) => (
+                                            <motion.div 
+                                                key={track.url + index} 
+                                                initial={{ opacity: 0, x: -10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                transition={{ delay: index * 0.05 }}
+                                                className="track-item group" 
+                                                onClick={() => playQueue(index)}
+                                            >
+                                                <span className="track-index">
+                                                    {playbackState.audioSource === track.url && isPlaying ? (
+                                                        <motion.div 
+                                                            animate={{ scaleY: [1, 1.5, 0.8, 1.2, 1] }} 
+                                                            transition={{ repeat: Infinity, duration: 0.8 }}
+                                                            className="w-1 h-3 bg-[#1ed760]" 
+                                                        />
+                                                    ) : (
+                                                        index + 1
+                                                    )}
+                                                </span>
+                                                <div className="flex items-center gap-4">
+                                                    <div className="track-image-small overflow-hidden ring-1 ring-white/10 group-hover:ring-[#1ed760]/30 transition-all">
+                                                        {track.type === "youtube" ? <Youtube className="text-red-500" size={20} /> : <Music className="text-white/40" size={20} />}
+                                                    </div>
+                                                    <div>
+                                                        <p className="track-name group-hover:text-[#1ed760] transition-colors">
+                                                            {track.title || "Encoded stream " + (index+1)}
+                                                        </p>
+                                                        <p className="track-artist">Live Protocol v2</p>
+                                                    </div>
+                                                </div>
+                                                <span className="track-album flex items-center gap-2 text-white/40">
+                                                    {track.type === "youtube" ? "Cloud Sync" : "Local Link"}
+                                                    <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                </span>
+                                                <span className={`text-xs font-bold ${playbackState.audioSource === track.url ? "text-[#1ed760] shadow-[0_0_10px_rgba(30,215,96,0.3)]" : "text-white/20"}`}>
+                                                    {playbackState.audioSource === track.url ? "BROADCASTING" : "STANDBY"}
+                                                </span>
+                                            </motion.div>
+                                        ))}
+
+                                        {audioSources.length === 0 && (
+                                            <EmptyStateEnhanced />
+                                        )}
+                                    </div>
+                                </motion.div>
+                            )}
+
+
+                            {currentView === "Live Chat" && (
+                                <motion.div
+                                    key="chat"
+                                    initial={{ opacity: 0, scale: 0.98 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="chat-wrapper flex flex-col h-full max-h-[calc(100vh-160px)]"
+                                >
+                                    {/* Chat Area Only - No Members Sidebar */}
+                                    <div className="flex-1 flex flex-col bg-[#0c0c0e] relative">
+                                        {/* Chat Header */}
+                                        <div className="p-4 border-b border-white/5 bg-[#0d0d0f] flex items-center justify-between">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#1ed760]/20 to-[#1ed760]/5 flex items-center justify-center border border-[#1ed760]/20">
+                                                    <MessageCircle size={20} className="text-[#1ed760]" />
+                                                </div>
+                                                <div>
+                                                    <h3 className="text-sm font-bold text-white">Live Chat</h3>
+                                                    <p className="text-[11px] text-white/40">Room: {roomCode}</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="w-2 h-2 rounded-full bg-[#1ed760] animate-pulse shadow-[0_0_10px_#1ed760]"></span>
+                                                <span className="text-[11px] text-[#1ed760] font-medium">Live</span>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Messages Area */}
+                                        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                                            {messages.length === 0 && (
+                                                <motion.div 
+                                                    initial={{ opacity: 0 }}
+                                                    animate={{ opacity: 1 }}
+                                                    className="h-full flex flex-col items-center justify-center opacity-40"
+                                                >
+                                                    <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                                                        <MessageCircle size={32} className="text-[#1ed760]" />
+                                                    </div>
+                                                    <p className="text-sm font-semibold text-white">No messages yet</p>
+                                                    <p className="text-xs text-white/50 mt-1">Start the conversation!</p>
+                                                </motion.div>
+                                            )}
+                                            {messages.map((msg, idx) => {
+                                                const isOwnMessage = msg.clientId === clientId;
+                                                return (
+                                                    <motion.div 
+                                                        initial={{ opacity: 0, y: 10 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        key={msg.id} 
+                                                        className={`flex items-end gap-3 ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}
+                                                        onMouseEnter={() => setHoveredMessage(msg.id)}
+                                                        onMouseLeave={() => setHoveredMessage(null)}
+                                                    >
+                                                        {/* Avatar - only show for others */}
+                                                        {!isOwnMessage && (
+                                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-white/30 to-white/10 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                                                {msg.username[0].toUpperCase()}
+                                                            </div>
+                                                        )}
+                                                        
+                                                        <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} max-w-[75%] relative group`}>
+                                                            {/* Reply indicator */}
+                                                            {msg.replyTo && (
+                                                                <div className={`mb-1 px-3 py-1.5 rounded-lg text-[11px] opacity-70 max-w-[200px] truncate ${isOwnMessage ? 'bg-white/20 mr-1' : 'bg-white/10 ml-1'}`}>
+                                                                    <span className="text-white/60">Replying to {msg.replyTo.username}:</span>
+                                                                    <span className="text-white/80 ml-1">{msg.replyTo.message}</span>
+                                                                </div>
+                                                            )}
+                                                            
+                                                            {/* Username and time */}
+                                                            <div className="flex items-center gap-2 mb-1 px-1">
+                                                                <span className={`text-[11px] font-medium ${msg.isAdmin ? 'text-[#1ed760]' : 'text-white/50'}`}>
+                                                                    {isOwnMessage ? 'You' : msg.username}
+                                                                </span>
+                                                                {msg.isAdmin && <Crown size={10} className="text-[#1ed760]" />}
+                                                                <span className="text-[9px] text-white/30">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                            </div>
+                                                            
+                                                            {/* Message Bubble */}
+                                                            <div className={`px-4 py-2.5 text-[14px] leading-relaxed ${isOwnMessage ? 'bg-white text-black rounded-2xl rounded-br-sm' : 'bg-[#2a2a2e] text-white rounded-2xl rounded-bl-sm border border-white/10'}`}>
+                                                                {msg.message}
+                                                            </div>
+                                                            
+                                                            {/* Reactions display */}
+                                                            {msg.reactions && msg.reactions.length > 0 && (
+                                                                <div className={`flex gap-1 mt-1 ${isOwnMessage ? 'mr-1' : 'ml-1'}`}>
+                                                                    {msg.reactions.map((reaction, rIdx) => (
+                                                                        <span key={rIdx} className="text-[14px] bg-white/10 px-1.5 py-0.5 rounded-full border border-white/5">
+                                                                            {reaction}
+                                                                        </span>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+                                                            
+                                                            {/* Hover menu - Reply & Reaction options */}
+                                                            <AnimatePresence>
+                                                                {hoveredMessage === msg.id && (
+                                                                    <motion.div 
+                                                                        initial={{ opacity: 0, y: 5 }}
+                                                                        animate={{ opacity: 1, y: 0 }}
+                                                                        exit={{ opacity: 0, y: 5 }}
+                                                                        className={`absolute ${isOwnMessage ? 'left-full ml-2' : 'right-full mr-2'} bottom-0 flex items-center gap-1 bg-[#1a1a1e] border border-white/10 rounded-lg p-1 shadow-xl z-10`}
+                                                                    >
+                                                                        <button 
+                                                                            onClick={() => handleReply(msg)}
+                                                                            className="p-1.5 hover:bg-white/10 rounded-md transition-colors"
+                                                                            title="Reply"
+                                                                        >
+                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-white/70">
+                                                                                <path d="M9 14L4 9l5-5"/>
+                                                                                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/>
+                                                                            </svg>
+                                                                        </button>
+                                                                        <div className="w-px h-4 bg-white/10"></div>
+                                                                        {emojis.slice(0, 4).map((emoji) => (
+                                                                            <button 
+                                                                                key={emoji}
+                                                                                onClick={() => {
+                                                                                    const updatedMsg = { ...msg, reactions: [...(msg.reactions || []), emoji] };
+                                                                                    // Update message with reaction (would need server support)
+                                                                                }}
+                                                                                className="text-[14px] hover:scale-125 transition-transform p-0.5"
+                                                                            >
+                                                                                {emoji}
+                                                                            </button>
+                                                                        ))}
+                                                                    </motion.div>
+                                                                )}
+                                                            </AnimatePresence>
+                                                        </div>
+                                                    </motion.div>
+                                                );
+                                            })}
+                                            <div ref={chatEndRef} />
+                                        </div>
+                                        
+                                        {/* Input Area */}
+                                        <div className="p-4 bg-[#0d0d0f] border-t border-white/5">
+                                            {/* Reply Context */}
+                                            <AnimatePresence>
+                                                {replyTo && (
+                                                    <motion.div 
+                                                        initial={{ opacity: 0, height: 0 }}
+                                                        animate={{ opacity: 1, height: 'auto' }}
+                                                        exit={{ opacity: 0, height: 0 }}
+                                                        className="mb-3 pl-3 pr-2 py-2 bg-[#1ed760]/10 border-l-2 border-[#1ed760] rounded-r-lg"
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="text-[11px] text-[#1ed760] font-medium">Replying to {replyTo.username}</span>
+                                                                <span className="text-[11px] text-white/50 truncate max-w-[150px]">{replyTo.message}</span>
+                                                            </div>
+                                                            <button 
+                                                                onClick={cancelReply}
+                                                                className="p-1 hover:bg-white/10 rounded-full transition-colors"
+                                                            >
+                                                                <X size={14} className="text-white/50" />
+                                                            </button>
+                                                        </div>
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                            
+                                            <form 
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    if (chatInput.trim()) {
+                                                        const messageData = replyTo 
+                                                            ? `${chatInput} (reply:${replyTo.id})` 
+                                                            : chatInput;
+                                                        sendMessage(messageData);
+                                                        setChatInput("");
+                                                        setReplyTo(null);
+                                                    }
+                                                }}
+                                                className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-2 focus-within:border-[#1ed760]/50 focus-within:bg-white/[0.08] transition-all"
+                                            >
+                                                {/* Emoji Button */}
+                                                <div className="relative">
+                                                    <button 
+                                                        type="button"
+                                                        onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                                        className="h-8 w-8 rounded-full flex items-center justify-center text-white/50 hover:text-[#1ed760] hover:bg-white/10 transition-all"
+                                                    >
+                                                        <Smile size={18} />
+                                                    </button>
+                                                    
+                                                    {/* Emoji Picker Popup */}
+                                                    <AnimatePresence>
+                                                        {showEmojiPicker && (
+                                                            <motion.div 
+                                                                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                                exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                                                className="absolute bottom-full left-0 mb-2 bg-[#1a1a1e] border border-white/10 rounded-xl p-3 shadow-2xl z-50"
+                                                            >
+                                                                <div className="grid grid-cols-8 gap-1">
+                                                                    {emojis.map((emoji) => (
+                                                                        <button
+                                                                            key={emoji}
+                                                                            type="button"
+                                                                            onClick={() => insertEmoji(emoji)}
+                                                                            className="w-8 h-8 flex items-center justify-center text-[18px] hover:bg-white/10 rounded-lg transition-colors"
+                                                                        >
+                                                                            {emoji}
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                                <div className="mt-2 pt-2 border-t border-white/10 flex gap-1">
+                                                                    {["🎵", "🎶", "🎤", "🎧", "🎸", "🥁"].map((emoji) => (
+                                                                        <button
+                                                                            key={emoji}
+                                                                            type="button"
+                                                                            onClick={() => insertEmoji(emoji)}
+                                                                            className="w-7 h-7 flex items-center justify-center text-[16px] hover:bg-white/10 rounded-lg transition-colors"
+                                                                        >
+                                                                            {emoji}
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
+                                                </div>
+                                                
+                                                <input 
+                                                    type="text" 
+                                                    placeholder={replyTo ? "Type your reply..." : "Type a message..."} 
+                                                    value={chatInput}
+                                                    onChange={(e) => setChatInput(e.target.value)}
+                                                    onFocus={() => setShowEmojiPicker(false)}
+                                                    className="flex-1 bg-transparent border-none text-white text-sm outline-none placeholder:text-white/30"
+                                                />
+                                                <motion.button 
+                                                    type="submit"
+                                                    disabled={!chatInput.trim()}
+                                                    whileHover={{ scale: 1.05 }}
+                                                    whileTap={{ scale: 0.95 }}
+                                                    className="h-9 w-9 rounded-full bg-[#1ed760] disabled:bg-white/10 disabled:opacity-50 flex items-center justify-center text-black transition-all shadow-[0_0_20px_rgba(30,215,96,0.2)] hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]"
+                                                >
+                                                    <Send size={18} />
+                                                </motion.button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+
+                            {currentView === "Members" && (
+                                <motion.div
+                                    key="members"
+                                    initial={{ opacity: 0, scale: 0.98 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="h-full max-h-[calc(100vh-160px)]"
+                                >
+                                    <UserList
+                                        users={listeners}
+                                        currentUserId={clientId}
+                                        isHost={isHost}
+                                        roomPermissions={roomPermissions}
+                                        onUpdatePermission={updatePermission}
+                                        onSetAdmin={(clientId, isAdmin) => {
+                                            // Admin status update handler
+                                            console.log('Set admin:', clientId, isAdmin);
+                                        }}
+                                    />
+                                </motion.div>
+                            )}
+
+                            {currentView === "Search" && (
+                                <motion.div
+                                    key="search"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                >
+                                    <h2 className="section-title mb-6">Search Results</h2>
+                                    {isSearching ? (
+                                        <div className="flex justify-center p-10"><div className="w-8 h-8 border-4 border-[#1ed760] border-t-transparent rounded-full animate-spin"></div></div>
+                                    ) : searchResults.length > 0 ? (
+                                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pb-24">
+                                            {searchResults.map((video, idx) => (
+                                                <div 
+                                                    key={idx} 
+                                                    className="group relative flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/10 transition-all cursor-pointer overflow-hidden"
+                                                    onClick={() => handleYouTubeAdd(video.url, video.title, video.durationSeconds, video.duration)}
+                                                >
+                                                    {/* Green glow on hover overlay */}
+                                                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-[inset_0_0_20px_rgba(30,215,96,0.05)] rounded-2xl"></div>
+
+                                                    {/* Index Column */}
+                                                    <div className="w-6 shrink-0 text-center text-white/30 group-hover:text-[#1ed760] font-semibold text-sm transition-colors relative flex items-center justify-center">
+                                                        <span>#{idx + 1}</span>
+                                                    </div>
+
+                                                    {/* Thumbnail Column */}
+                                                    <div className="relative shrink-0">
+                                                        <img src={video.thumbnail} alt={video.title} className="w-20 h-20 object-cover rounded-xl shadow-md border border-white/10 group-hover:shadow-[0_0_15px_rgba(30,215,96,0.2)] transition-shadow" />
+                                                        {/* Play badge overlay */}
+                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl backdrop-blur-[1px]">
+                                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white" className="drop-shadow-lg"><path d="M8 5v14l11-7z"/></svg>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Content Column */}
+                                                    <div className="flex flex-col flex-1 min-w-0 pr-2">
+                                                        <h3 className="text-sm md:text-base font-bold text-white/90 group-hover:text-white truncate leading-tight mb-2">{video.title}</h3>
+
+                                                        <div className="flex items-center gap-3 text-xs text-white/70 font-semibold mt-1">
+                                                            <div className="flex items-center gap-1.5 flex-1 min-w-0 group-hover:text-white transition-colors">
+                                                                <svg className="w-3.5 h-3.5 shrink-0 opacity-80 text-[#1ed760]" viewBox="0 0 24 24" fill="currentColor">
+                                                                    <path d="M21.582,6.186c-0.23-1.12-1.124-2.015-2.245-2.245C17.359,3.5,12,3.5,12,3.5s-5.359,0-7.337,0.441 c-1.12,0.23-2.015,1.124-2.245,2.245C2,8.165,2,12,2,12s0,3.835,0.418,5.814c0.23,1.12,1.124,2.015,2.245,2.245 C6.641,20.5,12,20.5,12,20.5s5.359,0,7.337-0.441c1.12-0.23,2.015-1.124,2.245-2.245C22,15.835,22,12,22,12 S22,8.165,21.582,6.186z M9.996,15.005l0-6.01l5.518,3.005L9.996,15.005z"/>
+                                                                </svg>
+                                                                <span className="truncate tracking-wide">{video.author}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 shrink-0 bg-white/10 px-2 py-0.5 rounded-sm shadow-sm group-hover:bg-white/20 transition-colors text-white/90">
+                                                                <svg className="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                                                <span className="tracking-widest">{video.duration || "Live"}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="text-center py-20 text-white/50">Search for tracks or paste a YouTube link above.</div>
+                                    )}
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+                </main>
+
+            </div>
+
+                <motion.footer 
+                    initial={{ y: 100 }}
+                    animate={{ y: 0 }}
+                    className="player-bar w-full"
+                >
+                    <div className="now-playing">
+                        <AnimatePresence mode="wait">
+                            {currentTrack ? (
+                                <motion.div 
+                                    key={currentTrack.url}
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    className="flex items-center gap-4"
+                                >
+                                    <motion.div 
+                                        animate={isPlaying ? { rotate: 360 } : {}}
+                                        transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
+                                        className="h-16 w-16 bg-[#1ed760]/20 border border-[#1ed760]/30 rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(30,215,96,0.1)]"
+                                    >
+                                        <Music size={32} className="text-[#1ed760]" />
+                                    </motion.div>
+                                    <div className="now-playing-info flex flex-col justify-center gap-1">
+                                        <span className="text-base font-bold text-white truncate w-48 block">{currentTrack.title || "Stream Active"}</span>
+                                        <span className="text-[11px] font-bold text-white/30 uppercase tracking-widest">Live Protocol Stream</span>
+                                    </div>
+                                </motion.div>
+                            ) : (
+                                <div className="flex items-center gap-4 grayscale opacity-40">
+                                    <div className="h-16 w-16 bg-white/5 rounded-2xl flex items-center justify-center">
+                                        <Disc3 size={32} />
+                                    </div>
+                                    <div className="now-playing-info flex flex-col justify-center gap-1">
+                                        <span className="text-sm font-bold text-white block">Select a source</span>
+                                        <span className="text-xs text-white/50 block">Ready to broadcast</span>
+                                    </div>
+                                </div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+
+                    <div className="player-controls-container">
+                        <div className="player-controls">
+                            <button className="control-btn"><Shuffle size={20} /></button>
+                            <button className="control-btn" disabled={!isHost} onClick={() => playQueue((audioSources.indexOf(currentTrack) - 1 + audioSources.length) % audioSources.length)}><SkipBack size={24} /></button>
+                            <motion.button 
+                                whileHover={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone')) ? { scale: 1.1 } : {}}
+                                whileTap={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone')) ? { scale: 0.9 } : {}}
+                                className={`control-btn play ${
+                                    isPlaying
+                                        ? (isHost || roomPermissions.pauseControl === 'everyone')
+                                            ? 'pulse'
+                                            : 'opacity-20 cursor-not-allowed'
+                                        : isHost
+                                            ? 'pulse'
+                                            : 'opacity-20 cursor-not-allowed'
+                                }`}
+                                onClick={() => {
+                                    if (isPlaying && (isHost || roomPermissions.pauseControl === 'everyone')) togglePlayback();
+                                    else if (!isPlaying && isHost) togglePlayback();
+                                }}
+                            >
+                                {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" style={{ marginLeft: "4px" }} />}
+                            </motion.button>
+                            <button className="control-btn" disabled={!isHost} onClick={() => playQueue((audioSources.indexOf(currentTrack) + 1) % audioSources.length)}><SkipForward size={24} /></button>
+                            <button className="control-btn"><Repeat size={20} /></button>
+                        </div>
+                        <div className="playback-bar flex-1 max-w-2xl mx-6 flex items-center justify-between">
+                            <span className="time text-xs text-white/50 w-10 text-right">{formatTime(uiPosition)}</span>
+                            <div className="progress-container flex-1 mx-4 h-1.5 bg-white/10 rounded-full relative overflow-hidden group cursor-pointer">
+                                <motion.div 
+                                    className="progress-bar absolute left-0 top-0 h-full bg-[#1ed760]" 
+                                    style={{ width: currentTrack ? `${(uiPosition / (currentTrack.durationSeconds || Math.max(uiPosition + 1, 100))) * 100}%` : "0%" }}
+                                />
+                            </div>
+                            <span className="time text-xs text-white/50 w-10 text-left">{currentTrack?.durationStr || "LIVE"}</span>
+                        </div>
+                    </div>
+
+                    <div className="player-options flex items-center justify-end w-48 gap-4">
+                        <motion.button whileHover={{ scale: 1.1 }} className="control-btn"><Mic2 size={20} /></motion.button>
+                        <div className="flex items-center gap-3 w-32 relative">
+                            <Volume2 size={24} className="text-white/40 min-w-6" />
+                            <div className="relative w-full h-1.5 bg-white/5 rounded-full flex items-center group cursor-pointer">
+                                <motion.div 
+                                    className="absolute left-0 top-0 h-full bg-[#1ed760] rounded-full" 
+                                    style={{ width: `${globalVolume * 100}%` }}
+                                />
+                                <input 
+                                    type="range" 
+                                    min="0" 
+                                    max="1" 
+                                    step="0.01" 
+                                    value={globalVolume}
+                                    onChange={(e) => setGlobalVolume(parseFloat(e.target.value))}
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </motion.footer>
+
+            <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+                accept="audio/*"
+                multiple
+            />
+            <input
+                type="file"
+                ref={playlistInputRef}
+                onChange={handlePlaylistChange}
+                className="hidden"
+                accept="audio/*"
+                multiple
+                webkitdirectory="true"
+                directory="true"
+            />
+
+            {/* Onboarding Components */}
+            <DashboardTutorial 
+                run={runTutorial}
+                onComplete={(finished) => {
+                    setRunTutorial(false);
+                    console.log("Tutorial completed:", finished);
+                }}
+            />
+            <TutorialHelpButton 
+                onStartTutorial={() => setRunTutorial(true)}
+            />
+        </div>
+    );
+}
