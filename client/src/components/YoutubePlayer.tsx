@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 
+import { getApiUrl } from '../lib/config';
+
 export default function YoutubePlayer() {
   const [url, setUrl] = useState('');
   const [audioSrc, setAudioSrc] = useState('');
@@ -10,9 +12,8 @@ export default function YoutubePlayer() {
     e.preventDefault();
     if (url) {
       setLoading(true);
-      // Fetch from the local backend API running on the expected port
-      // (Client's proxy normally handles this, so we can use a relative or absolute URL)
-      setAudioSrc(`http://localhost:5000/api/audio?url=${encodeURIComponent(url)}`);
+      const apiUrl = getApiUrl();
+      setAudioSrc(`${apiUrl}/api/audio?url=${encodeURIComponent(url)}`);
       setLoading(false);
     }
   };
