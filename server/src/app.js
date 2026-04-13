@@ -77,14 +77,14 @@ app.use(cors({
   credentials: true,
 }));
 
-const FALLBACK_INVIDIOUS_INSTANCES = [
-  "invidious.nerdvpn.de",
-  "inv.nadeko.net",
-  "yt.chocolatemoo53.com",
+let globalInstancesList = [
   "inv.thepixora.com",
+  "yt.chocolatemoo53.com",
   "invidious.jing.rocks",
   "invidious.nerdvpn.de",
+  "inv.nadeko.net"
 ];
+let lastInstanceFetch = 0;
 
 const AUDIO_RESOLVE_TTL_MS = 10 * 60 * 1000;
 const audioResolveCache = new Map();
@@ -95,19 +95,37 @@ const extractYouTubeVideoId = (url) => {
 };
 
 const getInvidiousInstances = async () => {
+  if (Date.now() - lastInstanceFetch < 60 * 60 * 1000 && globalInstancesList.length > 0) {
+    return globalInstancesList;
+  }
   try {
     const r = await fetch("https://api.invidious.io/instances.json");
-    if (!r.ok) return FALLBACK_INVIDIOUS_INSTANCES;
+    if (!r.ok) return globalInstancesList;
 
     const d = await r.json();
     const liveInstances = d
       .filter((i) => i[1] && i[1].api && i[1].cors)
       .map((i) => i[0]);
 
-    return liveInstances.length > 0 ? liveInstances : FALLBACK_INVIDIOUS_INSTANCES;
+    if (liveInstances.length > 0) {
+      const currentSet = new Set(globalInstancesList);
+      for (const inst of liveInstances) {
+        if (!currentSet.has(inst)) globalInstancesList.push(inst);
+      }
+      lastInstanceFetch = Date.now();
+    }
   } catch {
-    return FALLBACK_INVIDIOUS_INSTANCES;
+    // ignore fetch errors
   }
+  return globalInstancesList;
+};
+
+const markInstanceSuccess = (inst) => {
+  globalInstancesList = [inst, ...globalInstancesList.filter(i => i !== inst)];
+};
+
+const markInstanceFailure = (inst) => {
+  globalInstancesList = [...globalInstancesList.filter(i => i !== inst), inst];
 };
 
 const getCachedResolvedAudio = (videoId) => {
@@ -151,7 +169,10 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
   for (const inst of orderedInstances.slice(0, 15)) {
     try {
       const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
-      if (!vr.ok) continue;
+      if (!vr.ok) {
+        markInstanceFailure(inst);
+        continue;
+      }
 
       const vd = await vr.json();
       const format =
@@ -159,7 +180,10 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
         vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/webm")) ||
         vd.formatStreams?.find((s) => !s.videoOnly);
 
-      if (!format?.url) continue;
+      if (!format?.url) {
+        markInstanceFailure(inst);
+        continue;
+      }
 
       const resolved = {
         instance: inst,
@@ -168,9 +192,11 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
         fallbackUrl: format.url,
       };
 
+      markInstanceSuccess(inst);
       setCachedResolvedAudio(videoId, resolved);
       return resolved;
     } catch (e) {
+      markInstanceFailure(inst);
       logger.warn(`[INVIDIOUS_RESOLVE] ${inst} failed: ${e.message}`);
     }
   }
