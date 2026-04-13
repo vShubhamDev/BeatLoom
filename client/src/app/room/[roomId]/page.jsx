@@ -1021,10 +1021,10 @@ export default function DashboardPage() {
                                     key="chat"
                                     initial={{ opacity: 0, scale: 0.98 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className="chat-wrapper flex flex-col h-full max-h-[calc(100vh-160px)]"
+                                    className="chat-wrapper flex flex-col h-full max-h-[calc(100vh-160px)] overflow-hidden"
                                 >
                                     {/* Chat Area Only - No Members Sidebar */}
-                                    <div className="flex-1 flex flex-col bg-[#0c0c0e] relative">
+                                    <div className="flex-1 flex flex-col bg-[#0c0c0e] relative overflow-hidden">
                                         {/* Chat Header */}
                                         <div className="p-4 border-b border-white/5 bg-[#0d0d0f] flex items-center justify-between">
                                             <div className="flex items-center gap-3">
@@ -1116,7 +1116,7 @@ export default function DashboardPage() {
                                                                         initial={{ opacity: 0, y: 5 }}
                                                                         animate={{ opacity: 1, y: 0 }}
                                                                         exit={{ opacity: 0, y: 5 }}
-                                                                        className={`absolute ${isOwnMessage ? 'left-full ml-2' : 'right-full mr-2'} bottom-0 flex items-center gap-1 bg-[#1a1a1e] border border-white/10 rounded-lg p-1 shadow-xl z-10`}
+                                                                        className={`absolute ${isOwnMessage ? 'right-full mr-2' : 'left-full ml-2'} bottom-0 flex items-center gap-1 bg-[#1a1a1e] border border-white/10 rounded-lg p-1 shadow-xl z-20 whitespace-nowrap`}
                                                                     >
                                                                         <button 
                                                                             onClick={() => handleReply(msg)}
