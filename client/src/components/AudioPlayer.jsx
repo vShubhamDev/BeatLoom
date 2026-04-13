@@ -105,13 +105,14 @@ export const AudioPlayer = ({
     };
   }, [onTrackEnd]);
 
-  // Play new track when currentTrack changes
-  useEffect(() => {
-    if (currentTrack?.audioUrl) {
-      setBuffering(true);
-      audioPlayer.play(currentTrack);
-    }
-  }, [currentTrack?.id, currentTrack?.audioUrl]);
+  // CHANGE: Disabled auto-play - server sync now handles playback via audioPlayer bridging
+  // The audioPlayer.externalPlay() is called from useRoomSession when server sends 'play' event
+  // useEffect(() => {
+  //   if (currentTrack?.audioUrl) {
+  //     setBuffering(true);
+  //     audioPlayer.play(currentTrack);
+  //   }
+  // }, [currentTrack?.id, currentTrack?.audioUrl]);
 
   // Handle play/pause toggle
   // CHANGE: Call onPlay/onPause callbacks for server sync instead of directly controlling audio

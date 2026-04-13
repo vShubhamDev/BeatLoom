@@ -1411,6 +1411,7 @@ export default function DashboardPage() {
                                 pausePlayback();
                             }
                         }}
+                        compact={false} // CHANGE: Full player mode gives horizontal layout for footer
                     />
                 </motion.footer>
 
