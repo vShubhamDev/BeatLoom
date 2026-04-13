@@ -22,8 +22,6 @@ import { rooms } from "./features/room/state.js";
 import { ensureRoom } from "./features/room/service.js";
 import { getIo } from "./socket/index.js";
 import { getRoomState } from "./socket/handlers/room.handler.js";
-import axios from "axios";
-import { uploadToB2 } from "./config/b2.js";
 import ytSearch from "yt-search";
 import Track from "./models/Track.js";
 import authRoutes from "./features/user/routes.js";
@@ -259,7 +257,7 @@ app.post("/upload", upload.array("audio", 100), async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────
-// ─── POST /youtube/add  — store YouTube track for native audio playback ───────
+// ─── POST /youtube/add  — add YouTube proxy-backed track to room/state ────────
 // ──────────────────────────────────────────────────────────────────────────
 app.post("/youtube/add", async (req, res) => {
   const { url, roomId, providedTitle, providedDuration, providedDurationStr } = req.body;
@@ -276,105 +274,31 @@ app.post("/youtube/add", async (req, res) => {
   const durationSeconds = providedDuration || 0;
   const durationStr = providedDurationStr || "";
 
-  // Use YouTube watch URL to download, then upload to B2 and save the record.
   const youtubeWatchUrl = `https://www.youtube.com/watch?v=${videoId}`;
   logger.info(`[YOUTUBE_ADD] Processing YouTube source videoId=${videoId} room=${roomId}`);
 
   try {
     const room = ensureRoom(roomId);
 
-    // Add temporary processing placeholder
+    // Add proxy-backed YouTube track directly (no external storage dependency)
     room.audioSources.push({
       title,
       url: youtubeWatchUrl,
       videoId,
-      type: "youtube",
+      type: "youtube-proxy",
       durationSeconds,
       durationStr,
-      isDownloading: true,
+      isDownloading: false,
     });
     broadcastUpdate(roomId);
 
-    // Provide initial response so client doesn't hang
-    res.status(200).json({ success: true, title, url: youtubeWatchUrl, videoId, status: "processing" });
+    try {
+      await Track.create({ roomId, title, url: youtubeWatchUrl, type: "youtube-proxy" });
+    } catch (e) {
+      logger.warn(`Track DB save skipped: ${e.message}`);
+    }
 
-    // Download & upload to B2 asynchronously
-    (async () => {
-      try {
-        const { streamUrl, fallbackUrl, format, instance } = await resolveInvidiousAudioStream(videoId);
-        logger.info(`[YOUTUBE_B2] Using instance=${instance} for room=${roomId}`);
-
-        let response;
-        try {
-          response = await axios({
-            method: "GET",
-            url: streamUrl,
-            responseType: "stream",
-            headers: { "accept-encoding": "identity" },
-            timeout: 180000,
-            maxRedirects: 5,
-            validateStatus: () => true,
-          });
-
-          if (response.status < 200 || response.status >= 300) {
-            throw new Error(`Proxy stream status ${response.status}`);
-          }
-        } catch (proxyErr) {
-          logger.warn(`[YOUTUBE_B2_PROXY_FALLBACK] ${proxyErr.message}`);
-          response = await axios({
-            method: "GET",
-            url: fallbackUrl,
-            responseType: "stream",
-            timeout: 180000,
-            maxRedirects: 5,
-          });
-        }
-
-        const audioStream = response.data;
-        const headers = response.headers || {};
-
-        const b2ObjectKey = `yt-audio-${roomId}-${videoId}-${Date.now()}.webm`;
-        const contentType = headers["content-type"] || format?.type?.split(";")[0] || "audio/webm";
-
-        const b2Url = await uploadToB2(b2ObjectKey, audioStream, contentType);
-
-        // Update room track details
-        const tIndex = room.audioSources.findIndex(t => t.videoId === videoId && t.isDownloading);
-        if (tIndex !== -1) {
-          room.audioSources[tIndex].url = b2Url;
-          room.audioSources[tIndex].type = "youtube-b2";
-          room.audioSources[tIndex].b2ObjectKey = b2ObjectKey;
-          room.audioSources[tIndex].isDownloading = false;
-          broadcastUpdate(roomId);
-        }
-
-        try {
-          await Track.create({ roomId, title, url: b2Url, type: "youtube-b2" });
-        } catch (e) {
-          logger.warn(`Track DB save skipped: ${e.message}`);
-        }
-
-        logger.info(`[YOUTUBE_B2_SUCCESS] Uploaded to ${b2Url}`);
-      } catch (err) {
-        logger.error(`[YOUTUBE_B2_ERROR] Failed during background upload for ${videoId}: ${err.message}`);
-        // Keep the track as proxy-backed YouTube source so playback still works
-        // even when B2 credentials are invalid or upload fails.
-        const tIndex = room.audioSources.findIndex(t => t.videoId === videoId && t.isDownloading);
-        if (tIndex !== -1) {
-          room.audioSources[tIndex].url = youtubeWatchUrl;
-          room.audioSources[tIndex].type = "youtube-proxy";
-          room.audioSources[tIndex].isDownloading = false;
-          room.audioSources[tIndex].downloadFailed = true;
-          broadcastUpdate(roomId);
-        }
-
-        try {
-          await Track.create({ roomId, title, url: youtubeWatchUrl, type: "youtube-proxy" });
-        } catch (e) {
-          logger.warn(`Track DB fallback save skipped: ${e.message}`);
-        }
-      }
-    })();
+    res.status(200).json({ success: true, title, url: youtubeWatchUrl, videoId, status: "ready" });
 
   } catch (error) {
     logger.error(`[YOUTUBE_ADD] ${error.message}`);
