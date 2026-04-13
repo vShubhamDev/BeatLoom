@@ -357,11 +357,21 @@ app.post("/youtube/add", async (req, res) => {
         logger.info(`[YOUTUBE_B2_SUCCESS] Uploaded to ${b2Url}`);
       } catch (err) {
         logger.error(`[YOUTUBE_B2_ERROR] Failed during background upload for ${videoId}: ${err.message}`);
-        // Remove it if failed or mark as failed
+        // Keep the track as proxy-backed YouTube source so playback still works
+        // even when B2 credentials are invalid or upload fails.
         const tIndex = room.audioSources.findIndex(t => t.videoId === videoId && t.isDownloading);
         if (tIndex !== -1) {
-          room.audioSources.splice(tIndex, 1);
+          room.audioSources[tIndex].url = youtubeWatchUrl;
+          room.audioSources[tIndex].type = "youtube-proxy";
+          room.audioSources[tIndex].isDownloading = false;
+          room.audioSources[tIndex].downloadFailed = true;
           broadcastUpdate(roomId);
+        }
+
+        try {
+          await Track.create({ roomId, title, url: youtubeWatchUrl, type: "youtube-proxy" });
+        } catch (e) {
+          logger.warn(`Track DB fallback save skipped: ${e.message}`);
         }
       }
     })();
