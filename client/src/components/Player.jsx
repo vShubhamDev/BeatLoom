@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Play,
@@ -11,8 +11,9 @@ import {
   Shuffle,
   Volume2,
   VolumeX,
+  Headphones,
 } from "lucide-react";
-import audioPlayer from "../services/audioPlayer";
+import audioPlayer from "../services/audioPlayerNative";
 
 /**
  * Format time from seconds to MM:SS
@@ -38,6 +39,7 @@ export const Player = ({
   isShuffle,
   isRepeat,
   canControl = true,
+  canLocalControl = true, // NEW: Allow local pause/play even without global control
   onPlay,
   onPause,
   onNext,
@@ -48,20 +50,50 @@ export const Player = ({
   onVolumeChange,
   onMuteToggle,
 }) => {
+  // Local-only pause state - doesn't sync to server
+  const [isLocalPaused, setIsLocalPaused] = useState(false);
+  
   // Calculate progress percentage
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+  
+  // Determine effective playing state (considering local pause)
+  const effectiveIsPlaying = canControl ? isPlaying : (isPlaying && !isLocalPaused);
 
   // Handle play/pause
   const handlePlayPause = () => {
-    if (!canControl) return;
-    if (isPlaying) {
-      if (onPause) onPause();
-      else audioPlayer.pause();
-    } else {
-      if (onPlay) onPlay();
-      else audioPlayer.resume();
+    if (!currentTrack) return;
+    
+    if (canControl) {
+      // Admin/host: sync pause to all devices
+      if (isPlaying) {
+        if (onPause) onPause();
+        else audioPlayer.pause();
+      } else {
+        if (onPlay) onPlay();
+        else audioPlayer.resume();
+      }
+    } else if (canLocalControl) {
+      // Regular user: only pause on this device
+      if (isLocalPaused) {
+        // Resume locally - first sync to current server position
+        setIsLocalPaused(false);
+        // Seek to where everyone else is (currentTime prop is synced from server)
+        audioPlayer.seek(currentTime);
+        audioPlayer.resume();
+      } else if (isPlaying) {
+        // Pause locally only
+        setIsLocalPaused(true);
+        audioPlayer.pause();
+      }
     }
   };
+  
+  // When server state changes to paused, reset local pause
+  useEffect(() => {
+    if (!isPlaying) {
+      setIsLocalPaused(false);
+    }
+  }, [isPlaying]);
 
   // Handle seek
   const handleSeek = (e) => {
@@ -120,15 +152,20 @@ export const Player = ({
           {/* Play/Pause */}
           <button
             onClick={handlePlayPause}
-            disabled={!canControl || !currentTrack}
-            className={`bg-white text-black rounded-full p-2.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none ${
-              (!canControl || !currentTrack) && "opacity-50 cursor-not-allowed"
+            disabled={!currentTrack || (!canControl && !canLocalControl)}
+            className={`bg-white text-black rounded-full p-2.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative ${
+              (!currentTrack || (!canControl && !canLocalControl)) && "opacity-50 cursor-not-allowed"
             }`}
+            title={canControl ? "Pause/Resume for everyone" : (isLocalPaused ? "Resume locally" : "Pause locally only")}
           >
-            {isPlaying ? (
+            {effectiveIsPlaying ? (
               <Pause className="w-5 h-5 md:w-4 md:h-4 fill-current stroke-1" />
             ) : (
               <Play className="w-5 h-5 md:w-4 md:h-4 fill-current ml-0.5" />
+            )}
+            {/* Show indicator for local-only pause */}
+            {!canControl && canLocalControl && isLocalPaused && (
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-[#1ed760] rounded-full border-2 border-black" title="Paused locally" />
             )}
           </button>
 
@@ -162,15 +199,23 @@ export const Player = ({
           </button>
         </div>
 
+        {/* Local-only indicator for non-admins */}
+        {!canControl && canLocalControl && isLocalPaused && (
+          <div className="flex items-center justify-center gap-1 mt-1 text-xs text-[#1ed760]">
+            <Headphones className="w-3 h-3" />
+            <span>Paused locally - click play to sync with others</span>
+          </div>
+        )}
+
         {/* Progress Bar */}
         <div className="flex items-center gap-3">
           <span className="text-xs text-neutral-400 min-w-[2.5rem] text-right select-none">
             {formatTime(currentTime)}
           </span>
           <div
-            onClick={handleSeek}
-            className={`flex-1 h-1 bg-white/10 rounded-full cursor-pointer overflow-hidden group ${
-              !canControl && "cursor-not-allowed"
+            onClick={canControl ? handleSeek : undefined}
+            className={`flex-1 h-1 bg-white/10 rounded-full overflow-hidden group ${
+              canControl ? "cursor-pointer" : "cursor-default"
             }`}
           >
             <motion.div
@@ -178,7 +223,9 @@ export const Player = ({
               style={{ width: `${progress}%` }}
               layoutId="progress"
             >
-              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
+              {canControl && (
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
+              )}
             </motion.div>
           </div>
           <span className="text-xs text-neutral-400 min-w-[2.5rem] select-none">

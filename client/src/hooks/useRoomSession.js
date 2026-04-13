@@ -14,7 +14,7 @@ import { io } from "socket.io-client";
 import { useNtpHeartbeat } from "./useNtpHeartbeat";
 import { useSyncStore } from "../lib/syncStore";
 import { getSocketUrl } from "../lib/config";
-import audioPlayer from "../services/audioPlayer"; // CHANGE: Import for sync bridging
+import audioPlayer from "../services/audioPlayerNative"; // CHANGE: Using native HTML5 Audio for better streaming support
 
 export function useRoomSession({ roomId, clientId, username }) {
   const [socket, setSocket] = useState(null);
@@ -211,11 +211,20 @@ export function useRoomSession({ roomId, clientId, username }) {
       // CHANGE: Bridge to audioPlayer for AudioPlayer component
       const currentSource = audioSourcesRef.current.find(s => s.url === data.currentAudio);
       if (currentSource) {
+        console.log("[useRoomSession] Bridging play to audioPlayer:", currentSource.title);
         audioPlayer.externalPlay(data.currentAudio, (data.position ?? 0) / 1000, {
           id: currentSource.id,
           title: currentSource.title,
           thumbnail: currentSource.thumbnail,
           durationSeconds: currentSource.durationSeconds,
+        });
+      } else {
+        // Fallback: try to play with minimal metadata if source not found
+        console.warn("[useRoomSession] Source not in cache, playing with minimal metadata:", data.currentAudio);
+        audioPlayer.externalPlay(data.currentAudio, (data.position ?? 0) / 1000, {
+          id: 'unknown',
+          title: 'Unknown Track',
+          durationSeconds: 0,
         });
       }
     });

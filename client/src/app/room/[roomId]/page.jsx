@@ -1424,6 +1424,7 @@ export default function DashboardPage() {
                                 isShuffle={false}
                                 isRepeat={true}
                                 canControl={isHost || roomPermissions.playControl === 'everyone'}
+                                canLocalControl={true} // NEW: Allow all users to pause locally on their own device
                                 onPlay={() => {
                                     if (!hasInteracted) setHasInteracted(true);
                                     if (playbackState.audioSource) resumePlayback();

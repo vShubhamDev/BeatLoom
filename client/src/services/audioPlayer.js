@@ -84,10 +84,21 @@ class AudioPlayer {
       console.log('[AudioPlayer] Loading:', audioUrl);
       
       return new Promise((resolve) => {
+        console.log('[AudioPlayer] Creating Howl with src:', audioUrl);
+        
+        // Detect format from URL or use default
+        let format = ['mp4', 'm4a', 'webm'];
+        if (audioUrl.includes('.mp3')) format = ['mp3'];
+        else if (audioUrl.includes('.ogg')) format = ['ogg'];
+        else if (audioUrl.includes('.webm')) format = ['webm'];
+        else if (audioUrl.includes('.m4a')) format = ['m4a'];
+        
+        console.log('[AudioPlayer] Using format:', format);
+        
         this.currentHowl = new Howl({
           src: [audioUrl],
-          html5: true, // Force HTML5 Audio for better streaming support
-          format: ['mp3', 'ogg', 'wav'],
+          html5: true, // Required for streaming - uses HTML5 Audio element
+          format: format,
           volume: 1.0,
           preload: true,
           
@@ -135,36 +146,32 @@ class AudioPlayer {
           },
           
           onloaderror: (id, error) => {
-            console.error('[AudioPlayer] Load error:', error, 'URL:', audioUrl);
-            // Try without proxy as fallback
-            if (audioUrl !== track.audioUrl) {
-              console.log('[AudioPlayer] Retrying without proxy...');
-              this.currentHowl.unload();
-              this.currentHowl = new Howl({
-                src: [track.audioUrl],
-                html5: true,
-                format: ['mp3', 'ogg', 'wav'],
-                volume: 1.0,
-                preload: true,
-                onload: () => {
-                  this.duration = this.currentHowl.duration();
-                  if (startTime > 0) this.currentHowl.seek(startTime);
-                  this.currentHowl.play();
-                  this.isPlaying = true;
-                  this.startProgressTracking();
-                  if (this.onLoad) this.onLoad(track);
-                  if (this.onPlay) this.onPlay(track, startTime);
-                  resolve(true);
-                },
-                onloaderror: () => {
-                  if (this.onError) this.onError('load', error);
-                  resolve(false);
-                }
-              });
-            } else {
-              if (this.onError) this.onError('load', error);
-              resolve(false);
-            }
+            console.error('[AudioPlayer] Load error:', error, 'URL:', audioUrl, 'Format:', format);
+            // Try with webm format as fallback
+            console.log('[AudioPlayer] Retrying with webm format...');
+            this.currentHowl.unload();
+            this.currentHowl = new Howl({
+              src: [audioUrl],
+              html5: true,
+              format: ['webm'],
+              volume: 1.0,
+              preload: true,
+              onload: () => {
+                this.duration = this.currentHowl.duration();
+                if (startTime > 0) this.currentHowl.seek(startTime);
+                this.currentHowl.play();
+                this.isPlaying = true;
+                this.startProgressTracking();
+                if (this.onLoad) this.onLoad(track);
+                if (this.onPlay) this.onPlay(track, startTime);
+                resolve(true);
+              },
+              onloaderror: () => {
+                console.error('[AudioPlayer] Webm fallback also failed');
+                if (this.onError) this.onError('load', error);
+                resolve(false);
+              }
+            });
           },
           
           onplayerror: (id, error) => {
