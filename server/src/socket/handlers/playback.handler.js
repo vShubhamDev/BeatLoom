@@ -18,6 +18,11 @@ const LOAD_WAIT_TIMEOUT_MS = 8000;
 export const registerPlaybackHandlers = (io, socket, deps) => {
   const { roomService, rooms } = deps;
 
+  // CHANGE: Helper to check if user has permission for an action
+  const checkPermission = (room, action) => {
+    return roomService.hasPermission(room, socket.data.participantId, action);
+  };
+
   /**
    * Execute play: called once all clients have loaded (or timeout exceeded).
    * Calculates a precise future startTime so every client can sync-schedule.
@@ -50,7 +55,8 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     io.to(roomId).emit("play", { ...playPayload, roomId });
   };
 
-  // ── play (host-only) ────────────────────────────────────────────────────
+  // ── play (permission-based) ─────────────────────────────────────────────
+  // CHANGE: Now checks playControl permission instead of just host
   socket.on("play", ({ roomId, currentAudio, position }, ack) => {
     const room = rooms[roomId];
     if (!room) {
@@ -58,9 +64,9 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
       return;
     }
 
-    // Only the host can issue play commands
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
+    // CHANGE: Check playControl permission - host always allowed
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to play" });
       return;
     }
 
@@ -118,13 +124,15 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     }
   });
 
-  // ── load_track (host-only) ──────────────────────────────────────────────
+  // ── load_track (permission-based) ───────────────────────────────────────
+  // CHANGE: Now checks playControl permission
   socket.on("load_track", ({ roomId, currentAudio }, ack) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
+    // CHANGE: Check playControl permission - host always allowed
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to load tracks" });
       return;
     }
 
@@ -140,22 +148,22 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     room.startTime = null;
 
     logger.info(`[LOAD_TRACK] room=${roomId} newTrack=${currentAudio}`);
-    
-    // Broadcast the updated state so clients know the current audio changed but playback is paused
-    io.to(roomId).emit("sync_state", roomService.getRoomState(room));
+
+    // CHANGE: Broadcast the updated state with permissions so clients know the current audio changed but playback is paused
+    io.to(roomId).emit("sync_state", roomService.getRoomStateWithPermissions(room));
 
     if (ack) ack({ success: true });
   });
 
-  // ── pause (host-only) ───────────────────────────────────────────────────
+  // ── pause (everyone allowed) ──────────────────────────────────────────
+  // CHANGE: Pause is allowed for everyone (requirement from user)
+  // Host is always allowed via hasPermission function
   socket.on("pause", ({ roomId }, ack) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
-      return;
-    }
+    // CHANGE: Everyone can pause - no permission check needed
+    // hasPermission already returns true for pause action
 
     // Cancel any pending play
     if (room.pendingPlay?.timeout) {
@@ -170,13 +178,15 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     if (ack) ack({ success: true });
   });
 
-  // ── seek (host-only) ────────────────────────────────────────────────────
+  // ── seek (permission-based) ────────────────────────────────────────────
+  // CHANGE: Now checks seekControl permission
   socket.on("seek", ({ roomId, position }, ack) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
+    // CHANGE: Check seekControl permission - host always allowed
+    if (!checkPermission(room, 'seekControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to seek" });
       return;
     }
 
@@ -192,13 +202,15 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     if (ack) ack({ success: true });
   });
 
-  // ── next_track (host-only) ──────────────────────────────────────────────
+  // ── next_track (permission-based) ─────────────────────────────────────
+  // CHANGE: Now checks skipControl permission
   socket.on("next_track", ({ roomId }, ack) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
+    // CHANGE: Check skipControl permission - host always allowed
+    if (!checkPermission(room, 'skipControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to skip" });
       return;
     }
 
@@ -213,13 +225,15 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     if (ack) ack({ success: true });
   });
 
-  // ── prev_track (host-only) ──────────────────────────────────────────────
+  // ── prev_track (permission-based) ─────────────────────────────────────
+  // CHANGE: Now checks skipControl permission
   socket.on("prev_track", ({ roomId }, ack) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    if (room.hostId !== socket.data.participantId) {
-      if (ack) ack({ success: false, message: "Only the host can control playback" });
+    // CHANGE: Check skipControl permission - host always allowed
+    if (!checkPermission(room, 'skipControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to skip" });
       return;
     }
 

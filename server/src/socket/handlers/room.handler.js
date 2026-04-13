@@ -5,6 +5,7 @@
 
 import { logger } from "../../utils/logger.js";
 
+// CHANGE: Using new state function that includes permissions
 export const registerRoomHandlers = (io, socket, deps) => {
   const { roomService, rooms } = deps;
 
@@ -16,7 +17,8 @@ export const registerRoomHandlers = (io, socket, deps) => {
     }
 
     if (leaveResult.room) {
-      io.to(leaveResult.roomId).emit("sync_state", roomService.getRoomState(leaveResult.room));
+      // CHANGE: Use new function that includes permissions
+      io.to(leaveResult.roomId).emit("sync_state", roomService.getRoomStateWithPermissions(leaveResult.room));
       logger.info(`[ROOM_STATE] room=${leaveResult.roomId} users=${leaveResult.room.users.length}`);
     }
   };
@@ -36,20 +38,21 @@ export const registerRoomHandlers = (io, socket, deps) => {
       });
       
       socket.join(roomId);
-      
+
+      // CHANGE: Use getRoomStateWithPermissions to include permissions in sync_state
       // Antigravity: ONLY send full sync_state to the joining socket to avoid interrupting others
-      socket.emit("sync_state", roomService.getRoomState(room));
-      
+      socket.emit("sync_state", roomService.getRoomStateWithPermissions(room));
+
       // Notify others about the new user without resetting their playback
-      socket.to(roomId).emit("user_joined", { 
-        participantId: normalizedParticipantId, 
+      socket.to(roomId).emit("user_joined", {
+        participantId: normalizedParticipantId,
         socketId: socket.id,
         username: socket.data.username,
         isAdmin: room.hostId === normalizedParticipantId,
         users: room.users.map(u => ({ participantId: u.participantId, socketId: u.socketId, username: u.username, isAdmin: room.hostId === u.participantId }))
       });
       
-      logger.info(`[JOIN] user=${socket.id} room=${roomId}`);
+      logger.info(`[JOIN] user=${socket.id} participantId=${normalizedParticipantId} room=${roomId}`);
       if (ack) ack({ success: true, roomId, participantId: normalizedParticipantId });
 
     } catch (error) {
@@ -65,17 +68,40 @@ export const registerRoomHandlers = (io, socket, deps) => {
     if (ack) ack({ success: true });
   });
 
+  // CHANGE: Handler for updating room permissions (host only)
+  socket.on("update_permissions", ({ roomId, permissions }, ack) => {
+    const room = rooms[roomId];
+    if (!room) {
+      if (ack) ack({ success: false, message: "Room not found" });
+      return;
+    }
+
+    // Only host can update permissions
+    if (room.hostId !== socket.data.participantId) {
+      if (ack) ack({ success: false, message: "Only the host can update permissions" });
+      return;
+    }
+
+    // CHANGE: Update permissions and broadcast to all clients
+    const updatedPermissions = roomService.updatePermissions({ room, permissions });
+    io.to(roomId).emit("permissions_updated", updatedPermissions);
+    io.to(roomId).emit("sync_state", roomService.getRoomStateWithPermissions(room));
+
+    logger.info(`[PERMISSIONS_UPDATED] room=${roomId} permissions=${JSON.stringify(updatedPermissions)}`);
+    if (ack) ack({ success: true, permissions: updatedPermissions });
+  });
+
   socket.on("disconnect", () => {
     const leaveResult = roomService.leaveRoom({ socketId: socket.id, participantId: socket.data.participantId });
     broadcastRoomUpdate(leaveResult, socket.id);
   });
 };
 
-// Extracted room state function for clean payload
+// CHANGE: Extracted room state function for clean payload - now includes permissions
 // Antigravity Sync: Calculates precise logical time for playing tracks
 export const getRoomState = (room) => {
   let currentPosition = room.currentPosition;
-  
+
   // If playing, interpolate the logical position based on time elapsed since startTime
   if (room.isPlaying && room.startTime) {
     const elapsed = Date.now() - room.startTime;
@@ -90,6 +116,7 @@ export const getRoomState = (room) => {
     isPlaying: room.isPlaying,
     startTime: room.startTime,
     currentPosition: currentPosition,
-    audioSources: room.audioSources
+    audioSources: room.audioSources,
+    permissions: room.permissions // CHANGE: Include permissions in state
   };
 };

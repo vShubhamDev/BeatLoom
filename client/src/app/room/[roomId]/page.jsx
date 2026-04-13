@@ -211,10 +211,13 @@ export default function DashboardPage() {
         loadTrack,
         pausePlayback,
         setGlobalVolume,
+        // CHANGE: Added permissions from server
+        permissions,
+        updatePermissions,
     } = useRoomSession({
         roomId: roomCode,
         clientId,
-        username: user?.fullName || "BeatLoom", 
+        username: user?.fullName || "Guest",
     });
 
     const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
@@ -226,13 +229,21 @@ export default function DashboardPage() {
     const [floatingReactions, setFloatingReactions] = useState([]);
     const [showReactionPanel, setShowReactionPanel] = useState(false);
 
-    // Room Permissions State - Admin or Everyone only
+    // CHANGE: Room Permissions State - synced from server
+    // Server enforces pauseControl: 'everyone' always
     const [roomPermissions, setRoomPermissions] = useState({
-        playControl: 'admin',      // 'admin' | 'everyone'
-        pauseControl: 'everyone',  // Always everyone (forced)
-        seekControl: 'admin',      // 'admin' | 'everyone'
-        skipControl: 'admin'       // 'admin' | 'everyone'
+        playControl: 'admin',
+        pauseControl: 'everyone',  // Always everyone (enforced by server)
+        seekControl: 'admin',
+        skipControl: 'admin'
     });
+
+    // CHANGE: Sync local permissions state with server permissions
+    useEffect(() => {
+        if (permissions) {
+            setRoomPermissions(permissions);
+        }
+    }, [permissions]);
 
     const emojis = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏"];
 
@@ -711,19 +722,23 @@ export default function DashboardPage() {
                                 </p>
                                 <div className="flex items-center bg-[#282828] rounded-xl p-1 border border-white/5 w-full relative">
                                     {/* Active Slider indicator */}
-                                    <div 
+                                    <div
                                         className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${
-                                            roomPermissions.playControl === 'admin' 
-                                                ? 'bg-[#d97706] left-[calc(50%+2px)]' 
+                                            roomPermissions.playControl === 'admin'
+                                                ? 'bg-[#d97706] left-[calc(50%+2px)]'
                                                 : 'bg-[#3b3b3b] left-1'
                                         }`}
                                     />
                                     <button
                                         onClick={() => {
-                                            updatePermission('playControl', 'everyone');
-                                            updatePermission('pauseControl', 'everyone');
-                                            updatePermission('seekControl', 'everyone');
-                                            updatePermission('skipControl', 'everyone');
+                                            // CHANGE: Emit permission change to server
+                                            const newPermissions = {
+                                                playControl: 'everyone',
+                                                pauseControl: 'everyone',
+                                                seekControl: 'everyone',
+                                                skipControl: 'everyone'
+                                            };
+                                            updatePermissions(newPermissions);
                                         }}
                                         className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
                                             roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/50 hover:text-white/70'
@@ -733,10 +748,14 @@ export default function DashboardPage() {
                                     </button>
                                     <button
                                         onClick={() => {
-                                            updatePermission('playControl', 'admin');
-                                            updatePermission('pauseControl', 'admin');
-                                            updatePermission('seekControl', 'admin');
-                                            updatePermission('skipControl', 'admin');
+                                            // CHANGE: Emit permission change to server
+                                            const newPermissions = {
+                                                playControl: 'admin',
+                                                pauseControl: 'everyone', // Server enforces this
+                                                seekControl: 'admin',
+                                                skipControl: 'admin'
+                                            };
+                                            updatePermissions(newPermissions);
                                         }}
                                         className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
                                             roomPermissions.playControl === 'admin' ? 'text-white' : 'text-[#d97706] hover:text-[#d97706]/80'
@@ -1393,27 +1412,43 @@ export default function DashboardPage() {
                     <div className="player-controls-container">
                         <div className="player-controls">
                             <button className="control-btn"><Shuffle size={20} /></button>
-                            <button className="control-btn" disabled={!isHost} onClick={() => playQueue((audioSources.indexOf(currentTrack) - 1 + audioSources.length) % audioSources.length)}><SkipBack size={24} /></button>
-                            <motion.button 
-                                whileHover={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone')) ? { scale: 1.1 } : {}}
-                                whileTap={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone')) ? { scale: 0.9 } : {}}
+                            {/* CHANGE: Check skipControl permission for prev button */}
+                            <button
+                                className="control-btn"
+                                disabled={!(isHost || roomPermissions.skipControl === 'everyone')}
+                                onClick={() => playQueue((audioSources.indexOf(currentTrack) - 1 + audioSources.length) % audioSources.length)}
+                            >
+                                <SkipBack size={24} />
+                            </button>
+                            {/* CHANGE: Play/Pause button with proper permission checks */}
+                            <motion.button
+                                whileHover={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone') || (!isPlaying && roomPermissions.playControl === 'everyone')) ? { scale: 1.1 } : {}}
+                                whileTap={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone') || (!isPlaying && roomPermissions.playControl === 'everyone')) ? { scale: 0.9 } : {}}
                                 className={`control-btn play ${
                                     isPlaying
                                         ? (isHost || roomPermissions.pauseControl === 'everyone')
                                             ? 'pulse'
                                             : 'opacity-20 cursor-not-allowed'
-                                        : isHost
+                                        : (isHost || roomPermissions.playControl === 'everyone')
                                             ? 'pulse'
                                             : 'opacity-20 cursor-not-allowed'
                                 }`}
                                 onClick={() => {
+                                    // CHANGE: Check permissions for both play and pause
                                     if (isPlaying && (isHost || roomPermissions.pauseControl === 'everyone')) togglePlayback();
-                                    else if (!isPlaying && isHost) togglePlayback();
+                                    else if (!isPlaying && (isHost || roomPermissions.playControl === 'everyone')) togglePlayback();
                                 }}
                             >
                                 {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" style={{ marginLeft: "4px" }} />}
                             </motion.button>
-                            <button className="control-btn" disabled={!isHost} onClick={() => playQueue((audioSources.indexOf(currentTrack) + 1) % audioSources.length)}><SkipForward size={24} /></button>
+                            {/* CHANGE: Check skipControl permission for next button */}
+                            <button
+                                className="control-btn"
+                                disabled={!(isHost || roomPermissions.skipControl === 'everyone')}
+                                onClick={() => playQueue((audioSources.indexOf(currentTrack) + 1) % audioSources.length)}
+                            >
+                                <SkipForward size={24} />
+                            </button>
                             <button className="control-btn"><Repeat size={20} /></button>
                         </div>
                         <div className="playback-bar flex-1 max-w-2xl mx-6 flex items-center justify-between">

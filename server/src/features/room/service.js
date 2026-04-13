@@ -23,6 +23,13 @@ export const ensureRoom = (roomId) => {
       currentPosition: 0,
       audioSources: [], // Holds { title, url, type }
       clientStats: new Map(), // Record RTT feedback for dynamic buffer
+      // CHANGE: Added playback permissions - all users can pause by default
+      permissions: {
+        playControl: 'admin',      // 'admin' | 'everyone'
+        pauseControl: 'everyone', // Always everyone as per requirement
+        seekControl: 'admin',     // 'admin' | 'everyone'
+        skipControl: 'admin'      // 'admin' | 'everyone'
+      }
     };
   }
   return rooms[roomId];
@@ -151,10 +158,56 @@ export const pause = ({ room }) => {
   room.currentPosition = calculateCurrentPosition(room.isPlaying, room.startTime, room.currentPosition);
   room.isPlaying = false;
   room.startTime = null;
-  
+
   return {
     action: "pause",
     currentAudio: room.currentAudio,
     currentPosition: room.currentPosition
+  };
+};
+
+// CHANGE: Check if user has permission for a specific control action
+export const hasPermission = (room, participantId, action) => {
+  // Host always has full control
+  if (room.hostId === participantId) return true;
+
+  // CHANGE: Pause is always allowed for everyone (requirement from user)
+  if (action === 'pause') return true;
+
+  // Check specific permission for other actions
+  const permission = room.permissions?.[action] || 'admin';
+  return permission === 'everyone';
+};
+
+// CHANGE: Update room permissions (host only)
+export const updatePermissions = ({ room, permissions }) => {
+  // Ensure pauseControl is always 'everyone'
+  room.permissions = {
+    ...permissions,
+    pauseControl: 'everyone' // FORCE: Pause always allowed for everyone
+  };
+  return room.permissions;
+};
+
+// CHANGE: Get room state including permissions
+export const getRoomStateWithPermissions = (room) => {
+  let currentPosition = room.currentPosition;
+
+  // If playing, interpolate the logical position based on time elapsed since startTime
+  if (room.isPlaying && room.startTime) {
+    const elapsed = Date.now() - room.startTime;
+    currentPosition = room.currentPosition + elapsed;
+  }
+
+  return {
+    roomId: room.roomId,
+    users: room.users.map(u => ({ participantId: u.participantId, socketId: u.socketId, username: u.username, isAdmin: room.hostId === u.participantId })),
+    hostId: room.hostId,
+    currentAudio: room.currentAudio,
+    isPlaying: room.isPlaying,
+    startTime: room.startTime,
+    currentPosition: currentPosition,
+    audioSources: room.audioSources,
+    permissions: room.permissions // CHANGE: Include permissions in state
   };
 };

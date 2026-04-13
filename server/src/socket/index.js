@@ -5,7 +5,8 @@
 
 import { Server } from "socket.io";
 import { logger } from "../utils/logger.js";
-import { registerRoomHandlers, getRoomState } from "./handlers/room.handler.js";
+// CHANGE: Import getRoomStateWithPermissions for permission-aware state
+import { registerRoomHandlers, getRoomState, getRoomStateWithPermissions } from "./handlers/room.handler.js";
 import { registerPlaybackHandlers } from "./handlers/playback.handler.js";
 import { registerChatHandlers } from "./handlers/chat.handler.js";
 import { registerSyncHandlers, startSyncLoop } from "./handlers/sync.handler.js";
@@ -17,11 +18,13 @@ import cookie from 'cookie';
 const JWT_SECRET = process.env.JWT_SECRET || 'beatloom_access_secret_123';
 
 // Additional dependencies for modular dependency injection
+// CHANGE: Added getRoomStateWithPermissions for permission-aware state broadcasting
 const handlerDeps = {
   rooms,
   roomService: {
     ...roomService,
     getRoomState, // Include from room.handler
+    getRoomStateWithPermissions, // CHANGE: Include permission-aware state function
   }
 };
 

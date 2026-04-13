@@ -30,6 +30,13 @@ export function useRoomSession({ roomId, clientId, username }) {
   const [isConnected, setIsConnected] = useState(false);
   const [messages, setMessages] = useState([]);
   const [pendingYtSource, setPendingYtSource] = useState(null);
+  // CHANGE: Added permissions state synced from server
+  const [permissions, setPermissions] = useState({
+    playControl: 'admin',
+    pauseControl: 'everyone',
+    seekControl: 'admin',
+    skipControl: 'admin'
+  });
 
   // Holds the pending YouTube ACK context so signalYtReady can fire it
   const pendingYtAckRef = useRef(null);
@@ -131,6 +138,11 @@ export function useRoomSession({ roomId, clientId, username }) {
         trackPositionSeconds: state.currentPosition || 0,
         serverTimeToExecute: state.startTime || 0,
       }));
+
+      // CHANGE: Sync permissions from server state
+      if (state.permissions) {
+        setPermissions(state.permissions);
+      }
     });
 
     // ── load_audio_source: server asks us to preload audio ─────────────────
@@ -217,6 +229,12 @@ export function useRoomSession({ roomId, clientId, username }) {
       console.warn("[Socket] Room was deleted");
     });
 
+    // CHANGE: Listen for permission updates from server
+    newSocket.on("permissions_updated", (newPermissions) => {
+      console.log("[Socket] Permissions updated:", newPermissions);
+      setPermissions(newPermissions);
+    });
+
     setSocket(newSocket);
 
     // ── Chat & Notifications ──────────────────────────────────────────────
@@ -296,6 +314,12 @@ export function useRoomSession({ roomId, clientId, username }) {
     socket.emit("send_message", { roomId, message });
   }, [socket, roomId]);
 
+  // CHANGE: Function to update room permissions (host only)
+  const updatePermissions = useCallback((newPermissions) => {
+    if (!socket?.connected) return;
+    socket.emit("update_permissions", { roomId, permissions: newPermissions });
+  }, [socket, roomId]);
+
   // Called by WebAudioEngine when the YouTube IFrame is fully ready.
   // Sends the deferred audio_source_loaded ACK to the server.
   const signalYtReady = useCallback(() => {
@@ -328,5 +352,8 @@ export function useRoomSession({ roomId, clientId, username }) {
     setGlobalVolume,
     pendingYtSource,
     signalYtReady,
+    // CHANGE: Expose permissions and update function
+    permissions,
+    updatePermissions,
   };
 }
