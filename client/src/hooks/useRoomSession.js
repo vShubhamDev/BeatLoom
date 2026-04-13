@@ -142,23 +142,10 @@ export function useRoomSession({ roomId, clientId, username }) {
       const isYtUrl = audioSource && (audioSource.includes("youtube.com") || audioSource.includes("youtu.be"));
 
       if (isYtUrl) {
-        // ── YouTube: pre-render the IFrame NOW, ACK only when IFrame fires onReady
-        // Clear any previous pending ACK
-        if (pendingYtAckRef.current?.timeout) clearTimeout(pendingYtAckRef.current.timeout);
-
-        // Safety fallback: if IFrame doesn't signal within 7s, ACK anyway so room isn't blocked
-        const fallbackTimeout = setTimeout(() => {
-          console.warn("[Socket] YouTube IFrame ready timeout — sending ACK anyway");
-          if (pendingYtAckRef.current) {
-            newSocket.emit("audio_source_loaded", { roomId });
-            pendingYtAckRef.current = null;
-            setPendingYtSource(null);
-          }
-        }, 7000);
-
-        pendingYtAckRef.current = { socket: newSocket, roomId, timeout: fallbackTimeout };
-        setPendingYtSource(audioSource); // causes WebAudioEngine to pre-render IFrame
-        console.log("[Socket] YouTube pending — waiting for IFrame ready before ACK");
+        // We now use a direct audio proxy stream for YouTube, no more IFrame.
+        // ACK immediately so the server doesn't hit the 7-second timeout lock.
+        console.log("[Socket] YouTube proxy stream detected, signaling ready");
+        newSocket.emit("audio_source_loaded", { roomId });
       } else if (audioSource && !isDownloading) {
         // ── Local file: preload WebAudio buffer then ACK
         try {
