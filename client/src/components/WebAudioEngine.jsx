@@ -194,6 +194,7 @@ export function WebAudioEngine({
   // ═══════════════════════════════════════════════════════════════════════
   // Native HTML5 Audio Playback (for YouTube streams & bypass)
   // ═══════════════════════════════════════════════════════════════════════
+  // CHANGE: Fixed audio playback not starting - ensures audio is ready before playing
   useEffect(() => {
     if (!hasMounted || useWebAudio || !nativeAudioRef.current) return;
 
@@ -202,31 +203,53 @@ export function WebAudioEngine({
 
     if (playbackState.type === "playing") {
       const effectiveOffset   = getEffectiveOffset();
+      // Convert server time to local time: local = server - offset
       const executeTimeLocal  = (playbackState.serverTimeToExecute || Date.now()) - effectiveOffset;
       const delayMs           = executeTimeLocal - Date.now();
 
-      const playWithOffset = () => {
-        audio.currentTime = playbackState.trackPositionSeconds || 0;
-        audio.play().catch(err => {
-            console.warn("[WebAudio] HTML5 Autoplay blocked:", err);
-            onAutoplayBlocked?.(true);
-        });
+      // CHANGE: Helper to play when audio is ready (handles readyState)
+      const playWhenReady = (targetTime) => {
+        const doPlay = () => {
+          // Check if audio is ready to seek (HAVE_METADATA = 1, HAVE_CURRENT_DATA = 2, etc.)
+          if (audio.readyState >= 1) {
+            audio.currentTime = targetTime;
+            audio.play().catch(err => {
+              console.warn("[WebAudio] HTML5 Autoplay blocked:", err);
+              onAutoplayBlocked?.(true);
+            });
+          } else {
+            // Wait for loadedmetadata event before seeking
+            const onReady = () => {
+              audio.currentTime = targetTime;
+              audio.play().catch(err => {
+                console.warn("[WebAudio] HTML5 Autoplay blocked:", err);
+                onAutoplayBlocked?.(true);
+              });
+              audio.removeEventListener('loadedmetadata', onReady);
+            };
+            audio.addEventListener('loadedmetadata', onReady);
+            // Fallback: try anyway after a short delay
+            setTimeout(() => audio.removeEventListener('loadedmetadata', onReady), 2000);
+          }
+        };
+        return doPlay;
       };
+
+      // CHANGE: Schedule playback accounting for audio readiness
+      const playWithOffset = playWhenReady(playbackState.trackPositionSeconds || 0);
 
       if (delayMs > 0) {
         const t = setTimeout(playWithOffset, delayMs);
         return () => clearTimeout(t);
       } else {
         const lateSeconds = Math.abs(delayMs) / 1000;
-        audio.currentTime = (playbackState.trackPositionSeconds || 0) + lateSeconds;
-        audio.play().catch(err => {
-            console.warn("[WebAudio] HTML5 Autoplay blocked:", err);
-            onAutoplayBlocked?.(true);
-        });
+        const playLate = playWhenReady((playbackState.trackPositionSeconds || 0) + lateSeconds);
+        playLate();
       }
     } else if (playbackState.type === "paused") {
       audio.pause();
-      if (playbackState.trackPositionSeconds !== undefined) {
+      // CHANGE: Only seek if audio is ready (has metadata)
+      if (playbackState.trackPositionSeconds !== undefined && audio.readyState >= 1) {
         audio.currentTime = playbackState.trackPositionSeconds;
       }
     }

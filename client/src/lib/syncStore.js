@@ -307,8 +307,10 @@ export const useSyncStore = create((set, get) => ({
     gainNode.connect(ctx.destination);
 
     // Time calculations
+    // CHANGE: offset is serverTime - localTime, so serverNow = local + offset
     const effectiveOffset = get().getEffectiveOffset();
     const serverNow = Date.now() + effectiveOffset;
+    // startTime is server timestamp, serverNow is current time in server clock
     let delaySec = (startTime - serverNow) / 1000;
     let offsetSec = position / 1000;
 
