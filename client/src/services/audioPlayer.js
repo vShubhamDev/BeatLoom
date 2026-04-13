@@ -41,17 +41,24 @@ class AudioPlayer {
    * @returns {string} Proxy URL or original URL
    */
   getProxyUrl(url, trackId) {
-    // For now, use direct URL - disable proxy to test
-    // TODO: Re-enable proxy after testing
-    return url;
-    
     // If URL is already from our API, use as-is
-    if (url.includes(window.location.host) || url.startsWith('/api/')) {
+    if (url.includes(window.location.host) && url.includes('/api/')) {
       return url;
     }
-    // Use server proxy to avoid CORS issues
-    const baseUrl = window.location.origin;
-    return `${baseUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
+    
+    // For YouTube URLs, use the server's /api/audio proxy endpoint
+    if (url.includes('youtube.com') || url.includes('youtu.be')) {
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+      return `${baseUrl}/api/audio?url=${encodeURIComponent(url)}`;
+    }
+    
+    // For other external URLs, use the stream proxy
+    if (!url.includes(window.location.host)) {
+      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+      return `${baseUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
+    }
+    
+    return url;
   }
 
   /**

@@ -13,13 +13,13 @@ import {
     MonitorSpeaker, MoreVertical, Music, Music4, Pause,
     Play, Plus, Repeat, Search, Send, Settings,
     Settings2, Shuffle, SkipBack, SkipForward, Smile,
-    Upload, Users, Volume2, Waves, Youtube, FolderUp,
+    Upload, Users, Volume2, VolumeX, Waves, Youtube, FolderUp,
     Sparkles, Zap, Smartphone, ExternalLink, ChevronsUpDown,
     BadgeCheck, CreditCard, LogOut, QrCode, Menu, X
 } from "lucide-react";
 
 import { useRoomSession } from "../../../hooks/useRoomSession";
-import { AudioPlayer } from "../../../components/AudioPlayer"; // CHANGE: Replaced WebAudioEngine with AudioPlayer
+import { Player } from "../../../components/Player"; // NEW: Slim Spotify-like player
 import { FastQRCode } from "../../../components/FastQRCode";
 import { useSyncStore } from "../../../lib/syncStore";
 import { getApiUrl } from "../../../lib/config";
@@ -229,6 +229,7 @@ export default function DashboardPage() {
     const chatEndRef = useRef(null);
     const [floatingReactions, setFloatingReactions] = useState([]);
     const [showReactionPanel, setShowReactionPanel] = useState(false);
+    const [showVolumeSlider, setShowVolumeSlider] = useState(false);
 
     // CHANGE: Room Permissions State - synced from server
     // Server enforces pauseControl: 'everyone' always
@@ -1373,46 +1374,99 @@ export default function DashboardPage() {
 
             </div>
 
-                {/* CHANGE: Replaced custom player with AudioPlayer component for beat-sync */}
+                {/* NEW: Slim Spotify-like player bar */}
                 <motion.footer
                     initial={{ y: 100 }}
                     animate={{ y: 0 }}
-                    className="player-bar w-full"
+                    className="flex-shrink-0 border-t border-white/10 bg-[#0a0a0c]/95 backdrop-blur-lg p-3 md:p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-[0_-5px_15px_rgba(0,0,0,0.3)] z-50 relative"
                 >
-                    <AudioPlayer
-                        currentTrack={currentTrack ? {
-                            id: currentTrack.id,
-                            title: currentTrack.title,
-                            audioUrl: currentTrack.url,
-                            thumbnail: currentTrack.thumbnail,
-                            durationSeconds: currentTrack.durationSeconds,
-                        } : null}
-                        queue={audioSources.map(s => ({
-                            id: s.id,
-                            title: s.title,
-                            audioUrl: s.url,
-                            thumbnail: s.thumbnail,
-                            durationSeconds: s.durationSeconds,
-                        }))}
-                        currentIndex={audioSources.findIndex(s => s.url === playbackState.audioSource)}
-                        onNext={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
-                        onPrevious={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) - 1 + audioSources.length) % audioSources.length)}
-                        onTrackEnd={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
-                        // CHANGE: Added onPlay/onPause for server sync with permission checks
-                        onPlay={() => {
-                            if (!hasInteracted) setHasInteracted(true);
-                            if (isHost || roomPermissions.playControl === 'everyone') {
-                                if (playbackState.audioSource) resumePlayback();
-                                else playQueue();
-                            }
-                        }}
-                        onPause={() => {
-                            if (isHost || roomPermissions.pauseControl === 'everyone') {
-                                pausePlayback();
-                            }
-                        }}
-                        compact={false} // CHANGE: Full player mode gives horizontal layout for footer
-                    />
+                    <div className="flex items-center justify-between max-w-7xl mx-auto">
+                        {/* Track Info - Left Side (hidden on mobile) */}
+                        <div className="hidden md:flex items-center gap-3 w-48 lg:w-64">
+                            {currentTrack ? (
+                                <>
+                                    <div className="w-12 h-12 rounded-lg bg-white/10 overflow-hidden shrink-0">
+                                        {currentTrack.thumbnail ? (
+                                            <img
+                                                src={currentTrack.thumbnail}
+                                                alt={currentTrack.title}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center">
+                                                <Music className="w-5 h-5 text-white/30" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h4 className="text-sm font-medium text-white truncate">
+                                            {currentTrack.title}
+                                        </h4>
+                                        <p className="text-xs text-white/50 truncate">
+                                            {currentTrack.artist || (currentTrack.type === 'youtube-proxy' ? 'YouTube' : 'Unknown Artist')}
+                                        </p>
+                                    </div>
+                                </>
+                            ) : (
+                                <span className="text-sm text-white/40">No track playing</span>
+                            )}
+                        </div>
+
+                        {/* Player Controls - Center */}
+                        <div className="flex-1 max-w-xl mx-auto">
+                            <Player
+                                currentTrack={currentTrack}
+                                isPlaying={isPlaying}
+                                currentTime={playbackState.trackPositionSeconds / 1000}
+                                duration={currentTrack?.durationSeconds || 0}
+                                volume={1}
+                                isMuted={false}
+                                isShuffle={false}
+                                isRepeat={true}
+                                canControl={isHost || roomPermissions.playControl === 'everyone'}
+                                onPlay={() => {
+                                    if (!hasInteracted) setHasInteracted(true);
+                                    if (playbackState.audioSource) resumePlayback();
+                                    else playQueue();
+                                }}
+                                onPause={() => {
+                                    pausePlayback();
+                                }}
+                                onNext={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
+                                onPrevious={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) - 1 + audioSources.length) % audioSources.length)}
+                                onSeek={(time) => {
+                                    // Seek functionality - emit seek event
+                                    if (socket) {
+                                        socket.emit("seek", { roomId: roomCode, position: time * 1000 });
+                                    }
+                                }}
+                            />
+                        </div>
+
+                        {/* Volume/Extra - Right Side (hidden on mobile) */}
+                        <div className="hidden md:flex items-center justify-end gap-2 w-48 lg:w-64">
+                            <button
+                                onClick={() => setGlobalVolume(globalVolume > 0 ? 0 : 1)}
+                                className="p-2 text-white/60 hover:text-white transition-colors"
+                            >
+                                {globalVolume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                            </button>
+                            <div 
+                                onClick={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const x = e.clientX - rect.left;
+                                    const percentage = Math.max(0, Math.min(1, x / rect.width));
+                                    setGlobalVolume(percentage);
+                                }}
+                                className="w-24 h-1 bg-white/10 rounded-full overflow-hidden cursor-pointer"
+                            >
+                                <div 
+                                    className="h-full bg-white/60 hover:bg-[#1ed760] transition-colors rounded-full" 
+                                    style={{ width: `${globalVolume * 100}%` }} 
+                                />
+                            </div>
+                        </div>
+                    </div>
                 </motion.footer>
 
             <input
