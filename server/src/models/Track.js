@@ -16,7 +16,7 @@ const trackSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['local', 'youtube', 'youtube-proxy', 'youtube-b2'],
+    enum: ['local', 'youtube', 'youtube-proxy'],
     required: true,
   },
   addedAt: {
