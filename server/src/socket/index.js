@@ -114,7 +114,7 @@ export const initializeSocket = (httpServer) => {
   startSyncLoop(io, handlerDeps);
 
   io.on("connection", (socket) => {
-    logger.info(`[CONNECT] socketId=${socket.id} userId=${socket.userId} origin=${socket.handshake.headers.origin || "same-origin"}`);
+    logger.info(`[CONNECT] socketId=${socket.id} userId=${socket.data?.participantId} origin=${socket.handshake.headers.origin || "same-origin"}`);
 
     // Register modular handlers
     registerRoomHandlers(io, socket, handlerDeps);
