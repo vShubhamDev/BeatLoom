@@ -3,8 +3,8 @@ import { logger } from '../../utils/logger.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'strict',
+  secure: true, // Needs to be true for cross-origin (Vercel to Render)
+  sameSite: 'none', // Allow cross-origin cookies
   path: '/',
 };
 
