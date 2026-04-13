@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { useRoomSession } from "../../../hooks/useRoomSession";
-import { WebAudioEngine } from "../../../components/WebAudioEngine";
+import { AudioPlayer } from "../../../components/AudioPlayer"; // CHANGE: Replaced WebAudioEngine with AudioPlayer
 import { FastQRCode } from "../../../components/FastQRCode";
 import { useSyncStore } from "../../../lib/syncStore";
 import { getApiUrl } from "../../../lib/config";
@@ -210,6 +210,7 @@ export default function DashboardPage() {
         playQueue,
         loadTrack,
         pausePlayback,
+        resumePlayback, // CHANGE: Added for pause/resume fix
         setGlobalVolume,
         // CHANGE: Added permissions from server
         permissions,
@@ -335,10 +336,20 @@ export default function DashboardPage() {
         return () => cancelAnimationFrame(animationFrameId);
     }, [playbackState, getEffectiveOffset]);
 
+    // CHANGE: Fixed togglePlayback to resume from current position instead of restarting
     const togglePlayback = () => {
         if (!hasInteracted) setHasInteracted(true);
-        if (isPlaying) pausePlayback();
-        else playQueue();
+        if (isPlaying) {
+            pausePlayback();
+        } else {
+            // If we have a current track, resume from current position
+            // Otherwise start from beginning of queue
+            if (playbackState.audioSource) {
+                resumePlayback();
+            } else {
+                playQueue();
+            }
+        }
     };
 
     const handleUploadClick = () => {
@@ -516,13 +527,6 @@ export default function DashboardPage() {
                     ))}
                 </AnimatePresence>
             </div>
-            <WebAudioEngine 
-                playbackState={playbackState} 
-                globalVolume={globalVolume} 
-                ntpStats={ntpStats} 
-                onAutoplayBlocked={() => {}}
-                hasInteracted={hasInteracted}
-            />
 
             <AnimatePresence>
                 {isQROpen && (
@@ -1369,121 +1373,45 @@ export default function DashboardPage() {
 
             </div>
 
-                <motion.footer 
+                {/* CHANGE: Replaced custom player with AudioPlayer component for beat-sync */}
+                <motion.footer
                     initial={{ y: 100 }}
                     animate={{ y: 0 }}
                     className="player-bar w-full"
                 >
-                    <div className="now-playing">
-                        <AnimatePresence mode="wait">
-                            {currentTrack ? (
-                                <motion.div 
-                                    key={currentTrack.url}
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    className="flex items-center gap-4"
-                                >
-                                    <motion.div 
-                                        animate={isPlaying ? { rotate: 360 } : {}}
-                                        transition={{ repeat: Infinity, duration: 4, ease: "linear" }}
-                                        className="h-16 w-16 bg-[#1ed760]/20 border border-[#1ed760]/30 rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(30,215,96,0.1)]"
-                                    >
-                                        <Music size={32} className="text-[#1ed760]" />
-                                    </motion.div>
-                                    <div className="now-playing-info flex flex-col justify-center gap-1">
-                                        <span className="text-base font-bold text-white truncate w-48 block">{currentTrack.title || "Stream Active"}</span>
-                                        <span className="text-[11px] font-bold text-white/30 uppercase tracking-widest">Live Protocol Stream</span>
-                                    </div>
-                                </motion.div>
-                            ) : (
-                                <div className="flex items-center gap-4 grayscale opacity-40">
-                                    <div className="h-16 w-16 bg-white/5 rounded-2xl flex items-center justify-center">
-                                        <Disc3 size={32} />
-                                    </div>
-                                    <div className="now-playing-info flex flex-col justify-center gap-1">
-                                        <span className="text-sm font-bold text-white block">Select a source</span>
-                                        <span className="text-xs text-white/50 block">Ready to broadcast</span>
-                                    </div>
-                                </div>
-                            )}
-                        </AnimatePresence>
-                    </div>
-
-                    <div className="player-controls-container">
-                        <div className="player-controls">
-                            <button className="control-btn"><Shuffle size={20} /></button>
-                            {/* CHANGE: Check skipControl permission for prev button */}
-                            <button
-                                className="control-btn"
-                                disabled={!(isHost || roomPermissions.skipControl === 'everyone')}
-                                onClick={() => playQueue((audioSources.indexOf(currentTrack) - 1 + audioSources.length) % audioSources.length)}
-                            >
-                                <SkipBack size={24} />
-                            </button>
-                            {/* CHANGE: Play/Pause button with proper permission checks */}
-                            <motion.button
-                                whileHover={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone') || (!isPlaying && roomPermissions.playControl === 'everyone')) ? { scale: 1.1 } : {}}
-                                whileTap={(isHost || (isPlaying && roomPermissions.pauseControl === 'everyone') || (!isPlaying && roomPermissions.playControl === 'everyone')) ? { scale: 0.9 } : {}}
-                                className={`control-btn play ${
-                                    isPlaying
-                                        ? (isHost || roomPermissions.pauseControl === 'everyone')
-                                            ? 'pulse'
-                                            : 'opacity-20 cursor-not-allowed'
-                                        : (isHost || roomPermissions.playControl === 'everyone')
-                                            ? 'pulse'
-                                            : 'opacity-20 cursor-not-allowed'
-                                }`}
-                                onClick={() => {
-                                    // CHANGE: Check permissions for both play and pause
-                                    if (isPlaying && (isHost || roomPermissions.pauseControl === 'everyone')) togglePlayback();
-                                    else if (!isPlaying && (isHost || roomPermissions.playControl === 'everyone')) togglePlayback();
-                                }}
-                            >
-                                {isPlaying ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" style={{ marginLeft: "4px" }} />}
-                            </motion.button>
-                            {/* CHANGE: Check skipControl permission for next button */}
-                            <button
-                                className="control-btn"
-                                disabled={!(isHost || roomPermissions.skipControl === 'everyone')}
-                                onClick={() => playQueue((audioSources.indexOf(currentTrack) + 1) % audioSources.length)}
-                            >
-                                <SkipForward size={24} />
-                            </button>
-                            <button className="control-btn"><Repeat size={20} /></button>
-                        </div>
-                        <div className="playback-bar flex-1 max-w-2xl mx-6 flex items-center justify-between">
-                            <span className="time text-xs text-white/50 w-10 text-right">{formatTime(uiPosition)}</span>
-                            <div className="progress-container flex-1 mx-4 h-1.5 bg-white/10 rounded-full relative overflow-hidden group cursor-pointer">
-                                <motion.div 
-                                    className="progress-bar absolute left-0 top-0 h-full bg-[#1ed760]" 
-                                    style={{ width: currentTrack ? `${(uiPosition / (currentTrack.durationSeconds || Math.max(uiPosition + 1, 100))) * 100}%` : "0%" }}
-                                />
-                            </div>
-                            <span className="time text-xs text-white/50 w-10 text-left">{currentTrack?.durationStr || "LIVE"}</span>
-                        </div>
-                    </div>
-
-                    <div className="player-options flex items-center justify-end w-48 gap-4">
-                        <motion.button whileHover={{ scale: 1.1 }} className="control-btn"><Mic2 size={20} /></motion.button>
-                        <div className="flex items-center gap-3 w-32 relative">
-                            <Volume2 size={24} className="text-white/40 min-w-6" />
-                            <div className="relative w-full h-1.5 bg-white/5 rounded-full flex items-center group cursor-pointer">
-                                <motion.div 
-                                    className="absolute left-0 top-0 h-full bg-[#1ed760] rounded-full" 
-                                    style={{ width: `${globalVolume * 100}%` }}
-                                />
-                                <input 
-                                    type="range" 
-                                    min="0" 
-                                    max="1" 
-                                    step="0.01" 
-                                    value={globalVolume}
-                                    onChange={(e) => setGlobalVolume(parseFloat(e.target.value))}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                />
-                            </div>
-                        </div>
-                    </div>
+                    <AudioPlayer
+                        currentTrack={currentTrack ? {
+                            id: currentTrack.id,
+                            title: currentTrack.title,
+                            audioUrl: currentTrack.url,
+                            thumbnail: currentTrack.thumbnail,
+                            durationSeconds: currentTrack.durationSeconds,
+                        } : null}
+                        queue={audioSources.map(s => ({
+                            id: s.id,
+                            title: s.title,
+                            audioUrl: s.url,
+                            thumbnail: s.thumbnail,
+                            durationSeconds: s.durationSeconds,
+                        }))}
+                        currentIndex={audioSources.findIndex(s => s.url === playbackState.audioSource)}
+                        onNext={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
+                        onPrevious={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) - 1 + audioSources.length) % audioSources.length)}
+                        onTrackEnd={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
+                        // CHANGE: Added onPlay/onPause for server sync with permission checks
+                        onPlay={() => {
+                            if (!hasInteracted) setHasInteracted(true);
+                            if (isHost || roomPermissions.playControl === 'everyone') {
+                                if (playbackState.audioSource) resumePlayback();
+                                else playQueue();
+                            }
+                        }}
+                        onPause={() => {
+                            if (isHost || roomPermissions.pauseControl === 'everyone') {
+                                pausePlayback();
+                            }
+                        }}
+                    />
                 </motion.footer>
 
             <input

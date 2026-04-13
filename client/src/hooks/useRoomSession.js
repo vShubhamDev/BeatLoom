@@ -14,6 +14,7 @@ import { io } from "socket.io-client";
 import { useNtpHeartbeat } from "./useNtpHeartbeat";
 import { useSyncStore } from "../lib/syncStore";
 import { getSocketUrl } from "../lib/config";
+import audioPlayer from "../services/audioPlayer"; // CHANGE: Import for sync bridging
 
 export function useRoomSession({ roomId, clientId, username }) {
   const [socket, setSocket] = useState(null);
@@ -43,6 +44,12 @@ export function useRoomSession({ roomId, clientId, username }) {
 
   // Pending load request: track which audio we need to preload
   const pendingLoadRef = useRef(null);
+
+  // CHANGE: Ref to track latest audioSources for socket event handlers
+  const audioSourcesRef = useRef(audioSources);
+  useEffect(() => {
+    audioSourcesRef.current = audioSources;
+  }, [audioSources]);
 
   const offsetEstimate = useSyncStore((state) => state.offsetEstimate || 0);
   const roundTripEstimate = useSyncStore((state) => state.roundTripEstimate || 0);
@@ -176,6 +183,7 @@ export function useRoomSession({ roomId, clientId, username }) {
     });
 
     // ── play: server says start playing NOW (at precise startTime) ─────────
+    // CHANGE: Also bridge to audioPlayer for AudioPlayer component sync
     newSocket.on("play", (data) => {
       console.log("[Socket] Play command:", {
         audio: data.currentAudio,
@@ -199,9 +207,21 @@ export function useRoomSession({ roomId, clientId, username }) {
           serverTimeToExecute: data.startTime ?? Date.now(),
         };
       });
+
+      // CHANGE: Bridge to audioPlayer for AudioPlayer component
+      const currentSource = audioSourcesRef.current.find(s => s.url === data.currentAudio);
+      if (currentSource) {
+        audioPlayer.externalPlay(data.currentAudio, (data.position ?? 0) / 1000, {
+          id: currentSource.id,
+          title: currentSource.title,
+          thumbnail: currentSource.thumbnail,
+          durationSeconds: currentSource.durationSeconds,
+        });
+      }
     });
 
     // ── pause: server says stop ─────────────────────────────────────────────
+    // CHANGE: Also bridge to audioPlayer for AudioPlayer component sync
     newSocket.on("pause", (data) => {
       console.log("[Socket] Pause command:", data);
       setPlaybackState({
@@ -210,9 +230,13 @@ export function useRoomSession({ roomId, clientId, username }) {
         trackPositionSeconds: data.currentPosition ?? 0,
         serverTimeToExecute: 0,
       });
+
+      // CHANGE: Bridge to audioPlayer
+      audioPlayer.externalPause();
     });
 
     // ── seek: server updated position while paused ─────────────────────────
+    // CHANGE: Also bridge to audioPlayer for AudioPlayer component sync
     newSocket.on("seek", (data) => {
       if (!data.isPlaying) {
         setPlaybackState((prev) => ({
@@ -222,6 +246,9 @@ export function useRoomSession({ roomId, clientId, username }) {
           serverTimeToExecute: 0,
         }));
       }
+
+      // CHANGE: Bridge to audioPlayer
+      audioPlayer.externalSeek((data.position ?? 0) / 1000);
     });
 
     // ── room_deleted ───────────────────────────────────────────────────────
@@ -288,6 +315,18 @@ export function useRoomSession({ roomId, clientId, username }) {
     socket.emit("pause", { roomId });
   }, [socket, roomId]);
 
+  // CHANGE: Resume playback from current position (fix for pause/resume bug)
+  const resumePlayback = useCallback(() => {
+    if (!socket?.connected) return;
+    // Resume from current playback position instead of starting from 0
+    const currentPosition = playbackState.trackPositionSeconds || 0;
+    socket.emit("play", {
+      roomId,
+      currentAudio: playbackState.audioSource,
+      position: currentPosition,
+    });
+  }, [socket, roomId, playbackState.audioSource, playbackState.trackPositionSeconds]);
+
   // ── seekTo ───────────────────────────────────────────────────────────────
   const seekTo = useCallback(
     (position) => {
@@ -345,6 +384,7 @@ export function useRoomSession({ roomId, clientId, username }) {
     playTrack,
     loadTrack,
     pausePlayback,
+    resumePlayback, // CHANGE: Added for pause/resume fix
     seekTo,
     nextTrack,
     prevTrack,

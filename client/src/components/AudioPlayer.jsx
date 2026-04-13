@@ -47,6 +47,8 @@ export const AudioPlayer = ({
   onNext,
   onPrevious,
   onTrackEnd,
+  onPlay,    // CHANGE: Added for sync
+  onPause,   // CHANGE: Added for sync
   compact = false
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -112,15 +114,20 @@ export const AudioPlayer = ({
   }, [currentTrack?.id, currentTrack?.audioUrl]);
 
   // Handle play/pause toggle
+  // CHANGE: Call onPlay/onPause callbacks for server sync instead of directly controlling audio
   const handlePlayPause = useCallback(() => {
     if (!currentTrack) return;
-    
+
     if (isPlaying) {
-      audioPlayer.pause();
+      // CHANGE: Call onPause callback for server sync (audio will pause via sync bridging)
+      if (onPause) onPause();
+      else audioPlayer.pause(); // Fallback if no callback
     } else {
-      audioPlayer.resume();
+      // CHANGE: Call onPlay callback for server sync (audio will play via sync bridging)
+      if (onPlay) onPlay();
+      else audioPlayer.resume(); // Fallback if no callback
     }
-  }, [isPlaying, currentTrack]);
+  }, [isPlaying, currentTrack, onPlay, onPause]);
 
   // Handle seek
   const handleSeek = useCallback((e) => {
