@@ -26,7 +26,6 @@ import axios from "axios";
 import { uploadToB2 } from "./config/b2.js";
 import ytSearch from "yt-search";
 import Track from "./models/Track.js";
-import yt from "youtube-dl-exec";
 import authRoutes from "./features/user/routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -79,6 +78,67 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   credentials: true,
 }));
+
+const FALLBACK_INVIDIOUS_INSTANCES = [
+  "invidious.nerdvpn.de",
+  "inv.nadeko.net",
+  "yt.chocolatemoo53.com",
+  "inv.thepixora.com",
+  "invidious.jing.rocks",
+  "invidious.nerdvpn.de",
+];
+
+const extractYouTubeVideoId = (url) => {
+  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
+  return match ? match[1] : null;
+};
+
+const getInvidiousInstances = async () => {
+  try {
+    const r = await fetch("https://api.invidious.io/instances.json");
+    if (!r.ok) return FALLBACK_INVIDIOUS_INSTANCES;
+
+    const d = await r.json();
+    const liveInstances = d
+      .filter((i) => i[1] && i[1].api && i[1].cors)
+      .map((i) => i[0]);
+
+    return liveInstances.length > 0 ? liveInstances : FALLBACK_INVIDIOUS_INSTANCES;
+  } catch {
+    return FALLBACK_INVIDIOUS_INSTANCES;
+  }
+};
+
+const resolveInvidiousAudioStream = async (videoId) => {
+  const instances = await getInvidiousInstances();
+
+  for (const inst of instances.slice(0, 15)) {
+    try {
+      const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
+      if (!vr.ok) continue;
+
+      const vd = await vr.json();
+      const format =
+        vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/mp4")) ||
+        vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/webm")) ||
+        vd.formatStreams?.find((s) => !s.videoOnly);
+
+      if (!format?.url) continue;
+
+      return {
+        instance: inst,
+        format,
+        streamUrl: `https://${inst}/latest_version?id=${videoId}&itag=${format.itag}&local=true`,
+        fallbackUrl: format.url,
+      };
+    } catch (e) {
+      logger.warn(`[INVIDIOUS_RESOLVE] ${inst} failed: ${e.message}`);
+    }
+  }
+
+  throw new Error("All Invidious instances failed to resolve audio stream");
+};
+
 app.use(cookieParser());
 app.use(express.json());
 app.use(morgan("dev"));
@@ -207,8 +267,7 @@ app.post("/youtube/add", async (req, res) => {
     return res.status(400).json({ success: false, message: "Missing url or roomId" });
   }
 
-  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
-  const videoId = match ? match[1] : null;
+  const videoId = extractYouTubeVideoId(url);
   if (!videoId) {
     return res.status(400).json({ success: false, message: "Invalid YouTube URL" });
   }
@@ -242,16 +301,40 @@ app.post("/youtube/add", async (req, res) => {
     // Download & upload to B2 asynchronously
     (async () => {
       try {
-        const directUrl = await yt(youtubeWatchUrl, { getUrl: true, f: 'bestaudio' });
+        const { streamUrl, fallbackUrl, format, instance } = await resolveInvidiousAudioStream(videoId);
+        logger.info(`[YOUTUBE_B2] Using instance=${instance} for room=${roomId}`);
 
-        const { data: audioStream, headers } = await axios({
-          method: "GET",
-          url: directUrl,
-          responseType: "stream"
-        });
+        let response;
+        try {
+          response = await axios({
+            method: "GET",
+            url: streamUrl,
+            responseType: "stream",
+            headers: { "accept-encoding": "identity" },
+            timeout: 180000,
+            maxRedirects: 5,
+            validateStatus: () => true,
+          });
+
+          if (response.status < 200 || response.status >= 300) {
+            throw new Error(`Proxy stream status ${response.status}`);
+          }
+        } catch (proxyErr) {
+          logger.warn(`[YOUTUBE_B2_PROXY_FALLBACK] ${proxyErr.message}`);
+          response = await axios({
+            method: "GET",
+            url: fallbackUrl,
+            responseType: "stream",
+            timeout: 180000,
+            maxRedirects: 5,
+          });
+        }
+
+        const audioStream = response.data;
+        const headers = response.headers || {};
 
         const b2ObjectKey = `yt-audio-${roomId}-${videoId}-${Date.now()}.webm`;
-        const contentType = headers["content-type"] || "audio/webm";
+        const contentType = headers["content-type"] || format?.type?.split(";")[0] || "audio/webm";
 
         const b2Url = await uploadToB2(b2ObjectKey, audioStream, contentType);
 
@@ -316,64 +399,89 @@ app.get("/youtube/search", async (req, res) => {
   }
 });
 
-// const activeDownloads = new Map();
-
 // ──────────────────────────────────────────────────────────────────────────
-// GET /api/audio — stream YouTube via youtube-dl-exec (Cached Concurrent)
+// GET /api/audio — stream YouTube via Invidious anti-block proxy loop
 // ──────────────────────────────────────────────────────────────────────────
-
 app.get('/api/audio', async (req, res) => {
   const videoUrl = req.query.url;
-  const match = videoUrl?.match(/(?:v=|\/)([0-9A-Za-z_-]{11})/);
-  const videoId = match?.[1];
-  
-  if (!videoId) {
-    return res.status(400).json({ error: 'Invalid YouTube URL' });
+
+  if (!videoUrl || typeof videoUrl !== 'string') {
+    return res.status(400).json({ error: 'Valid YouTube URL is required' });
   }
-  
-  const audioUrl = `https://api.waka.wf/audio/${videoId}`;
-  logger.info(`[🎵 AUDIO] Proxy streaming: ${videoId}`);
-  res.redirect(302, audioUrl);
+
+  const videoId = extractYouTubeVideoId(videoUrl);
+  if (!videoId) {
+    return res.status(400).json({ error: 'Invalid YouTube URL format' });
+  }
+
+  try {
+    logger.info(`[AUDIO] Resolving stream for videoId=${videoId}`);
+
+    const instances = await getInvidiousInstances();
+
+    for (const inst of instances.slice(0, 15)) {
+      try {
+        const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
+        if (!vr.ok) continue;
+
+        const vd = await vr.json();
+        const format =
+          vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/mp4")) ||
+          vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/webm")) ||
+          vd.formatStreams?.find((s) => !s.videoOnly);
+
+        if (!format?.url) continue;
+
+        const streamUrl = `https://${inst}/latest_version?id=${videoId}&itag=${format.itag}&local=true`;
+        const headers = { "accept-encoding": "identity" };
+        if (req.headers.range) headers.range = req.headers.range;
+
+        let ar = await fetch(streamUrl, { headers });
+        if (!ar.ok && ar.status !== 206) {
+          logger.warn(`[AUDIO_PROXY_FALLBACK] ${inst} status=${ar.status}`);
+          ar = await fetch(format.url, { headers });
+        }
+
+        if (ar.ok || ar.status === 206) {
+          let contentLen = ar.headers.get("content-length");
+          const contentRange = ar.headers.get("content-range");
+
+          if (contentRange) {
+            const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+|\*)/);
+            if (rangeMatch) {
+              contentLen = String(parseInt(rangeMatch[2], 10) - parseInt(rangeMatch[1], 10) + 1);
+            }
+          } else if (format.clen) {
+            contentLen = format.clen;
+          }
+
+          res.status(ar.status);
+          if (ar.headers.has("content-type")) res.setHeader("content-type", ar.headers.get("content-type"));
+          if (contentRange) res.setHeader("content-range", contentRange);
+          res.setHeader("accept-ranges", "bytes");
+          if (contentLen) res.setHeader("content-length", contentLen);
+
+          const stream = Readable.fromWeb(ar.body);
+          stream.pipe(res);
+          req.on("close", () => {
+            if (!stream.destroyed) stream.destroy();
+          });
+
+          return;
+        }
+      } catch (e) {
+        logger.warn(`[AUDIO_INSTANCE_FAIL] ${inst}: ${e.message}`);
+      }
+    }
+
+    throw new Error("All community APIs failed to return a playable proxy stream.");
+  } catch (error) {
+    logger.error(`❌ Server error fetching proxy stream: ${error.message}`);
+    if (!res.headersSent) {
+      res.status(500).json({ error: error.message || 'Internal server error' });
+    }
+  }
 });
-
-// -------------------------------------------old code - 13-04-2026
-// app.get('/api/audio', async (req, res) => {
-//   const videoUrl = req.query.url;
-
-//   if (!videoUrl || typeof videoUrl !== 'string') {
-//     return res.status(400).json({ error: 'Valid YouTube URL is required' });
-//   }
-
-//   const match = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
-//   const videoId = match ? match[1] : Buffer.from(videoUrl).toString('base64').replace(/[^a-zA-Z0-9]/g, '').substring(0, 11);
-
-//   try {
-//     if (!activeDownloads.has(videoId)) {
-//       const urlPromise = yt(videoUrl, {
-//         getUrl: true,
-//         f: 'bestaudio',
-//       });
-//       activeDownloads.set(videoId, urlPromise);
-
-//       // Clean up cache after 1 hour
-//       setTimeout(() => {
-//         activeDownloads.delete(videoId);
-//         logger.info(`[🗑️] Cleaned up cached exact URL for: ${videoId}`);
-//       }, 60 * 60 * 1000);
-//     }
-
-//     const directUrlInfo = await activeDownloads.get(videoId);
-
-//     if (directUrlInfo) {
-//       logger.info(`[🎵] Redirecting player to direct YouTube stream URL for ${videoId}`);
-//       return res.redirect(directUrlInfo);
-//     }
-//   } catch (error) {
-//     logger.error(`❌ Server error fetching direct URL: ${error.message}`);
-//     activeDownloads.delete(videoId);
-//     if (!res.headersSent) res.status(500).json({ error: error.message || 'Internal server error' });
-//   }
-// });
 // ─── 404 & Error handlers ──────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
