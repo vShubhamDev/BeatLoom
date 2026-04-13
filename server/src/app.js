@@ -86,6 +86,9 @@ const FALLBACK_INVIDIOUS_INSTANCES = [
   "invidious.nerdvpn.de",
 ];
 
+const AUDIO_RESOLVE_TTL_MS = 10 * 60 * 1000;
+const audioResolveCache = new Map();
+
 const extractYouTubeVideoId = (url) => {
   const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
   return match ? match[1] : null;
@@ -107,10 +110,45 @@ const getInvidiousInstances = async () => {
   }
 };
 
-const resolveInvidiousAudioStream = async (videoId) => {
-  const instances = await getInvidiousInstances();
+const getCachedResolvedAudio = (videoId) => {
+  const cached = audioResolveCache.get(videoId);
+  if (!cached) return null;
+  if (cached.expiresAt <= Date.now()) {
+    audioResolveCache.delete(videoId);
+    return null;
+  }
+  return cached.value;
+};
 
-  for (const inst of instances.slice(0, 15)) {
+const setCachedResolvedAudio = (videoId, value) => {
+  audioResolveCache.set(videoId, {
+    value,
+    expiresAt: Date.now() + AUDIO_RESOLVE_TTL_MS,
+  });
+};
+
+const attemptStreamFetch = async (resolved, reqHeaders) => {
+  const headers = { "accept-encoding": "identity" };
+  if (reqHeaders.range) headers.range = reqHeaders.range;
+
+  let ar = await fetch(resolved.streamUrl, { headers });
+  if (!ar.ok && ar.status !== 206) {
+    logger.warn(`[AUDIO_PROXY_FALLBACK] ${resolved.instance} status=${ar.status}`);
+    ar = await fetch(resolved.fallbackUrl, { headers });
+  }
+
+  if (ar.ok || ar.status === 206) {
+    return ar;
+  }
+
+  return null;
+};
+
+const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => {
+  const instances = await getInvidiousInstances();
+  const orderedInstances = [...new Set([...preferredInstances, ...instances])];
+
+  for (const inst of orderedInstances.slice(0, 15)) {
     try {
       const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
       if (!vr.ok) continue;
@@ -123,12 +161,15 @@ const resolveInvidiousAudioStream = async (videoId) => {
 
       if (!format?.url) continue;
 
-      return {
+      const resolved = {
         instance: inst,
         format,
         streamUrl: `https://${inst}/latest_version?id=${videoId}&itag=${format.itag}&local=true`,
         fallbackUrl: format.url,
       };
+
+      setCachedResolvedAudio(videoId, resolved);
+      return resolved;
     } catch (e) {
       logger.warn(`[INVIDIOUS_RESOLVE] ${inst} failed: ${e.message}`);
     }
@@ -298,6 +339,15 @@ app.post("/youtube/add", async (req, res) => {
       logger.warn(`Track DB save skipped: ${e.message}`);
     }
 
+    // Prewarm audio resolution cache so all clients can start with less resolve latency.
+    resolveInvidiousAudioStream(videoId)
+      .then((resolved) => {
+        logger.info(`[AUDIO_PREWARM] videoId=${videoId} instance=${resolved.instance}`);
+      })
+      .catch((e) => {
+        logger.warn(`[AUDIO_PREWARM_FAIL] videoId=${videoId} error=${e.message}`);
+      });
+
     res.status(200).json({ success: true, title, url: youtubeWatchUrl, videoId, status: "ready" });
 
   } catch (error) {
@@ -351,42 +401,22 @@ app.get('/api/audio', async (req, res) => {
   try {
     logger.info(`[AUDIO] Resolving stream for videoId=${videoId}`);
 
-    const instances = await getInvidiousInstances();
-
-    for (const inst of instances.slice(0, 15)) {
+    const cached = getCachedResolvedAudio(videoId);
+    if (cached) {
       try {
-        const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
-        if (!vr.ok) continue;
+        const ar = await attemptStreamFetch(cached, req.headers);
+        if (ar) {
+          logger.info(`[AUDIO_CACHE_HIT] videoId=${videoId} instance=${cached.instance}`);
 
-        const vd = await vr.json();
-        const format =
-          vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/mp4")) ||
-          vd.adaptiveFormats?.find((s) => s.type && s.type.includes("audio/webm")) ||
-          vd.formatStreams?.find((s) => !s.videoOnly);
-
-        if (!format?.url) continue;
-
-        const streamUrl = `https://${inst}/latest_version?id=${videoId}&itag=${format.itag}&local=true`;
-        const headers = { "accept-encoding": "identity" };
-        if (req.headers.range) headers.range = req.headers.range;
-
-        let ar = await fetch(streamUrl, { headers });
-        if (!ar.ok && ar.status !== 206) {
-          logger.warn(`[AUDIO_PROXY_FALLBACK] ${inst} status=${ar.status}`);
-          ar = await fetch(format.url, { headers });
-        }
-
-        if (ar.ok || ar.status === 206) {
           let contentLen = ar.headers.get("content-length");
           const contentRange = ar.headers.get("content-range");
-
           if (contentRange) {
             const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+|\*)/);
             if (rangeMatch) {
               contentLen = String(parseInt(rangeMatch[2], 10) - parseInt(rangeMatch[1], 10) + 1);
             }
-          } else if (format.clen) {
-            contentLen = format.clen;
+          } else if (cached.format?.clen) {
+            contentLen = cached.format.clen;
           }
 
           res.status(ar.status);
@@ -404,7 +434,47 @@ app.get('/api/audio', async (req, res) => {
           return;
         }
       } catch (e) {
-        logger.warn(`[AUDIO_INSTANCE_FAIL] ${inst}: ${e.message}`);
+        logger.warn(`[AUDIO_CACHE_MISS] videoId=${videoId} reason=${e.message}`);
+      }
+
+      audioResolveCache.delete(videoId);
+    }
+
+    const preferred = cached?.instance ? [cached.instance] : [];
+    const resolved = await resolveInvidiousAudioStream(videoId, preferred);
+
+    for (const candidate of [resolved]) {
+      try {
+        const ar = await attemptStreamFetch(candidate, req.headers);
+        if (!ar) continue;
+
+        let contentLen = ar.headers.get("content-length");
+        const contentRange = ar.headers.get("content-range");
+
+        if (contentRange) {
+          const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+|\*)/);
+          if (rangeMatch) {
+            contentLen = String(parseInt(rangeMatch[2], 10) - parseInt(rangeMatch[1], 10) + 1);
+          }
+        } else if (candidate.format?.clen) {
+          contentLen = candidate.format.clen;
+        }
+
+        res.status(ar.status);
+        if (ar.headers.has("content-type")) res.setHeader("content-type", ar.headers.get("content-type"));
+        if (contentRange) res.setHeader("content-range", contentRange);
+        res.setHeader("accept-ranges", "bytes");
+        if (contentLen) res.setHeader("content-length", contentLen);
+
+        const stream = Readable.fromWeb(ar.body);
+        stream.pipe(res);
+        req.on("close", () => {
+          if (!stream.destroyed) stream.destroy();
+        });
+
+        return;
+      } catch (e) {
+        logger.warn(`[AUDIO_INSTANCE_FAIL] ${candidate.instance}: ${e.message}`);
       }
     }
 
