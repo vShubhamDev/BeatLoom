@@ -14,7 +14,7 @@ const STORAGE_KEY_SETUP = "hasCompletedRoomSetup";
 // Generate a random room code (5-6 characters, uppercase alphanumeric)
 const generateRoomCode = () => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    const length = Math.random() > 0.5 ? 6 : 5;
+    const length = 6; // Antigravity: Always 6 characters as requested
     let code = "";
     for (let i = 0; i < length; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -90,7 +90,7 @@ export default function RoomSetupModal({
     // Validate join code
     const validateJoinCode = (code) => {
         const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        return cleanCode.length >= 5 && cleanCode.length <= 6;
+        return cleanCode.length === 6;
     };
 
     // Handle join code input
@@ -103,7 +103,7 @@ export default function RoomSetupModal({
     // Handle join room
     const handleJoinRoom = () => {
         if (!validateJoinCode(joinCode)) {
-            setJoinError("Room code must be 5-6 characters");
+            setJoinError("Room code must be 6 characters");
             return;
         }
         if (onJoinRoom) {
@@ -323,7 +323,7 @@ export default function RoomSetupModal({
 
                                             <button
                                                 onClick={handleJoinRoom}
-                                                disabled={joinCode.length < 5}
+                                                disabled={joinCode.length !== 6}
                                                 className="w-full py-3 bg-[#1ed760] hover:bg-[#1ed760]/90 disabled:bg-white/10 disabled:text-white/30 text-black font-bold rounded-xl transition-all flex items-center justify-center gap-2"
                                             >
                                                 <Users size={18} />
