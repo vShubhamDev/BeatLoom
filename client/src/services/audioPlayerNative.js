@@ -59,27 +59,55 @@ class AudioPlayer {
   /**
    * Load and play a track
    */
-  async play(track, startTime = 0) {
+  /**
+   * Load and play a track
+   * @param {Object} track - Track object
+   * @param {number} startTime - Position in track (seconds)
+   * @param {number} [serverTimeToExecute] - Future server timestamp to actually start playback
+   */
+  async play(track, startTime = 0, serverTimeToExecute = 0) {
     try {
       if (!track?.audioUrl) {
         console.error('[AudioPlayer] No audio URL provided');
         return false;
       }
 
-      // If same track is already loaded, just seek and play
+      // If same track is already loaded, just seek and handle scheduling
       const audioUrl = this.getProxyUrl(track.audioUrl, track.id);
       if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
-        console.log('[AudioPlayer] Same track, resuming from', startTime);
-        this.audio.currentTime = startTime;
-        const playPromise = this.audio.play();
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            this.isPlaying = true;
-            this.startProgressTracking();
-          }).catch(err => {
-            console.error('[AudioPlayer] Resume failed:', err);
-          });
+        console.log('[AudioPlayer] Same track, handling update from', startTime);
+        
+        const now = Date.now();
+        // Adjust for NTP if syncStore is available globally or we are called with pre-compensated time
+        // In this implementation, we assume serverTimeToExecute is raw server time
+        
+        // Clear any existing wait timer
+        if (this._startTimer) {
+          clearTimeout(this._startTimer);
+          this._startTimer = null;
         }
+
+        const executeAction = () => {
+          this.audio.currentTime = startTime;
+          const playPromise = this.audio.play();
+          if (playPromise !== undefined) {
+            playPromise.then(() => {
+              this.isPlaying = true;
+              this.startProgressTracking();
+            }).catch(err => {
+              console.error('[AudioPlayer] Resume failed:', err);
+            });
+          }
+        };
+
+        if (serverTimeToExecute > now) {
+          const delay = serverTimeToExecute - now;
+          console.log(`[AudioPlayer] Scheduling resume in ${delay}ms`);
+          this._startTimer = setTimeout(executeAction, delay);
+        } else {
+          executeAction();
+        }
+        
         return true;
       }
 
@@ -89,58 +117,69 @@ class AudioPlayer {
       console.log('[AudioPlayer] Loading new track:', audioUrl);
       
       return new Promise((resolve) => {
-        // Create new HTML5 Audio element - like YouTube-Player reference
+        // Create new HTML5 Audio element
         this.audio = new Audio();
         this.audio.crossOrigin = 'anonymous';
         this.audio.preload = 'auto';
-        this.audio.autoplay = true; // KEY: Auto-play like YouTube-Player
+        this.audio.autoplay = false; // Manual control for sync
         
-        // Set up event handlers
-        this.audio.onloadedmetadata = () => {
-          console.log('[AudioPlayer] Metadata loaded, duration:', this.audio.duration);
-          this.duration = this.audio.duration || 0;
-        };
-        
-        this.audio.oncanplay = () => {
-          console.log('[AudioPlayer] Audio can play, readyState:', this.audio.readyState);
-        };
-        
-        this.audio.oncanplaythrough = () => {
-          console.log('[AudioPlayer] Audio ready to play through, duration:', this.audio.duration);
-          this.duration = this.audio.duration || 0;
-          
-          if (startTime > 0 && this.audio.currentTime !== startTime) {
-            this.audio.currentTime = startTime;
+        // Timer for scheduled start
+        if (this._startTimer) {
+          clearTimeout(this._startTimer);
+          this._startTimer = null;
+        }
+
+        const startPlayback = () => {
+          const now = Date.now();
+          let effectiveStartPos = startTime;
+          let delay = 0;
+
+          if (serverTimeToExecute > 0) {
+            delay = serverTimeToExecute - now;
+            if (delay < 0) {
+              // We are late! Skip forward
+              effectiveStartPos += Math.abs(delay) / 1000;
+              delay = 0;
+            }
           }
-          
-          // Try to play (autoplay should handle this, but double-check)
-          const playPromise = this.audio.play();
-          if (playPromise !== undefined) {
-            playPromise
+
+          const execute = () => {
+            if (!this.audio) return;
+            this.audio.currentTime = effectiveStartPos;
+            this.audio.play()
               .then(() => {
                 console.log('[AudioPlayer] Playback started successfully');
                 this.isPlaying = true;
                 this.startProgressTracking();
                 if (this.onLoad) this.onLoad(track);
-                if (this.onPlay) this.onPlay(track, startTime);
+                if (this.onPlay) this.onPlay(track, effectiveStartPos);
                 resolve(true);
               })
               .catch(err => {
                 console.error('[AudioPlayer] Play failed (autoplay blocked?):', err);
-                // Don't resolve yet - wait for user interaction
                 this.isPlaying = false;
-                // Store resolve for later when user interacts
                 this._pendingResolve = resolve;
                 if (this.onError) this.onError('play', err);
               });
+          };
+
+          if (delay > 0) {
+            console.log(`[AudioPlayer] Waiting ${delay}ms for scheduled start`);
+            this._startTimer = setTimeout(execute, delay);
           } else {
-            // Older browsers without promise support
-            this.isPlaying = true;
-            this.startProgressTracking();
-            if (this.onLoad) this.onLoad(track);
-            if (this.onPlay) this.onPlay(track, startTime);
-            resolve(true);
+            execute();
           }
+        };
+
+        // Set up event handlers
+        this.audio.onloadedmetadata = () => {
+          this.duration = this.audio.duration || 0;
+        };
+        
+        this.audio.oncanplaythrough = () => {
+          if (this.isPlaying) return; // Already triggered
+          console.log('[AudioPlayer] Ready to play through, triggering start logic');
+          startPlayback();
         };
         
         this.audio.onplay = () => {
@@ -159,7 +198,7 @@ class AudioPlayer {
         };
         
         this.audio.onerror = (e) => {
-          console.error('[AudioPlayer] Error:', e, 'Code:', this.audio.error?.code, 'Message:', this.audio.error?.message);
+          console.error('[AudioPlayer] Error:', e);
           this.isPlaying = false;
           if (this.onError) this.onError('load', this.audio.error);
           resolve(false);
@@ -175,10 +214,11 @@ class AudioPlayer {
         
         // Timeout fallback
         setTimeout(() => {
-          if (!this.duration && this.audio && this.audio.readyState < 3) {
-            console.warn('[AudioPlayer] Load timeout - audio may still be loading');
+          if (!this.isPlaying && this.audio && this.audio.readyState < 2) {
+            console.warn('[AudioPlayer] Load timeout');
+            resolve(false);
           }
-        }, 10000);
+        }, 15000);
       });
       
     } catch (error) {
@@ -282,12 +322,12 @@ class AudioPlayer {
   }
 
   // Sync-ready methods
-  async externalPlay(songUrl, time = 0, metadata = {}) {
+  async externalPlay(songUrl, time = 0, metadata = {}, serverTimeToExecute = 0) {
     const track = {
       ...metadata,
       audioUrl: songUrl
     };
-    return await this.play(track, time);
+    return await this.play(track, time, serverTimeToExecute);
   }
 
   externalSeek(time) {

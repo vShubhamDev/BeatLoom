@@ -43,6 +43,30 @@ export const registerRoomHandlers = (io, socket, deps) => {
       // Antigravity: ONLY send full sync_state to the joining socket to avoid interrupting others
       socket.emit("sync_state", roomService.getRoomStateWithPermissions(room));
 
+      // 🎯 CHANGE: Beatsync Late Joiner Solution
+      // If room is playing, schedule a future play command specifically for this new user
+      if (room.isPlaying && room.currentAudio) {
+        const LATENCY_BUFFER_MS = 1500; // 1.5 seconds buffer for loading/sync
+        const serverTimeToExecute = Date.now() + LATENCY_BUFFER_MS;
+        
+        // Calculate where the track will be at serverTimeToExecute
+        const elapsedSinceStart = serverTimeToExecute - room.startTime;
+        const futurePosition = room.currentPosition + elapsedSinceStart;
+
+        logger.info(`[SYNC_LATE_JOINER] socket=${socket.id} room=${roomId} scheduledStartIn=${LATENCY_BUFFER_MS}ms futurePos=${futurePosition}ms`);
+        
+        // Find metadata for the current track
+        const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
+        
+        socket.emit("play", {
+          currentAudio: room.currentAudio,
+          position: futurePosition,
+          startTime: serverTimeToExecute,
+          isDownloading: currentSource?.isDownloading || false,
+          isSyncCorrection: true // Hint for client to handle as sync
+        });
+      }
+
       // Notify others about the new user without resetting their playback
       socket.to(roomId).emit("user_joined", {
         participantId: normalizedParticipantId,

@@ -218,7 +218,7 @@ export function useRoomSession({ roomId, clientId, username }) {
           title: currentSource.title,
           thumbnail: currentSource.thumbnail,
           durationSeconds: currentSource.durationSeconds,
-        });
+        }, data.startTime);
       } else {
         // Fallback: try to play with minimal metadata if source not found
         console.warn("[useRoomSession] Source not in cache, playing with minimal metadata:", data.currentAudio);
@@ -226,7 +226,7 @@ export function useRoomSession({ roomId, clientId, username }) {
           id: 'unknown',
           title: 'Unknown Track',
           durationSeconds: 0,
-        });
+        }, data.startTime);
       }
     });
 

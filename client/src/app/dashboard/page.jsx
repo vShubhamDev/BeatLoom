@@ -7,9 +7,11 @@ import { RoomSetupModal } from "../../components/Onboarding";
 export default function DashboardRedirect() {
     const router = useRouter();
 
-    // Antigravity: Auto-rejoin last session if it exists
-    const [isRejoining, setIsRejoining] = React.useState(true);
+    // Antigravity: Showing RoomSetupModal every time as requested
+    const [isRejoining, setIsRejoining] = React.useState(false);
 
+    // Effect removed to ensure Join/Create room UI appears every time
+    /*
     React.useEffect(() => {
         const lastSession = localStorage.getItem("sessionId");
         if (lastSession) {
@@ -18,6 +20,7 @@ export default function DashboardRedirect() {
             setIsRejoining(false);
         }
     }, [router]);
+    */
 
     if (isRejoining) {
         return <div className="fixed inset-0 bg-[#0a0a0c] flex items-center justify-center">
