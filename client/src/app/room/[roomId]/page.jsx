@@ -29,6 +29,7 @@ import {
     EmptyStateEnhanced 
 } from "../../../components/Onboarding";
 import UserList from "../../../components/UserList";
+import MyLibrary from "../../../components/MyLibrary";
 import "./dashboard.css";
 
 const DATA = {
@@ -1003,6 +1004,18 @@ export default function DashboardPage() {
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
                                 >
+                                    {/* NEW: Horizontal Library Section in Home View */}
+                                    <MyLibrary 
+                                        tracks={audioSources}
+                                        currentTrackId={playbackState.audioSource}
+                                        isPlaying={isPlaying}
+                                        onTrackClick={(track) => {
+                                            const idx = audioSources.findIndex(s => s.url === track.url);
+                                            if (idx !== -1) playQueue(idx);
+                                        }}
+                                        onPlayPause={togglePlayback}
+                                    />
+
                                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
                                         <h2 className="section-title mb-0">Synchronized Queue</h2>
                                     <div className="flex gap-3">
@@ -1400,6 +1413,57 @@ export default function DashboardPage() {
                                         </div>
                                     ) : (
                                         <div className="text-center py-20 text-white/50">Search for tracks or paste a YouTube link above.</div>
+                                    )}
+                                </motion.div>
+                            )}
+
+                            {currentView === "Your Library" && (
+                                <motion.div
+                                    key="library"
+                                    initial={{ opacity: 0, scale: 0.98 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className="h-full pb-20"
+                                >
+                                    <div className="flex items-center justify-between mb-8">
+                                        <div>
+                                            <h2 className="text-3xl font-black text-white">Your Library</h2>
+                                            <p className="text-white/40 mt-1">Manage your uploaded and saved tracks</p>
+                                        </div>
+                                        <div className="flex gap-3">
+                                            <button 
+                                                onClick={handleUploadClick}
+                                                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1ed760]/10 text-[#1ed760] font-bold text-sm border border-[#1ed760]/20 hover:bg-[#1ed760]/20 transition-all"
+                                            >
+                                                <Upload size={18} />
+                                                Upload Tracks
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Vertical list for the main Library view for better management, 
+                                        but we could also show horizontal sections if desired. 
+                                        User asked for horizontal layout, so let's use MyLibrary here too but maybe with more tracks? 
+                                        Actually, they said "in my library me show ya implement kro but in horzontal direction".
+                                    */}
+                                    <div className="space-y-12">
+                                        <MyLibrary 
+                                            tracks={audioSources}
+                                            currentTrackId={playbackState.audioSource}
+                                            isPlaying={isPlaying}
+                                            onTrackClick={(track) => {
+                                                const idx = audioSources.findIndex(s => s.url === track.url);
+                                                if (idx !== -1) playQueue(idx);
+                                            }}
+                                            onPlayPause={togglePlayback}
+                                        />
+                                        
+                                        {/* You can add more horizontal sections here like "Recently Played", "Favorites" etc. */}
+                                    </div>
+
+                                    {audioSources.length === 0 && (
+                                        <div className="mt-12">
+                                            <EmptyStateEnhanced />
+                                        </div>
                                     )}
                                 </motion.div>
                             )}

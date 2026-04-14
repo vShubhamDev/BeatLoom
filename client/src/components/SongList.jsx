@@ -44,7 +44,8 @@ export const SongList = ({
   currentTrackId,
   isPlaying,
   onTrackClick,
-  onPlayPause
+  onPlayPause,
+  layout = "vertical" // "vertical" or "horizontal"
 }) => {
   const handleTrackClick = (track, index) => {
     if (onTrackClick) {
@@ -68,6 +69,89 @@ export const SongList = ({
     );
   }
 
+  if (layout === "horizontal") {
+    return (
+      <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide snap-x">
+        {tracks.map((track, index) => {
+          const isCurrentTrack = track.id === currentTrackId;
+          const trackDuration = track.duration 
+            ? (typeof track.duration === 'string' ? parseDuration(track.duration) : track.duration)
+            : 0;
+
+          return (
+            <motion.div
+              key={track.id || index}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.05 }}
+              onClick={() => handleTrackClick(track, index)}
+              className={`
+                relative group flex-shrink-0 w-44 snap-start cursor-pointer transition-all
+                bg-white/[0.03] border border-white/5 rounded-2xl p-3 hover:bg-white/[0.06] hover:border-white/10
+                ${isCurrentTrack ? "ring-2 ring-[#1ed760]/30" : ""}
+              `}
+            >
+              {/* Card Image Wrapper */}
+              <div className="relative aspect-square rounded-xl bg-white/5 overflow-hidden mb-3 shadow-lg">
+                {track.thumbnail ? (
+                  <img 
+                    src={track.thumbnail} 
+                    alt={track.title}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Disc3 className="w-10 h-10 text-white/20" />
+                  </div>
+                )}
+                
+                {/* Play/Pause Overlay */}
+                <div className={`
+                  absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300
+                  ${isCurrentTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"}
+                `}>
+                  <button
+                    onClick={(e) => handlePlayPause(e, track)}
+                    className="w-12 h-12 bg-[#1ed760] text-black rounded-full flex items-center justify-center shadow-xl transform active:scale-90 transition-transform"
+                  >
+                    {isCurrentTrack && isPlaying ? (
+                      <Pause className="w-6 h-6" fill="currentColor" />
+                    ) : (
+                      <Play className="w-6 h-6 ml-1" fill="currentColor" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Duration Badge */}
+                <div className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/60 backdrop-blur-md rounded text-[10px] font-bold text-white/90">
+                  {formatDuration(trackDuration)}
+                </div>
+              </div>
+
+              {/* Track Info */}
+              <div className="space-y-1">
+                <h4 className={`text-sm font-bold truncate ${
+                  isCurrentTrack ? "text-[#1ed760]" : "text-white"
+                }`}>
+                  {track.title}
+                </h4>
+                <p className="text-xs text-white/50 truncate font-medium">
+                  {track.artist || "Unknown Artist"}
+                </p>
+              </div>
+
+              {/* Now Playing Glow */}
+              {isCurrentTrack && isPlaying && (
+                <div className="absolute -inset-px rounded-2xl border border-[#1ed760] opacity-50 pointer-events-none" />
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
+    );
+  }
+
+  // Default Vertical Layout
   return (
     <div className="space-y-2">
       {tracks.map((track, index) => {
@@ -93,7 +177,6 @@ export const SongList = ({
           >
             {/* Track Number / Play Button */}
             <div className="relative w-10 h-10 shrink-0">
-              {/* Track Number */}
               <span className={`
                 absolute inset-0 flex items-center justify-center text-sm font-medium
                 ${isCurrentTrack ? "text-[#1ed760]" : "text-white/40"}
@@ -102,7 +185,6 @@ export const SongList = ({
                 {index + 1}
               </span>
               
-              {/* Play/Pause Button */}
               <button
                 onClick={(e) => handlePlayPause(e, track)}
                 className={`
@@ -122,17 +204,12 @@ export const SongList = ({
               </button>
             </div>
 
-            {/* Track Thumbnail */}
             <div className="w-10 h-10 rounded-lg bg-white/10 overflow-hidden shrink-0">
               {track.thumbnail ? (
                 <img 
                   src={track.thumbnail} 
                   alt={track.title}
                   className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.style.display = "none";
-                    e.target.nextSibling.style.display = "flex";
-                  }}
                 />
               ) : null}
               <div 
@@ -142,7 +219,6 @@ export const SongList = ({
               </div>
             </div>
 
-            {/* Track Info */}
             <div className="flex-1 min-w-0">
               <h4 className={`text-sm font-medium truncate ${
                 isCurrentTrack ? "text-[#1ed760]" : "text-white"
@@ -157,7 +233,6 @@ export const SongList = ({
               </p>
             </div>
 
-            {/* Duration */}
             <div className="flex items-center gap-2 text-white/40 shrink-0">
               <Clock className="w-3.5 h-3.5" />
               <span className="text-xs font-medium">
@@ -165,24 +240,11 @@ export const SongList = ({
               </span>
             </div>
 
-            {/* Now Playing Indicator */}
             {isCurrentTrack && isPlaying && (
               <div className="flex items-end gap-0.5 h-4 shrink-0">
-                <motion.div
-                  animate={{ height: [4, 12, 4] }}
-                  transition={{ repeat: Infinity, duration: 0.5 }}
-                  className="w-1 bg-[#1ed760] rounded-full"
-                />
-                <motion.div
-                  animate={{ height: [4, 16, 4] }}
-                  transition={{ repeat: Infinity, duration: 0.5, delay: 0.1 }}
-                  className="w-1 bg-[#1ed760] rounded-full"
-                />
-                <motion.div
-                  animate={{ height: [4, 10, 4] }}
-                  transition={{ repeat: Infinity, duration: 0.5, delay: 0.2 }}
-                  className="w-1 bg-[#1ed760] rounded-full"
-                />
+                <motion.div animate={{ height: [4, 12, 4] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-[#1ed760] rounded-full" />
+                <motion.div animate={{ height: [4, 16, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.1 }} className="w-1 bg-[#1ed760] rounded-full" />
+                <motion.div animate={{ height: [4, 10, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.2 }} className="w-1 bg-[#1ed760] rounded-full" />
               </div>
             )}
           </motion.div>
