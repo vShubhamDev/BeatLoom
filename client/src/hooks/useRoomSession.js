@@ -159,11 +159,12 @@ export function useRoomSession({ roomId, clientId, username }) {
       pendingLoadRef.current = audioSource;
 
       const isYtUrl = audioSource && (audioSource.includes("youtube.com") || audioSource.includes("youtu.be"));
+      const isCloudinaryUrl = audioSource && (audioSource.includes("cloudinary.com") || audioSource.includes("res.cloudinary.com"));
 
-      if (isYtUrl) {
-        // We now use a direct audio proxy stream for YouTube, no more IFrame.
-        // ACK immediately so the server doesn't hit the 7-second timeout lock.
-        console.log("[Socket] YouTube proxy stream detected, signaling ready");
+      if (isYtUrl || isCloudinaryUrl) {
+        // Streaming URLs (YouTube proxy or Cloudinary) - ACK immediately
+        // The audio player will handle streaming directly, no need to preload buffer
+        console.log("[Socket] Streaming URL detected (YouTube/Cloudinary), signaling ready");
         newSocket.emit("audio_source_loaded", { roomId });
       } else if (audioSource && !isDownloading) {
         // ── Local file: preload WebAudio buffer then ACK

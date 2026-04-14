@@ -29,15 +29,23 @@ class AudioPlayer {
    * Get proxy URL for CORS handling
    */
   getProxyUrl(url, trackId) {
+    // Already proxied or local URLs - use as-is
     if (url.includes(window.location.host) && url.includes('/api/')) {
       return url;
     }
     
+    // Cloudinary URLs have proper CORS - use directly
+    if (url.includes('cloudinary.com') || url.includes('res.cloudinary.com')) {
+      return url;
+    }
+    
+    // YouTube URLs need special handling via proxy
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       return `${baseUrl}/api/audio?url=${encodeURIComponent(url)}`;
     }
     
+    // Other external URLs - proxy through server
     if (!url.includes(window.location.host)) {
       const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
       return `${baseUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
