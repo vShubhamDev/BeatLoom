@@ -132,6 +132,11 @@ export default function DashboardPage() {
     const [mounted, setMounted] = useState(false);
     
     useEffect(() => {
+        // Initialize Browser Autoplay Policy Manager
+        import("../../../lib/audioContextManager").then(({ setupAudioPolicy }) => {
+            setupAudioPolicy();
+        });
+
         const fetchMe = async () => {
             try {
                 // Fix import path to be relative
@@ -499,6 +504,36 @@ export default function DashboardPage() {
     return (
         <div className="dashboard_root relative">
             <BackgroundOrbs />
+
+            {/* Tap to Join Overlay (Browser Autoplay Unlocker) */}
+            <AnimatePresence>
+                {!hasInteracted && (
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#09090b]/60 backdrop-blur-md cursor-pointer"
+                        onClick={() => setHasInteracted(true)}
+                    >
+                        <motion.div 
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            className="text-center p-8 rounded-3xl border border-white/10 bg-[#121214] shadow-2xl max-w-sm"
+                        >
+                            <div className="w-16 h-16 bg-[#1ed760]/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Headphones className="text-[#1ed760] w-8 h-8" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white mb-2">Ready to listen?</h2>
+                            <p className="text-white/60 mb-8 text-sm">
+                                Tap anywhere to unlock audio and join the synchronized playback session.
+                            </p>
+                            <button className="w-full py-4 bg-[#1ed760] text-black font-bold rounded-xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-[#1ed760]/20">
+                                JOIN SESSION
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Floating Emoji Reactions Overlay */}
             <div className="fixed inset-0 pointer-events-none z-[999] overflow-hidden">
