@@ -1417,7 +1417,7 @@ export default function DashboardPage() {
                             <Player
                                 currentTrack={currentTrack}
                                 isPlaying={isPlaying}
-                                currentTime={playbackState.trackPositionSeconds / 1000}
+                                currentTime={uiPosition}
                                 duration={currentTrack?.durationSeconds || 0}
                                 volume={1}
                                 isMuted={false}

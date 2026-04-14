@@ -57,60 +57,63 @@ export const Player = ({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   
   // Determine effective playing state (considering local pause)
-  const effectiveIsPlaying = canControl ? isPlaying : (isPlaying && !isLocalPaused);
+  // CHANGE: Consider local pause for everyone to allow local-only pause/resume
+  const effectiveIsPlaying = (isPlaying && !isLocalPaused);
 
   // Handle play/pause
-  const handlePlayPause = () => {
-    console.log('[Player] Clicked play/pause. currentTrack:', currentTrack?.title, 'canControl:', canControl, 'isPlaying:', isPlaying);
+  const handlePlayPause = (e) => {
+    console.log('[Player] Clicked play/pause. currentTrack:', currentTrack?.title, 'canControl:', canControl, 'isPlaying:', isPlaying, 'isLocalPaused:', isLocalPaused);
     
     if (!currentTrack) {
       console.log('[Player] No current track, ignoring click');
       return;
     }
     
-    if (canControl) {
-      // Admin/host: sync pause to all devices
+    // Check if user is holding Shift to force a global broadcast (Admin only)
+    const isGlobalShift = e?.shiftKey && canControl;
+
+    if (isGlobalShift) {
+      console.log('[Player] GLOBAL SYNC ACTION triggered via Shift+Click');
       if (isPlaying) {
-        console.log('[Player] Pausing (sync to all)');
         if (onPause) onPause();
         else audioPlayer.pause();
       } else {
-        // IMMEDIATE: Start playing locally first for instant feedback
-        // This matches YouTube-Player behavior - audio plays immediately
-        console.log('[Player] Starting immediate play for track:', currentTrack.title);
-        audioPlayer.play({
-          id: currentTrack.id,
-          title: currentTrack.title,
-          audioUrl: currentTrack.url || currentTrack.audioUrl,
-          thumbnail: currentTrack.thumbnail,
-          durationSeconds: currentTrack.durationSeconds,
-        }, currentTime).then(result => {
-          console.log('[Player] Immediate play result:', result);
-        });
-        
-        // Then notify server to sync with others
-        console.log('[Player] Notifying server');
         if (onPlay) onPlay();
+        else audioPlayer.resume();
       }
-    } else if (canLocalControl) {
-      // Regular user: only pause on this device
-      if (isLocalPaused) {
-        // Resume locally - first sync to current server position
-        setIsLocalPaused(false);
-        // Seek to where everyone else is (currentTime prop is synced from server)
-        audioPlayer.seek(currentTime);
-        audioPlayer.resume();
-      } else if (isPlaying) {
-        // Pause locally only
-        setIsLocalPaused(true);
-        audioPlayer.pause();
+      return;
+    }
+
+    // Default: Local-first behavior as requested
+    if (isLocalPaused) {
+      // Persona: User A -> dubara play kare
+      console.log('[Player] Resuming locally and syncing to live timestamp:', currentTime);
+      setIsLocalPaused(false);
+      
+      // Target: wo exact same timestamp pe aa jaye jaha sab log currently hain
+      audioPlayer.seek(currentTime);
+      audioPlayer.resume();
+    } else if (isPlaying) {
+      // Persona: User A -> pause kare (sirf uska player pause ho)
+      console.log('[Player] Pausing locally only');
+      setIsLocalPaused(true);
+      audioPlayer.pause();
+    } else {
+      // Room is NOT playing globally. If Admin, start the room.
+      if (canControl) {
+        console.log('[Player] Starting playback for the whole room');
+        if (onPlay) onPlay();
+        else audioPlayer.resume();
+      } else {
+        console.log('[Player] Room is paused, and you don\'t have permission to start it.');
       }
     }
   };
   
-  // When server state changes to paused, reset local pause
+  // When server state changes, ensure we're synced if we're not locally paused
   useEffect(() => {
     if (!isPlaying) {
+      // If room pauses, everyone pauses
       setIsLocalPaused(false);
     }
   }, [isPlaying]);
@@ -219,11 +222,11 @@ export const Player = ({
           </button>
         </div>
 
-        {/* Local-only indicator for non-admins */}
-        {!canControl && canLocalControl && isLocalPaused && (
+        {/* Local-only indicator */}
+        {isLocalPaused && (
           <div className="flex items-center justify-center gap-1 mt-1 text-xs text-[#1ed760]">
             <Headphones className="w-3 h-3" />
-            <span>Paused locally - click play to sync with others</span>
+            <span>Paused locally - click play to sync with the room</span>
           </div>
         )}
 

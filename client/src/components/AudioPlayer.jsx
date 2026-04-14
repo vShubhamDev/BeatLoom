@@ -105,30 +105,43 @@ export const AudioPlayer = ({
     };
   }, [onTrackEnd]);
 
-  // CHANGE: Disabled auto-play - server sync now handles playback via audioPlayer bridging
-  // The audioPlayer.externalPlay() is called from useRoomSession when server sends 'play' event
-  // useEffect(() => {
-  //   if (currentTrack?.audioUrl) {
-  //     setBuffering(true);
-  //     audioPlayer.play(currentTrack);
-  //   }
-  // }, [currentTrack?.id, currentTrack?.audioUrl]);
-
   // Handle play/pause toggle
-  // CHANGE: Call onPlay/onPause callbacks for server sync instead of directly controlling audio
-  const handlePlayPause = useCallback(() => {
+  // CHANGE: Enhanced to support Local Pause behavior (User A pauses only for themselves)
+  const handlePlayPause = useCallback((e) => {
     if (!currentTrack) return;
 
-    if (isPlaying) {
-      // CHANGE: Call onPause callback for server sync (audio will pause via sync bridging)
-      if (onPause) onPause();
-      else audioPlayer.pause(); // Fallback if no callback
-    } else {
-      // CHANGE: Call onPlay callback for server sync (audio will play via sync bridging)
-      if (onPlay) onPlay();
-      else audioPlayer.resume(); // Fallback if no callback
+    // Check for global sync override (Shift+Click)
+    const isGlobalShift = e?.shiftKey;
+
+    if (isGlobalShift) {
+      if (isPlaying) {
+        if (onPause) onPause();
+        else audioPlayer.pause();
+      } else {
+        if (onPlay) onPlay();
+        else audioPlayer.resume();
+      }
+      return;
     }
-  }, [isPlaying, currentTrack, onPlay, onPause]);
+
+    // Default Local Pause logic
+    if (isLocalPaused) {
+      // User resumes: Sync to live position
+      setIsLocalPaused(false);
+      audioPlayer.seek(syncTime);
+      audioPlayer.resume();
+    } else if (isPlaying) {
+      // User pauses: Local only
+      setIsLocalPaused(true);
+      audioPlayer.pause();
+    } else {
+      // Room is paused, try to play globally
+      if (onPlay) onPlay();
+      else audioPlayer.resume();
+    }
+  }, [isPlaying, isLocalPaused, currentTrack, onPlay, onPause, syncTime]);
+
+  const effectiveIsPlaying = (isPlaying && !isLocalPaused);
 
   // Handle seek
   const handleSeek = useCallback((e) => {
@@ -351,7 +364,7 @@ export const AudioPlayer = ({
             >
               {buffering ? (
                 <div className="w-6 h-6 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-              ) : isPlaying ? (
+              ) : effectiveIsPlaying ? (
                 <Pause className="w-7 h-7" fill="currentColor" />
               ) : (
                 <Play className="w-7 h-7 ml-0.5" fill="currentColor" />
@@ -376,6 +389,14 @@ export const AudioPlayer = ({
               <Repeat className="w-5 h-5" />
             </button>
           </div>
+          
+          {/* Local-only indicator */}
+          {isLocalPaused && (
+            <div className="flex items-center justify-center gap-1 mb-4 text-xs font-bold text-[#1ed760] animate-pulse">
+              <Headphones className="w-4 h-4" />
+              <span>PAUSED LOCALLY - SYNC ON PLAY</span>
+            </div>
+          )}
 
           {/* Secondary Controls */}
           <div className="flex items-center justify-between">

@@ -204,7 +204,7 @@ export function useRoomSession({ roomId, clientId, username }) {
           type: "playing",
           audioSource: data.currentAudio || "",
           isDownloading: data.isDownloading || false, // Server should ideally send this
-          trackPositionSeconds: data.position ?? 0,
+          trackPositionSeconds: (data.position ?? 0) / 1000,
           serverTimeToExecute: data.startTime ?? Date.now(),
         };
       });
@@ -237,7 +237,7 @@ export function useRoomSession({ roomId, clientId, username }) {
       setPlaybackState({
         type: "paused",
         audioSource: data.currentAudio || "",
-        trackPositionSeconds: data.currentPosition ?? 0,
+        trackPositionSeconds: (data.currentPosition ?? 0) / 1000,
         serverTimeToExecute: 0,
       });
 
@@ -251,7 +251,7 @@ export function useRoomSession({ roomId, clientId, username }) {
       if (!data.isPlaying) {
         setPlaybackState((prev) => ({
           ...prev,
-          trackPositionSeconds: data.position ?? 0,
+          trackPositionSeconds: (data.position ?? 0) / 1000,
           type: "paused",
           serverTimeToExecute: 0,
         }));
