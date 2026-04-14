@@ -51,37 +51,64 @@ class AudioPlayer {
    */
   async play(track, startTime = 0) {
     try {
-      this.stop();
-      
       if (!track?.audioUrl) {
         console.error('[AudioPlayer] No audio URL provided');
         return false;
       }
 
-      this.currentTrack = track;
+      // If same track is already loaded, just seek and play
       const audioUrl = this.getProxyUrl(track.audioUrl, track.id);
-      console.log('[AudioPlayer] Loading:', audioUrl);
+      if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
+        console.log('[AudioPlayer] Same track, resuming from', startTime);
+        this.audio.currentTime = startTime;
+        const playPromise = this.audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            this.isPlaying = true;
+            this.startProgressTracking();
+          }).catch(err => {
+            console.error('[AudioPlayer] Resume failed:', err);
+          });
+        }
+        return true;
+      }
+
+      // New track - stop current and load new
+      this.stop();
+      this.currentTrack = track;
+      console.log('[AudioPlayer] Loading new track:', audioUrl);
       
       return new Promise((resolve) => {
-        // Create new HTML5 Audio element
+        // Create new HTML5 Audio element - like YouTube-Player reference
         this.audio = new Audio();
         this.audio.crossOrigin = 'anonymous';
         this.audio.preload = 'auto';
+        this.audio.autoplay = true; // KEY: Auto-play like YouTube-Player
         
         // Set up event handlers
+        this.audio.onloadedmetadata = () => {
+          console.log('[AudioPlayer] Metadata loaded, duration:', this.audio.duration);
+          this.duration = this.audio.duration || 0;
+        };
+        
+        this.audio.oncanplay = () => {
+          console.log('[AudioPlayer] Audio can play, readyState:', this.audio.readyState);
+        };
+        
         this.audio.oncanplaythrough = () => {
-          console.log('[AudioPlayer] Audio ready to play, duration:', this.audio.duration);
+          console.log('[AudioPlayer] Audio ready to play through, duration:', this.audio.duration);
           this.duration = this.audio.duration || 0;
           
-          if (startTime > 0) {
+          if (startTime > 0 && this.audio.currentTime !== startTime) {
             this.audio.currentTime = startTime;
           }
           
+          // Try to play (autoplay should handle this, but double-check)
           const playPromise = this.audio.play();
           if (playPromise !== undefined) {
             playPromise
               .then(() => {
-                console.log('[AudioPlayer] Playback started');
+                console.log('[AudioPlayer] Playback started successfully');
                 this.isPlaying = true;
                 this.startProgressTracking();
                 if (this.onLoad) this.onLoad(track);
@@ -89,12 +116,20 @@ class AudioPlayer {
                 resolve(true);
               })
               .catch(err => {
-                console.error('[AudioPlayer] Play failed:', err);
-                // Auto-play was prevented, wait for user interaction
+                console.error('[AudioPlayer] Play failed (autoplay blocked?):', err);
+                // Don't resolve yet - wait for user interaction
                 this.isPlaying = false;
+                // Store resolve for later when user interacts
+                this._pendingResolve = resolve;
                 if (this.onError) this.onError('play', err);
-                resolve(false);
               });
+          } else {
+            // Older browsers without promise support
+            this.isPlaying = true;
+            this.startProgressTracking();
+            if (this.onLoad) this.onLoad(track);
+            if (this.onPlay) this.onPlay(track, startTime);
+            resolve(true);
           }
         };
         
@@ -159,6 +194,11 @@ class AudioPlayer {
           this.isPlaying = true;
           this.startProgressTracking();
           if (this.onPlay) this.onPlay(this.currentTrack, this.currentTime);
+          // Resolve any pending promise from autoplay block
+          if (this._pendingResolve) {
+            this._pendingResolve(true);
+            this._pendingResolve = null;
+          }
         })
         .catch(err => {
           console.error('[AudioPlayer] Resume failed:', err);

@@ -61,16 +61,36 @@ export const Player = ({
 
   // Handle play/pause
   const handlePlayPause = () => {
-    if (!currentTrack) return;
+    console.log('[Player] Clicked play/pause. currentTrack:', currentTrack?.title, 'canControl:', canControl, 'isPlaying:', isPlaying);
+    
+    if (!currentTrack) {
+      console.log('[Player] No current track, ignoring click');
+      return;
+    }
     
     if (canControl) {
       // Admin/host: sync pause to all devices
       if (isPlaying) {
+        console.log('[Player] Pausing (sync to all)');
         if (onPause) onPause();
         else audioPlayer.pause();
       } else {
+        // IMMEDIATE: Start playing locally first for instant feedback
+        // This matches YouTube-Player behavior - audio plays immediately
+        console.log('[Player] Starting immediate play for track:', currentTrack.title);
+        audioPlayer.play({
+          id: currentTrack.id,
+          title: currentTrack.title,
+          audioUrl: currentTrack.url || currentTrack.audioUrl,
+          thumbnail: currentTrack.thumbnail,
+          durationSeconds: currentTrack.durationSeconds,
+        }, currentTime).then(result => {
+          console.log('[Player] Immediate play result:', result);
+        });
+        
+        // Then notify server to sync with others
+        console.log('[Player] Notifying server');
         if (onPlay) onPlay();
-        else audioPlayer.resume();
       }
     } else if (canLocalControl) {
       // Regular user: only pause on this device
