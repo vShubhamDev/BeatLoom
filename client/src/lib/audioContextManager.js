@@ -151,7 +151,7 @@ class AudioContextManager {
     if (typeof window !== 'undefined' && navigator.audioSession) {
       try {
         // Set type to 'playback' to ensure audio continues in background/locked screen
-        await navigator.audioSession.type = 'playback';
+        navigator.audioSession.type = 'playback';
         console.log('[AudioContextManager] AudioSession set to playback');
       } catch (err) {
         console.warn('[AudioContextManager] Failed to set AudioSession type:', err);
