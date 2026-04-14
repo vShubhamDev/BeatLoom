@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Music, ChevronLeft, Search, X, Youtube, Loader2, Play, Clock, Disc3 } from "lucide-react";
 import { AudioPlayer } from "./AudioPlayer";
 import { searchTracks } from "../services/musicApi";
-import audioPlayer from "../services/audioPlayer";
+import audioPlayer from "../services/audioPlayerNative";
 
 /**
  * Format duration from seconds to MM:SS

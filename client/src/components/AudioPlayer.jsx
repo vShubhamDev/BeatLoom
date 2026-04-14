@@ -16,7 +16,7 @@ import {
   Share2,
   Maximize2
 } from "lucide-react";
-import audioPlayer from "../services/audioPlayer";
+import audioPlayer from "../services/audioPlayerNative";
 
 /**
  * Format time from seconds to MM:SS

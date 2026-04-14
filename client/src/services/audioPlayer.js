@@ -5,6 +5,7 @@
  */
 
 import { Howl, Howler } from 'howler';
+import { getApiUrl } from '../lib/config';
 
 class AudioPlayer {
   constructor() {
@@ -48,14 +49,14 @@ class AudioPlayer {
     
     // For YouTube URLs, use the server's /api/audio proxy endpoint
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      return `${baseUrl}/api/audio?url=${encodeURIComponent(url)}`;
+      const apiUrl = getApiUrl();
+      return `${apiUrl}/api/audio?url=${encodeURIComponent(url)}`;
     }
     
     // For other external URLs, use the stream proxy
     if (!url.includes(window.location.host)) {
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      return `${baseUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
+      const apiUrl = getApiUrl();
+      return `${apiUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
     }
     
     return url;

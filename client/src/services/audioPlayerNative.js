@@ -4,6 +4,8 @@
  * Sync-ready structure for external control
  */
 
+import { getApiUrl } from '../lib/config';
+
 class AudioPlayer {
   constructor() {
     this.audio = null;
@@ -41,14 +43,14 @@ class AudioPlayer {
     
     // YouTube URLs need special handling via proxy
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      return `${baseUrl}/api/audio?url=${encodeURIComponent(url)}`;
+      const apiUrl = getApiUrl();
+      return `${apiUrl}/api/audio?url=${encodeURIComponent(url)}`;
     }
     
     // Other external URLs - proxy through server
     if (!url.includes(window.location.host)) {
-      const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-      return `${baseUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
+      const apiUrl = getApiUrl();
+      return `${apiUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
     }
     
     return url;
