@@ -170,14 +170,62 @@ const setCachedResolvedAudio = (videoId, value) => {
 const fetchWithTimeout = async (url, options = {}, timeout = 3500) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
+  
+  const headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    ...options.headers
+  };
+
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const response = await fetch(url, { 
+      ...options, 
+      headers,
+      signal: controller.signal 
+    });
     clearTimeout(id);
     return response;
   } catch (e) {
     clearTimeout(id);
     throw e;
   }
+};
+
+const PIPED_INSTANCES = [
+  "pipedapi.kavin.rocks",
+  "piped-api.lunar.icu",
+  "pipedapi.rivo.rocks",
+  "pipedapi.adminforge.de",
+  "pipedapi.astreapp.ca",
+  "api-piped.mha.fi"
+];
+
+const resolvePipedAudioStream = async (videoId) => {
+  for (const inst of PIPED_INSTANCES) {
+    try {
+      logger.info(`[PIPED_TRY] instance=${inst} videoId=${videoId}`);
+      const vr = await fetchWithTimeout(`https://${inst}/streams/${videoId}`, {}, 4000);
+      if (!vr.ok) continue;
+
+      const vd = await vr.json();
+      const format = vd.audioStreams?.find(s => s.mimeType?.includes("audio/mp4")) || vd.audioStreams?.[0];
+      
+      if (format?.url) {
+        logger.info(`[PIPED_RESOLVE_SUCCESS] instance=${inst}`);
+        return {
+          instance: inst,
+          format: { ...format, itag: format.itag || 140 },
+          streamUrl: format.url,
+          fallbackUrl: format.url,
+          isPiped: true
+        };
+      }
+    } catch (e) {
+      logger.warn(`[PIPED_FAIL] ${inst}: ${e.message}`);
+    }
+  }
+  return null;
 };
 
 const attemptStreamFetch = async (resolved, reqHeaders) => {
@@ -256,7 +304,14 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
     }
   }
 
-  throw new Error("All attempted Invidious instances failed to resolve audio stream");
+  logger.warn(`[INVIDIOUS_TOTAL_FAIL] videoId=${videoId}. Attempting Piped fallback...`);
+  const pipedResult = await resolvePipedAudioStream(videoId);
+  if (pipedResult) {
+    setCachedResolvedAudio(videoId, pipedResult);
+    return pipedResult;
+  }
+
+  throw new Error("All Invidious and Piped instances failed to resolve audio stream");
 };
 
 app.use(cookieParser());
