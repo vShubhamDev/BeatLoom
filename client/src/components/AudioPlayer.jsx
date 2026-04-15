@@ -316,13 +316,23 @@ export const AudioPlayer = ({
             </div>
 
             {/* Volume */}
-            <div className="flex items-center gap-2">
-              <button onClick={toggleMute} className="p-2 text-white/60 hover:text-white rounded-lg transition-colors">
-                {isMuted || globalVolume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-              </button>
-
-              <div onClick={handleVolumeChange} className="w-24 h-1.5 bg-white/10 rounded-full cursor-pointer overflow-hidden">
-                <div className="h-full bg-white/60 rounded-full" style={{ width: `${isMuted ? 0 : globalVolume * 100}%` }} />
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col gap-1 items-end min-w-[100px]">
+                <div className="flex items-center justify-between w-full text-[10px] font-bold text-white/30 uppercase tracking-tighter">
+                   <span>Vol</span>
+                   <span>{Math.round((isMuted ? 0 : globalVolume) * 100)}%</span>
+                </div>
+                <div className="flex items-center gap-2 w-full">
+                  <button onClick={toggleMute} className="text-white/40 hover:text-white transition-colors">
+                    {isMuted || globalVolume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  </button>
+                  <div onClick={handleVolumeChange} className="flex-1 h-1.5 bg-white/10 rounded-full cursor-pointer group overflow-hidden relative">
+                    <div 
+                      className="h-full bg-white/60 group-hover:bg-[#1ed760] transition-all rounded-full" 
+                      style={{ width: `${isMuted ? 0 : globalVolume * 100}%` }} 
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
