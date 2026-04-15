@@ -27,22 +27,6 @@ import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 import "./dashboard.css";
 
-const DATA = {
-    user: {
-        name: "BeatLoom",
-        email: "admin@beatloom.com",
-        initials: "BL",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80",
-    },
-    navMain: [
-        { title: "Home", icon: Home },
-        { title: "Search", icon: Search },
-        { title: "Your Library", icon: Library },
-        { title: "Live Chat", icon: MessageCircle },
-        { title: "Settings", icon: Settings }
-    ],
-};
-
 // --- 3D Background Component ---
 function BackgroundOrbs() {
     return (
@@ -260,9 +244,9 @@ export default function DashboardPage() {
         }
     }, [globalVolume]);
 
+    const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
     const canControlPlay = isHost || permissions?.playControl === 'everyone';
 
-    const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
     const [chatInput, setChatInput] = useState("");
     const [replyTo, setReplyTo] = useState(null);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
