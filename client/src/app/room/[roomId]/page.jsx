@@ -192,6 +192,8 @@ export default function DashboardPage() {
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [uploadFeedback, setUploadFeedback] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
+    const [sliderVolume, setSliderVolume] = useState(0.7);
+    const isDraggingVolume = useRef(false);
 
     const fileInputRef = useRef(null);
     const playlistInputRef = useRef(null);
@@ -257,6 +259,12 @@ export default function DashboardPage() {
         clientId,
         username: user?.fullName || "Guest",
     });
+
+    useEffect(() => {
+        if (!isDraggingVolume.current) {
+            setSliderVolume(globalVolume);
+        }
+    }, [globalVolume]);
 
     const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
     const [chatInput, setChatInput] = useState("");
@@ -1609,7 +1617,7 @@ export default function DashboardPage() {
                                         <Volume2 className="w-4 h-4" />
                                         <span>Volume</span>
                                     </div>
-                                    <span className="text-white/40 text-[11px]">{Math.round(globalVolume * 100)}%</span>
+                                    <span className="text-white/40 text-[11px] font-mono">{Math.round(globalVolume * 100)}%</span>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <button
@@ -1618,21 +1626,64 @@ export default function DashboardPage() {
                                     >
                                         {globalVolume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                                     </button>
-                                    <div 
-                                        onClick={(e) => {
-                                            const rect = e.currentTarget.getBoundingClientRect();
-                                            const x = e.clientX - rect.left;
-                                            const percentage = Math.max(0, Math.min(1, x / rect.width));
-                                            updateGlobalVolume(percentage);
-                                        }}
-                                        className="relative flex-1 h-1.5 bg-white/10 rounded-full cursor-pointer group"
-                                    >
-                                        <div 
-                                            className="h-full bg-white transition-all rounded-full relative" 
-                                            style={{ width: `${globalVolume * 100}%` }} 
-                                        >
-                                            <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.4)] transition-transform group-hover:scale-110" />
-                                        </div>
+                                    
+                                    <div className="relative flex-1 group py-2">
+                                        <input 
+                                            type="range"
+                                            min="0"
+                                            max="1"
+                                            step="0.01"
+                                            value={sliderVolume}
+                                            onMouseDown={() => { isDraggingVolume.current = true; }}
+                                            onMouseUp={() => { 
+                                                isDraggingVolume.current = false;
+                                                updateGlobalVolume(sliderVolume);
+                                            }}
+                                            onTouchStart={() => { isDraggingVolume.current = true; }}
+                                            onTouchEnd={() => { 
+                                                isDraggingVolume.current = false;
+                                                updateGlobalVolume(sliderVolume);
+                                            }}
+                                            onChange={(e) => {
+                                                const val = parseFloat(e.target.value);
+                                                setSliderVolume(val);
+                                                // Optional: emit while dragging for real-time feel
+                                                updateGlobalVolume(val); 
+                                            }}
+                                            className="w-full h-1.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-white transition-all hover:bg-white/20"
+                                            style={{
+                                                background: `linear-gradient(to right, white ${sliderVolume * 100}%, rgba(255, 255, 255, 0.1) ${sliderVolume * 100}%)`,
+                                            }}
+                                        />
+                                        <style jsx>{`
+                                            input[type=range]::-webkit-slider-thumb {
+                                                appearance: none;
+                                                height: 14px;
+                                                width: 14px;
+                                                border-radius: 50%;
+                                                background: white;
+                                                cursor: pointer;
+                                                box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+                                                opacity: 0;
+                                                transition: opacity 0.2s, transform 0.2s;
+                                            }
+                                            .group:hover input[type=range]::-webkit-slider-thumb {
+                                                opacity: 1;
+                                            }
+                                            input[type=range]::-moz-range-thumb {
+                                                height: 14px;
+                                                width: 14px;
+                                                border: none;
+                                                border-radius: 50%;
+                                                background: white;
+                                                cursor: pointer;
+                                                opacity: 0;
+                                                transition: opacity 0.2s;
+                                            }
+                                            .group:hover input[type=range]::-moz-range-thumb {
+                                                opacity: 1;
+                                            }
+                                        `}</style>
                                     </div>
                                 </div>
                             </div>
