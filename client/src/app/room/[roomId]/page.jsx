@@ -1125,7 +1125,11 @@ export default function DashboardPage() {
                                         ))}
 
                                         {audioSources.length === 0 && (
-                                            <EmptyStateEnhanced />
+                                            <div className="flex flex-col items-center justify-center py-16 text-center">
+                                                <div className="text-4xl mb-4">🎵</div>
+                                                <h3 className="text-white/60 font-semibold text-lg mb-1">Queue is empty</h3>
+                                                <p className="text-white/30 text-sm">Upload music or search YouTube to get started</p>
+                                            </div>
                                         )}
                                     </div>
                                 </motion.div>
@@ -1505,8 +1509,10 @@ export default function DashboardPage() {
                                     </div>
 
                                     {audioSources.length === 0 && (
-                                        <div className="mt-12">
-                                            <EmptyStateEnhanced />
+                                        <div className="mt-12 flex flex-col items-center justify-center py-16 text-center">
+                                            <div className="text-4xl mb-4">🎵</div>
+                                            <h3 className="text-white/60 font-semibold text-lg mb-1">No tracks yet</h3>
+                                            <p className="text-white/30 text-sm">Upload music or search YouTube to get started</p>
                                         </div>
                                     )}
                                 </motion.div>
