@@ -161,6 +161,19 @@ const setCachedResolvedAudio = (videoId, value) => {
   });
 };
 
+const fetchWithTimeout = async (url, options = {}, timeout = 3500) => {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (e) {
+    clearTimeout(id);
+    throw e;
+  }
+};
+
 const attemptStreamFetch = async (resolved, reqHeaders) => {
   const headers = { "accept-encoding": "identity" };
   if (reqHeaders.range) headers.range = reqHeaders.range;
@@ -181,13 +194,21 @@ const attemptStreamFetch = async (resolved, reqHeaders) => {
 const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => {
   const instances = await getInvidiousInstances();
   const orderedInstances = [...new Set([...preferredInstances, ...instances])];
-
-  for (const inst of orderedInstances.slice(0, 20)) {
+  const maxToTry = 24;
+  const batchSize = 4;
+  
+  const tryInstance = async (inst) => {
     try {
-      const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
+      const vr = await fetchWithTimeout(`https://${inst}/api/v1/videos/${videoId}`, {}, 3000);
       if (!vr.ok) {
         markInstanceFailure(inst);
-        continue;
+        throw new Error(`Instance ${inst} returned status ${vr.status}`);
+      }
+
+      const contentType = vr.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        markInstanceFailure(inst);
+        throw new Error(`Instance ${inst} returned non-JSON content`);
       }
 
       const vd = await vr.json();
@@ -198,7 +219,7 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
 
       if (!format?.url) {
         markInstanceFailure(inst);
-        continue;
+        throw new Error(`Instance ${inst} has no audio formats`);
       }
 
       const resolved = {
@@ -209,15 +230,29 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
       };
 
       markInstanceSuccess(inst);
-      setCachedResolvedAudio(videoId, resolved);
+      logger.info(`[INVIDIOUS_RESOLVE_SUCCESS] videoId=${videoId} instance=${inst}`);
       return resolved;
     } catch (e) {
       markInstanceFailure(inst);
-      logger.warn(`[INVIDIOUS_RESOLVE] ${inst} failed: ${e.message}`);
+      throw e;
+    }
+  };
+
+  const pool = orderedInstances.slice(0, maxToTry);
+  for (let i = 0; i < pool.length; i += batchSize) {
+    const batch = pool.slice(i, i + batchSize);
+    try {
+      // Try the whole batch in parallel, return the first one that resolves successfully within timeout
+      const result = await Promise.any(batch.map(inst => tryInstance(inst)));
+      setCachedResolvedAudio(videoId, result);
+      return result;
+    } catch (e) {
+      // If all instances in the current batch fail, we continue to the next 4
+      logger.warn(`[RESOLVE_BATCH_FAIL] Batch starting at ${i} failed. Trying next batch...`);
     }
   }
 
-  throw new Error("All Invidious instances failed to resolve audio stream");
+  throw new Error("All attempted Invidious instances failed to resolve audio stream");
 };
 
 app.use(cookieParser());
