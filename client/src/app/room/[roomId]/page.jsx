@@ -1134,6 +1134,7 @@ export default function DashboardPage() {
                                                 <p className="text-white/30 text-sm">Upload music or search YouTube to get started</p>
                                             </div>
                                         )}
+                                    </div>{/* end track-list */}
                                     </div>{/* end left panel */}
 
                                     {/* Right: Members Panel (slides in beside Home) */}
