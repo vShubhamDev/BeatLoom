@@ -78,11 +78,27 @@ app.use(cors({
 }));
 
 let globalInstancesList = [
+  // Confirmed cors:true + api:true from instances.invidious.io
   "inv.thepixora.com",
-  "yt.chocolatemoo53.com",
-  "invidious.jing.rocks",
+  // High-uptime instances (fetched fresh 2026-04-15)
+  "inv.nadeko.net",
   "invidious.nerdvpn.de",
-  "inv.nadeko.net"
+  "yt.chocolatemoo53.com",
+  // Additional community instances often working for server-side proxying
+  "invidious.privacyredirect.com",
+  "invidious.incogniweb.net",
+  "invidious.fdn.fr",
+  "iv.datura.network",
+  "invidious.private.coffee",
+  "invidious.net",
+  "vid.puffyan.us",
+  "invidious.slipfox.xyz",
+  "invidious.projectsegfau.lt",
+  "yewtu.be",
+  "invidious.sethforprivacy.com",
+  "invidious.tiekoetter.com",
+  "inv.bp.projectsegfau.lt",
+  "invidious.osi.kr",
 ];
 let lastInstanceFetch = 0;
 
@@ -166,7 +182,7 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
   const instances = await getInvidiousInstances();
   const orderedInstances = [...new Set([...preferredInstances, ...instances])];
 
-  for (const inst of orderedInstances.slice(0, 15)) {
+  for (const inst of orderedInstances.slice(0, 20)) {
     try {
       const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
       if (!vr.ok) {
