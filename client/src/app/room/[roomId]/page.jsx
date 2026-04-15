@@ -1041,13 +1041,16 @@ export default function DashboardPage() {
 
                     <div className="content_area">
                         <AnimatePresence mode="wait">
-                            {currentView === "Home" && (
+                            {(currentView === "Home" || currentView === "Members") && (
                                 <motion.div
                                     key="home"
                                     initial={{ opacity: 0, y: 10 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, y: -10 }}
+                                    className="flex gap-4 h-full"
                                 >
+                                    {/* Left: Home Content */}
+                                    <div className={`flex-1 min-w-0 transition-all duration-300 ${currentView === 'Members' ? 'max-w-[calc(100%-280px)]' : 'w-full'}`}>
                                     {/* NEW: Horizontal Library Section in Home View */}
                                     <MyLibrary 
                                         tracks={audioSources}
@@ -1132,6 +1135,59 @@ export default function DashboardPage() {
                                             </div>
                                         )}
                                     </div>
+                                    </div>{/* end left panel */}
+
+                                    {/* Right: Members Panel (slides in beside Home) */}
+                                    <AnimatePresence>
+                                        {currentView === "Members" && (
+                                            <motion.div
+                                                key="members-panel"
+                                                initial={{ opacity: 0, x: 40 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={{ opacity: 0, x: 40 }}
+                                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                                                className="w-[272px] shrink-0 h-full bg-[#0d0d0f] border border-white/5 rounded-2xl overflow-y-auto"
+                                            >
+                                                {/* Panel Header */}
+                                                <div className="flex items-center justify-between p-4 border-b border-white/5 sticky top-0 bg-[#0d0d0f] z-10">
+                                                    <div className="flex items-center gap-2">
+                                                        <Users size={16} className="text-[#1ed760]" />
+                                                        <span className="text-sm font-bold text-white">Connected</span>
+                                                        <span className="text-xs text-white/40 bg-white/5 px-2 py-0.5 rounded-full">{listeners.length}</span>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => { setCurrentView("Home"); setActiveItem("Home"); }}
+                                                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-colors"
+                                                    >
+                                                        <X size={14} />
+                                                    </button>
+                                                </div>
+                                                {/* User List */}
+                                                <div className="p-3 space-y-1">
+                                                    {listeners.map((u) => (
+                                                        <div key={u.clientId} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors">
+                                                            <div className="relative shrink-0">
+                                                                <img
+                                                                    src={`https://api.dicebear.com/7.x/notionists/svg?seed=${u.username}`}
+                                                                    alt={u.username}
+                                                                    className="w-9 h-9 rounded-xl bg-white/10 object-cover"
+                                                                />
+                                                                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#1ed760] rounded-full border-2 border-[#0d0d0f] shadow-[0_0_6px_#1ed760]"></span>
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <span className="text-[13px] font-semibold text-white truncate">{u.username || "Guest"}</span>
+                                                                    {u.isAdmin && <Crown size={11} className="text-[#f59e0b] shrink-0" />}
+                                                                    {u.clientId === clientId && <span className="text-[9px] text-white/30 font-medium">(you)</span>}
+                                                                </div>
+                                                                <span className="text-[11px] text-[#1ed760] font-medium">{u.isAdmin ? "Host" : "Listener"}</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
                                 </motion.div>
                             )}
 
@@ -1383,26 +1439,7 @@ export default function DashboardPage() {
                                 </motion.div>
                             )}
 
-                            {currentView === "Members" && (
-                                <motion.div
-                                    key="members"
-                                    initial={{ opacity: 0, scale: 0.98 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    className="h-full max-h-[calc(100vh-160px)]"
-                                >
-                                    <UserList
-                                        users={listeners}
-                                        currentUserId={clientId}
-                                        isHost={isHost}
-                                        roomPermissions={roomPermissions}
-                                        onUpdatePermission={updatePermission}
-                                        onSetAdmin={(clientId, isAdmin) => {
-                                            // Admin status update handler
-                                            console.log('Set admin:', clientId, isAdmin);
-                                        }}
-                                    />
-                                </motion.div>
-                            )}
+
 
                             {currentView === "Search" && (
                                 <motion.div
