@@ -191,11 +191,39 @@ export default function DashboardPage() {
     const [runTutorial, setRunTutorial] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [uploadFeedback, setUploadFeedback] = useState("");
+    const [qrDataUrl, setQrDataUrl] = useState("");
 
     const fileInputRef = useRef(null);
     const playlistInputRef = useRef(null);
+    const roomCode = routerRoomId;
 
-    const roomCode = routerRoomId; // active room from URL
+    const handleCopyQR = async () => {
+        if (!qrDataUrl) return;
+        try {
+            // Convert dataURL to Blob
+            const response = await fetch(qrDataUrl);
+            const blob = await response.blob();
+            // Try to use modern Clipboard API for images
+            if (navigator.clipboard && window.ClipboardItem) {
+                await navigator.clipboard.write([
+                    new ClipboardItem({
+                        [blob.type]: blob
+                    })
+                ]);
+                alert("QR Code Image copied to clipboard!");
+            } else {
+                throw new Error("Clipboard API not available");
+            }
+        } catch (err) {
+            console.warn("Clipboard Image API failed, downloading instead:", err);
+            const link = document.createElement("a");
+            link.href = qrDataUrl;
+            link.download = `beatloom-qr-${roomCode}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    };
 
     useEffect(() => {
         if (roomCode) {
@@ -601,8 +629,9 @@ export default function DashboardPage() {
                                 <div className="text-neutral-400 text-xs font-semibold tracking-widest uppercase text-center mb-4 absolute -top-8 w-full">Or Scan QR</div>
                                 <div className="bg-white p-4 rounded-xl shadow-2xl w-max">
                                     <FastQRCode 
-                                        url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.com/${roomCode}`} 
+                                        url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.vercel.app/${roomCode}`} 
                                         isVisible={isQROpen} 
+                                        onGenerated={(url) => setQrDataUrl(url)}
                                     />
                                 </div>
                             </div>
@@ -627,6 +656,27 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
                                 <div className="text-neutral-500 group-hover:text-white transition-colors p-2.5 bg-white/10 rounded-xl shrink-0">
+                                    <Copy size={16} />
+                                </div>
+                            </button>
+
+                            {/* Copy QR Code Image Button */}
+                            <button
+                                onClick={handleCopyQR}
+                                className="w-full flex items-center justify-between px-4 py-3 bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 rounded-2xl transition-all duration-200 group cursor-pointer mb-3 overflow-hidden"
+                            >
+                                <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
+                                    <div className="text-[#1ed760] bg-[#1ed760]/10 p-2 rounded-lg shrink-0">
+                                        <QrCode size={18} />
+                                    </div>
+                                    <div className="flex flex-col items-start min-w-0 flex-1 text-left">
+                                        <span className="text-[10px] text-neutral-400 uppercase tracking-wider font-bold mb-0.5">Copy QR Image</span>
+                                        <span className="text-xs font-semibold text-white/90 truncate w-full max-w-full">
+                                            BeatLoom QR Code
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="text-neutral-500 group-hover:text-[#1ed760] transition-colors p-2.5 bg-white/10 rounded-xl shrink-0">
                                     <Copy size={16} />
                                 </div>
                             </button>

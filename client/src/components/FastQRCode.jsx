@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCodeLib from 'qrcode';
 
-export const FastQRCode = ({ url, isVisible }) => {
+export const FastQRCode = ({ url, isVisible, onGenerated }) => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
 
   useEffect(() => {
@@ -23,6 +23,7 @@ export const FastQRCode = ({ url, isVisible }) => {
             return;
           }
           setQrCodeDataUrl(dataUrl);
+          if (onGenerated) onGenerated(dataUrl);
         }
       );
     } else if (!isVisible) {
