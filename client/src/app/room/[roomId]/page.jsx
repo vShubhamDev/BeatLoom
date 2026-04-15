@@ -15,7 +15,7 @@ import {
     Settings2, Shuffle, SkipBack, SkipForward, Smile,
     Upload, Users, Volume2, VolumeX, Waves, Youtube, FolderUp,
     Sparkles, Zap, Smartphone, ExternalLink, ChevronsUpDown,
-    BadgeCheck, CreditCard, LogOut, QrCode, Menu, X
+    BadgeCheck, CreditCard, LogOut, QrCode, Menu, X, Heart, ListMusic
 } from "lucide-react";
 
 import { useRoomSession } from "../../../hooks/useRoomSession";
@@ -788,12 +788,6 @@ export default function DashboardPage() {
                                     </div>
                                     <span>Local Media</span>
                                 </li>
-                                <li className="menu-item group" onClick={handlePlaylistClick}>
-                                    <div className="w-8 h-8 rounded-lg bg-[#1ed760]/10 flex items-center justify-center group-hover:bg-[#1ed760]/20 transition-colors">
-                                        <FolderUp size={16} className="text-[#1ed760]" />
-                                    </div>
-                                    <span>Local Playlist</span>
-                                </li>
                             </ul>
                         </div>
 
@@ -1513,28 +1507,51 @@ export default function DashboardPage() {
                                     animate={{ opacity: 1, scale: 1 }}
                                     className="h-full pb-20"
                                 >
-                                    <div className="flex items-center justify-between mb-8">
-                                        <div>
-                                            <h2 className="text-3xl font-black text-white">Your Library</h2>
-                                            <p className="text-white/40 mt-1">Manage your uploaded and saved tracks</p>
-                                        </div>
-                                        <div className="flex gap-3">
-                                            <button 
-                                                onClick={handleUploadClick}
-                                                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#1ed760]/10 text-[#1ed760] font-bold text-sm border border-[#1ed760]/20 hover:bg-[#1ed760]/20 transition-all"
-                                            >
-                                                <Upload size={18} />
-                                                Upload Tracks
-                                            </button>
+                                    <div className="mb-10">
+                                        <h2 className="text-3xl font-black text-white mb-2">Your Playlists</h2>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                                            {/* Create Playlist Card */}
+                                            <div className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden">
+                                                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                                    <Plus size={28} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                </div>
+                                                <h3 className="text-base font-bold text-white pr-2">Create Playlist</h3>
+                                            </div>
+
+                                            {/* Import Playlist Card */}
+                                            <div className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden">
+                                                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                                    <FolderUp size={28} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                </div>
+                                                <h3 className="text-base font-bold text-white pr-2">Import Playlist</h3>
+                                            </div>
+
+                                            {/* Favorites Card */}
+                                            <div className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-gradient-to-br from-[#1ed760]/20 to-[#0e4b24]/40 border border-[#1ed760]/20 hover:border-[#1ed760]/40 transition-all cursor-pointer aspect-video overflow-hidden">
+                                                <div className="absolute top-4 right-4 text-[#1ed760]/20 group-hover:text-[#1ed760]/40 transition-colors">
+                                                    <ListMusic size={48} />
+                                                </div>
+                                                <h3 className="text-xl font-black text-white pr-2">My Favorites</h3>
+                                                <p className="text-sm text-white/60 mt-1">0 tracks</p>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    {/* Vertical list for the main Library view for better management, 
-                                        but we could also show horizontal sections if desired. 
-                                        User asked for horizontal layout, so let's use MyLibrary here too but maybe with more tracks? 
-                                        Actually, they said "in my library me show ya implement kro but in horzontal direction".
-                                    */}
                                     <div className="space-y-12">
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <h2 className="text-2xl font-bold text-white">Cloud Tracks</h2>
+                                                <p className="text-white/40 mt-1">Tracks available in this room session</p>
+                                            </div>
+                                            <button 
+                                                onClick={handleUploadClick}
+                                                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-white/5 text-white/70 font-bold text-sm border border-white/10 hover:bg-white/10 transition-all"
+                                            >
+                                                <Upload size={16} />
+                                                Upload
+                                            </button>
+                                        </div>
+                                        
                                         <MyLibrary 
                                             tracks={audioSources}
                                             currentTrackId={playbackState.audioSource}
@@ -1545,15 +1562,13 @@ export default function DashboardPage() {
                                             }}
                                             onPlayPause={togglePlayback}
                                         />
-                                        
-                                        {/* You can add more horizontal sections here like "Recently Played", "Favorites" etc. */}
                                     </div>
 
                                     {audioSources.length === 0 && (
-                                        <div className="mt-12 flex flex-col items-center justify-center py-16 text-center">
-                                            <div className="text-4xl mb-4">🎵</div>
-                                            <h3 className="text-white/60 font-semibold text-lg mb-1">No tracks yet</h3>
-                                            <p className="text-white/30 text-sm">Upload music or search YouTube to get started</p>
+                                        <div className="mt-12 flex flex-col items-center justify-center py-16 text-center bg-white/[0.02] rounded-3xl border border-dashed border-white/10">
+                                            <div className="text-4xl mb-4 opacity-20">🎵</div>
+                                            <h3 className="text-white/40 font-semibold text-lg mb-1">No session tracks yet</h3>
+                                            <p className="text-white/20 text-sm">Upload music or search YouTube to get started</p>
                                         </div>
                                     )}
                                 </motion.div>
