@@ -34,19 +34,22 @@ const isDev = process.env.NODE_ENV !== "production";
 export const initializeSocket = (httpServer) => {
   const io = new Server(httpServer, {
     cors: {
-      origin: isDev ? "http://localhost:3000" : (origin, callback) => {
+      origin: (origin, callback) => {
         const allowed = [
           process.env.CLIENT_URL,
           process.env.CLIENT_URLS,
+          "https://beatloom.vercel.app", // Common fallback
         ]
           .filter(Boolean)
           .flatMap((v) => v.split(","))
-          .map((v) => v.trim())
+          .map((v) => v.trim().replace(/\/$/, ""))
           .filter(Boolean);
 
-        if (!origin || allowed.length === 0 || allowed.includes(origin)) {
+        // Allow if no origin (non-browser), if in allowed list, or if local for testing
+        if (!origin || allowed.includes(origin) || origin.includes("localhost") || origin.includes("127.0.0.1") || allowed.length === 0) {
           callback(null, true);
         } else {
+          logger.warn(`[SOCKET_CORS_BLOCKED] Origin=${origin} not in ${JSON.stringify(allowed)}`);
           callback(new Error("Not allowed by Socket.IO CORS"));
         }
       },

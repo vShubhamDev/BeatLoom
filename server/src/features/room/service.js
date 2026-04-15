@@ -29,7 +29,10 @@ export const ensureRoom = (roomId) => {
         pauseControl: 'everyone', // Always everyone as per requirement
         seekControl: 'admin',     // 'admin' | 'everyone'
         skipControl: 'admin'      // 'admin' | 'everyone'
-      }
+      },
+      volume: 1.0, // Global volume state (0.0 to 1.0)
+      isShuffle: false, // Global shuffle state
+      isRepeat: false   // Global repeat state
     };
   }
   return rooms[roomId];
@@ -208,6 +211,9 @@ export const getRoomStateWithPermissions = (room) => {
     startTime: room.startTime,
     currentPosition: currentPosition,
     audioSources: room.audioSources,
-    permissions: room.permissions // CHANGE: Include permissions in state
+    permissions: room.permissions, // CHANGE: Include permissions in state
+    volume: room.volume ?? 1.0, // CHANGE: Include volume in state
+    isShuffle: room.isShuffle ?? false,
+    isRepeat: room.isRepeat ?? false
   };
 };

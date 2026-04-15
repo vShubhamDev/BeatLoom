@@ -27,6 +27,8 @@ export function useRoomSession({ roomId, clientId, username }) {
     serverTimeToExecute: 0,
   });
   const [globalVolume, setGlobalVolume] = useState(1.0);
+  const [isShuffle, setIsShuffle] = useState(false);
+  const [isRepeat, setIsRepeat] = useState(false);
   const [listeners, setListeners] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -67,11 +69,17 @@ export function useRoomSession({ roomId, clientId, username }) {
   useEffect(() => {
     if (!roomId || !clientId) return;
 
-    const newSocket = io(getSocketUrl(), {
-      transports: ["websocket"],
+    const socketUrl = getSocketUrl();
+    console.log("[Socket] Initializing connection to:", socketUrl);
+
+    const newSocket = io(socketUrl, {
+      transports: ["polling", "websocket"], // Allow polling for initial handshake reliability
       query: { roomId, clientId, username },
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
+      reconnection: true,
+      reconnectionAttempts: Infinity, // Keep trying in production
+      reconnectionDelay: 2000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000,
     });
 
     // ── Connection ─────────────────────────────────────────────────────────
@@ -150,6 +158,9 @@ export function useRoomSession({ roomId, clientId, username }) {
       if (state.permissions) {
         setPermissions(state.permissions);
       }
+
+      if (typeof state.isShuffle === 'boolean') setIsShuffle(state.isShuffle);
+      if (typeof state.isRepeat === 'boolean') setIsRepeat(state.isRepeat);
     });
 
     // ── load_audio_source: server asks us to preload audio ─────────────────
@@ -272,6 +283,23 @@ export function useRoomSession({ roomId, clientId, username }) {
       setPermissions(newPermissions);
     });
 
+    // ── volume_updated: synced global volume ────────────────────────────────
+    newSocket.on("volume_updated", ({ volume }) => {
+      console.log("[Socket] Volume updated:", volume);
+      setGlobalVolume(volume);
+      audioPlayer.setVolume(volume);
+    });
+
+    newSocket.on("shuffle_updated", ({ isShuffle: val }) => {
+      console.log("[Socket] Shuffle updated:", val);
+      setIsShuffle(val);
+    });
+
+    newSocket.on("repeat_updated", ({ isRepeat: val }) => {
+      console.log("[Socket] Repeat updated:", val);
+      setIsRepeat(val);
+    });
+
     setSocket(newSocket);
 
     // ── Chat & Notifications ──────────────────────────────────────────────
@@ -358,6 +386,21 @@ export function useRoomSession({ roomId, clientId, username }) {
     socket.emit("prev_track", { roomId });
   }, [socket, roomId]);
 
+  const toggleShuffle = useCallback(() => {
+    if (!socket?.connected) return;
+    socket.emit("toggle_shuffle", { roomId });
+  }, [socket, roomId]);
+
+  const toggleRepeat = useCallback(() => {
+    if (!socket?.connected) return;
+    socket.emit("toggle_repeat", { roomId });
+  }, [socket, roomId]);
+
+  const updateGlobalVolume = useCallback((volume) => {
+    if (!socket?.connected) return;
+    socket.emit("update_volume", { roomId, volume });
+  }, [socket, roomId]);
+
   const sendMessage = useCallback((message) => {
     if (!socket?.connected) return;
     socket.emit("send_message", { roomId, message });
@@ -399,7 +442,11 @@ export function useRoomSession({ roomId, clientId, username }) {
     nextTrack,
     prevTrack,
     sendMessage,
-    setGlobalVolume,
+    updateGlobalVolume, // Sync volume for everyone
+    isShuffle,
+    isRepeat,
+    toggleShuffle,
+    toggleRepeat,
     pendingYtSource,
     signalYtReady,
     // CHANGE: Expose permissions and update function

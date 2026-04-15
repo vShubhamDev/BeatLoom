@@ -216,8 +216,12 @@ export default function DashboardPage() {
         playQueue,
         loadTrack,
         pausePlayback,
-        resumePlayback, // CHANGE: Added for pause/resume fix
-        setGlobalVolume,
+        resumePlayback, 
+        updateGlobalVolume, // Sync volume for everyone
+        isShuffle,
+        isRepeat,
+        toggleShuffle,
+        toggleRepeat,
         // CHANGE: Added permissions from server
         permissions,
         updatePermissions,
@@ -1518,12 +1522,12 @@ export default function DashboardPage() {
                                 isPlaying={isPlaying}
                                 currentTime={uiPosition}
                                 duration={currentTrack?.durationSeconds || 0}
-                                volume={1}
-                                isMuted={false}
-                                isShuffle={false}
-                                isRepeat={true}
+                                volume={globalVolume}
+                                isMuted={globalVolume === 0}
+                                isShuffle={isShuffle}
+                                isRepeat={isRepeat}
                                 canControl={isHost || roomPermissions.playControl === 'everyone'}
-                                canLocalControl={true} // NEW: Allow all users to pause locally on their own device
+                                roomPermissions={roomPermissions} // Pass for visibility
                                 onPlay={() => {
                                     if (!hasInteracted) setHasInteracted(true);
                                     if (playbackState.audioSource) resumePlayback();
@@ -1532,21 +1536,23 @@ export default function DashboardPage() {
                                 onPause={() => {
                                     pausePlayback();
                                 }}
-                                onNext={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) + 1) % audioSources.length)}
-                                onPrevious={() => playQueue((audioSources.findIndex(s => s.url === playbackState.audioSource) - 1 + audioSources.length) % audioSources.length)}
+                                onNext={() => nextTrack()} // Use synced nextTrack
+                                onPrevious={() => prevTrack()} // Use synced prevTrack
+                                onShuffleToggle={toggleShuffle}
+                                onRepeatToggle={toggleRepeat}
                                 onSeek={(time) => {
-                                    // Seek functionality - emit seek event
                                     if (socket) {
                                         socket.emit("seek", { roomId: roomCode, position: time * 1000 });
                                     }
                                 }}
+                                onVolumeChange={(val) => updateGlobalVolume(val)}
                             />
                         </div>
 
                         {/* Volume/Extra - Right Side (hidden on mobile) */}
                         <div className="hidden md:flex items-center justify-end gap-2 w-48 lg:w-64">
                             <button
-                                onClick={() => setGlobalVolume(globalVolume > 0 ? 0 : 1)}
+                                onClick={() => updateGlobalVolume(globalVolume > 0 ? 0 : 1)}
                                 className="p-2 text-white/60 hover:text-white transition-colors"
                             >
                                 {globalVolume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -1556,7 +1562,7 @@ export default function DashboardPage() {
                                     const rect = e.currentTarget.getBoundingClientRect();
                                     const x = e.clientX - rect.left;
                                     const percentage = Math.max(0, Math.min(1, x / rect.width));
-                                    setGlobalVolume(percentage);
+                                    updateGlobalVolume(percentage);
                                 }}
                                 className="w-24 h-1 bg-white/10 rounded-full overflow-hidden cursor-pointer"
                             >

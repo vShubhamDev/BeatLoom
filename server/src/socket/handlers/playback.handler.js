@@ -246,4 +246,53 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
 
     if (ack) ack({ success: true });
   });
+
+  // ── update_volume (Synced global volume) ──────────────────────────────
+  socket.on("update_volume", ({ roomId, volume }, ack) => {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    // Update global volume state
+    room.volume = Math.max(0, Math.min(1, volume));
+
+    // Broadcast updated volume to ALL clients
+    io.to(roomId).emit("volume_updated", { roomId, volume: room.volume });
+
+    logger.info(`[VOLUME] room=${roomId} volume=${room.volume}`);
+    if (ack) ack({ success: true });
+  });
+
+  // ── toggle_shuffle (permission-based) ─────────────────────────────────
+  socket.on("toggle_shuffle", ({ roomId }, ack) => {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "No permission to shuffle" });
+      return;
+    }
+
+    room.isShuffle = !room.isShuffle;
+    io.to(roomId).emit("shuffle_updated", { roomId, isShuffle: room.isShuffle });
+    
+    logger.info(`[SHUFFLE] room=${roomId} state=${room.isShuffle}`);
+    if (ack) ack({ success: true, isShuffle: room.isShuffle });
+  });
+
+  // ── toggle_repeat (permission-based) ──────────────────────────────────
+  socket.on("toggle_repeat", ({ roomId }, ack) => {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "No permission to toggle repeat" });
+      return;
+    }
+
+    room.isRepeat = !room.isRepeat;
+    io.to(roomId).emit("repeat_updated", { roomId, isRepeat: room.isRepeat });
+
+    logger.info(`[REPEAT] room=${roomId} state=${room.isRepeat}`);
+    if (ack) ack({ success: true, isRepeat: room.isRepeat });
+  });
 };

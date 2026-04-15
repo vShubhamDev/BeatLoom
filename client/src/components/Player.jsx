@@ -1,17 +1,22 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
   Pause,
   SkipBack,
   SkipForward,
-  Repeat,
-  Shuffle,
   Volume2,
   VolumeX,
+  Repeat,
+  Shuffle,
+  ListMusic,
+  Heart,
+  Share2,
   Headphones,
+  Crown,
+  Users
 } from "lucide-react";
 import audioPlayer from "../services/audioPlayerNative";
 
@@ -27,7 +32,7 @@ const formatTime = (seconds) => {
 
 /**
  * Slim Player Component - Spotify-like minimal player bar
- * Based on beatsync design
+ * Synchronized globally across all users with Permission visibility
  */
 export const Player = ({
   currentTrack,
@@ -39,7 +44,7 @@ export const Player = ({
   isShuffle,
   isRepeat,
   canControl = true,
-  canLocalControl = true, // NEW: Allow local pause/play even without global control
+  roomPermissions = {}, // NEW: Permission object for visibility
   onPlay,
   onPause,
   onNext,
@@ -48,76 +53,27 @@ export const Player = ({
   onRepeatToggle,
   onSeek,
   onVolumeChange,
-  onMuteToggle,
 }) => {
-  // Local-only pause state - doesn't sync to server
-  const [isLocalPaused, setIsLocalPaused] = useState(false);
   
   // Calculate progress percentage
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   
-  // Determine effective playing state (considering local pause)
-  // CHANGE: Consider local pause for everyone to allow local-only pause/resume
-  const effectiveIsPlaying = (isPlaying && !isLocalPaused);
+  // Playback state is strictly global
+  const effectiveIsPlaying = isPlaying;
 
-  // Handle play/pause
-  const handlePlayPause = (e) => {
-    console.log('[Player] Clicked play/pause. currentTrack:', currentTrack?.title, 'canControl:', canControl, 'isPlaying:', isPlaying, 'isLocalPaused:', isLocalPaused);
+  // Handle play/pause (Always global)
+  const handlePlayPause = () => {
+    if (!currentTrack) return;
     
-    if (!currentTrack) {
-      console.log('[Player] No current track, ignoring click');
-      return;
-    }
-    
-    // Check if user is holding Shift to force a global broadcast (Admin only)
-    const isGlobalShift = e?.shiftKey && canControl;
-
-    if (isGlobalShift) {
-      console.log('[Player] GLOBAL SYNC ACTION triggered via Shift+Click');
-      if (isPlaying) {
-        if (onPause) onPause();
-        else audioPlayer.pause();
-      } else {
-        if (onPlay) onPlay();
-        else audioPlayer.resume();
-      }
-      return;
-    }
-
-    // Default: Local-first behavior as requested
-    if (isLocalPaused) {
-      // Persona: User A -> dubara play kare
-      console.log('[Player] Resuming locally and syncing to live timestamp:', currentTime);
-      setIsLocalPaused(false);
-      
-      // Target: wo exact same timestamp pe aa jaye jaha sab log currently hain
-      audioPlayer.seek(currentTime);
-      audioPlayer.resume();
-    } else if (isPlaying) {
-      // Persona: User A -> pause kare (sirf uska player pause ho)
-      console.log('[Player] Pausing locally only');
-      setIsLocalPaused(true);
-      audioPlayer.pause();
+    if (isPlaying) {
+      if (onPause) onPause();
+      else audioPlayer.pause();
     } else {
-      // Room is NOT playing globally. If Admin, start the room.
-      if (canControl) {
-        console.log('[Player] Starting playback for the whole room');
-        if (onPlay) onPlay();
-        else audioPlayer.resume();
-      } else {
-        console.log('[Player] Room is paused, and you don\'t have permission to start it.');
-      }
+      if (onPlay) onPlay();
+      else audioPlayer.resume();
     }
   };
   
-  // When server state changes, ensure we're synced if we're not locally paused
-  useEffect(() => {
-    if (!isPlaying) {
-      // If room pauses, everyone pauses
-      setIsLocalPaused(false);
-    }
-  }, [isPlaying]);
-
   // Handle seek
   const handleSeek = (e) => {
     if (!canControl || !duration) return;
@@ -129,29 +85,48 @@ export const Player = ({
     else audioPlayer.seek(newTime);
   };
 
-  // Handle volume change
+  // Handle volume change (Global)
   const handleVolumeChange = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const percentage = Math.max(0, Math.min(1, x / rect.width));
+    
     if (onVolumeChange) onVolumeChange(percentage);
     else audioPlayer.setVolume(percentage);
   };
 
+  const isEveryonePlay = roomPermissions.playControl === 'everyone';
+
   return (
-    <div className="w-full flex justify-center">
+    <div className="w-full flex flex-col items-center">
+        {/* Permission Badge - Always Visible */}
+        <div className="flex items-center gap-1.5 mb-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+            {isEveryonePlay ? (
+                <>
+                    <Users size={12} className="text-[#1ed760] font-bold" />
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-[#1ed760]">Open Control: Everyone</span>
+                </>
+            ) : (
+                <>
+                    <Crown size={12} className="text-amber-500" />
+                    <span className="text-[10px] uppercase tracking-wider font-bold text-amber-500">Host Control Only</span>
+                </>
+            )}
+        </div>
+
       <div className="w-full max-w-[37rem]">
         {/* Controls Row */}
         <div className="flex items-center justify-center gap-4 md:gap-6 mb-2">
           {/* Shuffle */}
           <button
-            onClick={() => canControl && onShuffleToggle && onShuffleToggle()}
-            disabled={!canControl}
+            onClick={() => onShuffleToggle && onShuffleToggle()}
+            disabled={!canControl && !isEveryonePlay}
             className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isShuffle
                 ? "text-[#1ed760]"
                 : "text-neutral-400 hover:text-white"
-            } ${!canControl && "opacity-50 cursor-not-allowed"}`}
+            } ${(!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"}`}
+            title="Suffle (Global)"
           >
             <div className="relative">
               <Shuffle className={`w-4 h-4 ${isShuffle ? "text-[#1ed760]" : ""}`} />
@@ -163,11 +138,12 @@ export const Player = ({
 
           {/* Previous */}
           <button
-            onClick={() => canControl && onPrevious && onPrevious()}
-            disabled={!canControl}
+            onClick={() => onPrevious && onPrevious()}
+            disabled={!canControl && !isEveryonePlay}
             className={`p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
-              !canControl && "opacity-50 cursor-not-allowed"
+              (!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"
             }`}
+            title="Previous (Global)"
           >
             <SkipBack className="w-6 h-6 md:w-5 md:h-5 fill-current" />
           </button>
@@ -175,43 +151,41 @@ export const Player = ({
           {/* Play/Pause */}
           <button
             onClick={handlePlayPause}
-            disabled={!currentTrack || (!canControl && !canLocalControl)}
+            disabled={!currentTrack}
             className={`bg-white text-black rounded-full p-2.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative ${
-              (!currentTrack || (!canControl && !canLocalControl)) && "opacity-50 cursor-not-allowed"
+              !currentTrack && "opacity-50 cursor-not-allowed"
             }`}
-            title={canControl ? "Pause/Resume for everyone" : (isLocalPaused ? "Resume locally" : "Pause locally only")}
+            title="Play/Pause (Global Sync)"
           >
             {effectiveIsPlaying ? (
               <Pause className="w-5 h-5 md:w-4 md:h-4 fill-current stroke-1" />
             ) : (
               <Play className="w-5 h-5 md:w-4 md:h-4 fill-current ml-0.5" />
             )}
-            {/* Show indicator for local-only pause */}
-            {!canControl && canLocalControl && isLocalPaused && (
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-[#1ed760] rounded-full border-2 border-black" title="Paused locally" />
-            )}
           </button>
 
           {/* Next */}
           <button
-            onClick={() => canControl && onNext && onNext()}
-            disabled={!canControl}
+            onClick={() => onNext && onNext()}
+            disabled={!canControl && !isEveryonePlay}
             className={`p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
-              !canControl && "opacity-50 cursor-not-allowed"
+              (!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"
             }`}
+             title="Next (Global)"
           >
             <SkipForward className="w-6 h-6 md:w-5 md:h-5 fill-current" />
           </button>
 
           {/* Repeat */}
           <button
-            onClick={() => canControl && onRepeatToggle && onRepeatToggle()}
-            disabled={!canControl}
+            onClick={() => onRepeatToggle && onRepeatToggle()}
+            disabled={!canControl && !isEveryonePlay}
             className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isRepeat
                 ? "text-[#1ed760]"
                 : "text-neutral-400 hover:text-white"
-            } ${!canControl && "opacity-50 cursor-not-allowed"}`}
+            } ${(!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"}`}
+            title="Repeat/Loop (Global)"
           >
             <div className="relative">
               <Repeat className={`w-4 h-4 ${isRepeat ? "text-[#1ed760]" : ""}`} />
@@ -221,14 +195,6 @@ export const Player = ({
             </div>
           </button>
         </div>
-
-        {/* Local-only indicator */}
-        {isLocalPaused && (
-          <div className="flex items-center justify-center gap-1 mt-1 text-xs text-[#1ed760]">
-            <Headphones className="w-3 h-3" />
-            <span>Paused locally - click play to sync with the room</span>
-          </div>
-        )}
 
         {/* Progress Bar */}
         <div className="flex items-center gap-3">

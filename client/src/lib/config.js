@@ -15,36 +15,48 @@ const trimTrailingSlash = (v) => v.replace(/\/$/, "");
 const resolveUrls = () => {
   if (cachedUrls) return cachedUrls;
 
-  const envApi    = process.env.NEXT_PUBLIC_API_URL    || process.env.NEXT_PUBLIC_SOCKET_URL;
-  const envSocket = process.env.NEXT_PUBLIC_SOCKET_URL || process.env.NEXT_PUBLIC_API_URL;
+  const envApi    = process.env.NEXT_PUBLIC_API_URL;
+  const envSocket = process.env.NEXT_PUBLIC_SOCKET_URL;
 
-  // 1. Explicit env vars (set in .env.local for local dev or CI/CD for prod)
-  if (envApi && envSocket) {
+  // 1. Explicit env vars (Highest Priority for Production/Vercel)
+  if (envApi || envSocket) {
     cachedUrls = {
-      apiUrl:    trimTrailingSlash(envApi),
-      socketUrl: trimTrailingSlash(envSocket),
+      apiUrl:    trimTrailingSlash(envApi || envSocket),
+      socketUrl: trimTrailingSlash(envSocket || envApi),
     };
     return cachedUrls;
   }
 
-  // 2. Browser available — try same-origin (only useful if client & server are
-  //    served from same port, e.g. a monorepo dev proxy)
+  // 2. Browser detection (Fallback for Local/LAN testing only)
   if (typeof window !== "undefined") {
     const { protocol, hostname } = window.location;
 
-    // If running on Next.js dev server (port 3000), point to the API server
-    // on port 5000 on the same machine.
-    const serverUrl = `${protocol}//${hostname}:5000`;
+    // ONLY use port 5000 if we are on localhost or a local IP
+    const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname.startsWith("192.168.");
+    
+    if (isLocal) {
+      const serverUrl = `${protocol}//${hostname}:5000`;
+      cachedUrls = {
+        apiUrl: serverUrl,
+        socketUrl: serverUrl,
+      };
+      return cachedUrls;
+    }
+
+    // If on a production domain (Vercel) but no Env Var set, 
+    // we cannot guess the Render URL safely. 
+    // We default to the current origin but omit the port, assuming same-origin proxy
+    const fallbackUrl = `${protocol}//${hostname}`;
     cachedUrls = {
-      apiUrl:    serverUrl,
-      socketUrl: serverUrl,
+      apiUrl: fallbackUrl,
+      socketUrl: fallbackUrl,
     };
     return cachedUrls;
   }
 
-  // 3. SSR / unknown — safe fallback
+  // 3. Last resort
   cachedUrls = {
-    apiUrl:    "http://localhost:5000",
+    apiUrl: "http://localhost:5000",
     socketUrl: "http://localhost:5000",
   };
   return cachedUrls;
