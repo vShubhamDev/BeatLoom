@@ -24,7 +24,6 @@ import { FastQRCode } from "../../../components/FastQRCode";
 import { useSyncStore } from "../../../lib/syncStore";
 import { getApiUrl } from "../../../lib/config";
 import UserList from "../../../components/UserList";
-import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 import "./dashboard.css";
 
