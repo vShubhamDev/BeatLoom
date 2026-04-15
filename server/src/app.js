@@ -78,20 +78,14 @@ app.use(cors({
 }));
 
 let globalInstancesList = [
-  // Confirmed cors:true + api:true from instances.invidious.io
-  "inv.thepixora.com",
-  // High-uptime instances (fetched fresh 2026-04-15)
   "inv.nadeko.net",
+  "inv.thepixora.com",
   "invidious.nerdvpn.de",
-  "yt.chocolatemoo53.com",
-  // Additional community instances often working for server-side proxying
   "invidious.privacyredirect.com",
-  "invidious.incogniweb.net",
   "invidious.fdn.fr",
   "iv.datura.network",
   "invidious.private.coffee",
   "invidious.net",
-  "vid.puffyan.us",
   "invidious.slipfox.xyz",
   "invidious.projectsegfau.lt",
   "yewtu.be",
@@ -99,6 +93,18 @@ let globalInstancesList = [
   "invidious.tiekoetter.com",
   "inv.bp.projectsegfau.lt",
   "invidious.osi.kr",
+  "invidious.snopyta.org",
+  "invidious.mutatux.org",
+  "invidious.lunar.icu",
+  "invidious.v0l.me",
+  "invidious.esmailelbob.xyz",
+  "invidious.flokinet.to",
+  "invidious.tux.pizza",
+  "invidious.dhusch.de",
+  "iv.melmac.space",
+  "inv.skm.duckdns.org",
+  "iv.nixnet.services",
+  "invidious.000.gg"
 ];
 let lastInstanceFetch = 0;
 
@@ -193,22 +199,21 @@ const attemptStreamFetch = async (resolved, reqHeaders) => {
 
 const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => {
   const instances = await getInvidiousInstances();
-  const orderedInstances = [...new Set([...preferredInstances, ...instances])];
-  const maxToTry = 24;
+  // Shuffle to avoid hitting the same dead instances first across all requests
+  const shuffled = [...new Set([...preferredInstances, ...instances])].sort(() => Math.random() - 0.5);
+  const maxToTry = 28;
   const batchSize = 4;
   
   const tryInstance = async (inst) => {
     try {
       const vr = await fetchWithTimeout(`https://${inst}/api/v1/videos/${videoId}`, {}, 3000);
       if (!vr.ok) {
-        markInstanceFailure(inst);
-        throw new Error(`Instance ${inst} returned status ${vr.status}`);
+        throw new Error(`Status ${vr.status}`);
       }
 
       const contentType = vr.headers.get("content-type");
       if (!contentType || !contentType.includes("application/json")) {
-        markInstanceFailure(inst);
-        throw new Error(`Instance ${inst} returned non-JSON content`);
+        throw new Error(`Non-JSON content`);
       }
 
       const vd = await vr.json();
@@ -218,8 +223,7 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
         vd.formatStreams?.find((s) => !s.videoOnly);
 
       if (!format?.url) {
-        markInstanceFailure(inst);
-        throw new Error(`Instance ${inst} has no audio formats`);
+        throw new Error(`No audio formats`);
       }
 
       const resolved = {
@@ -238,17 +242,17 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
     }
   };
 
-  const pool = orderedInstances.slice(0, maxToTry);
+  const pool = shuffled.slice(0, maxToTry);
   for (let i = 0; i < pool.length; i += batchSize) {
     const batch = pool.slice(i, i + batchSize);
+    logger.info(`[INVIDIOUS_TRY_BATCH] batch=${Math.floor(i/batchSize)} instances=${batch.join(', ')}`);
     try {
       // Try the whole batch in parallel, return the first one that resolves successfully within timeout
       const result = await Promise.any(batch.map(inst => tryInstance(inst)));
       setCachedResolvedAudio(videoId, result);
       return result;
     } catch (e) {
-      // If all instances in the current batch fail, we continue to the next 4
-      logger.warn(`[RESOLVE_BATCH_FAIL] Batch starting at ${i} failed. Trying next batch...`);
+      // If all instances in the current batch fail, we continue to the next
     }
   }
 
