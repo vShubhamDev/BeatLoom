@@ -61,9 +61,9 @@ export const Player = ({
   // Playback state is strictly global
   const effectiveIsPlaying = isPlaying;
 
-  // Handle play/pause (Always global)
+  // Handle play/pause (Synchronized)
   const handlePlayPause = () => {
-    if (!currentTrack) return;
+    if (!currentTrack || !canControl) return;
     
     if (isPlaying) {
       if (onPause) onPause();
@@ -151,9 +151,9 @@ export const Player = ({
           {/* Play/Pause */}
           <button
             onClick={handlePlayPause}
-            disabled={!currentTrack}
+            disabled={!currentTrack || !canControl}
             className={`bg-white text-black rounded-full p-2.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative ${
-              !currentTrack && "opacity-50 cursor-not-allowed"
+              (!currentTrack || !canControl) && "opacity-50 cursor-not-allowed"
             }`}
             title="Play/Pause (Global Sync)"
           >

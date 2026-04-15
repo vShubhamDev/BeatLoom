@@ -101,16 +101,16 @@ export const AudioPlayer = ({
     };
   }, [onTrackEnd]);
 
-  // Handle play/pause toggle (Always Global)
+  // Handle play/pause toggle (Synchronized)
   const handlePlayPause = useCallback(() => {
-    if (!currentTrack) return;
+    if (!currentTrack || !canControl) return;
 
     if (isPlaying) {
       if (onPause) onPause();
     } else {
       if (onPlay) onPlay();
     }
-  }, [isPlaying, currentTrack, onPlay, onPause]);
+  }, [isPlaying, currentTrack, onPlay, onPause, canControl]);
 
   // Handle seek
   const handleSeek = useCallback((e) => {
@@ -272,31 +272,33 @@ export const AudioPlayer = ({
           <div className="flex items-center justify-center gap-4 md:gap-6 mb-4">
             <button
               onClick={() => onShuffleToggle && onShuffleToggle()}
-              className={`p-2 rounded-lg transition-colors ${globalShuffle ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"}`}
+              disabled={!canControl}
+              className={`p-2 rounded-lg transition-colors ${globalShuffle ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
             >
               <Shuffle className="w-5 h-5" />
             </button>
 
-            <button onClick={handlePrevious} className="p-2 text-white hover:text-white/80 transition-colors">
+            <button onClick={handlePrevious} disabled={!canControl} className={`p-2 text-white hover:text-white/80 transition-colors ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}>
               <SkipBack className="w-7 h-7" />
             </button>
 
             <button
               onClick={handlePlayPause}
-              disabled={buffering}
-              className="w-14 h-14 rounded-full bg-[#1ed760] flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-transform disabled:opacity-50"
+              disabled={buffering || !canControl}
+              className="w-14 h-14 rounded-full bg-[#1ed760] flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {buffering ? <div className="w-6 h-6 border-2 border-black/30 border-t-black rounded-full animate-spin" /> : 
                isPlaying ? <Pause className="w-7 h-7" fill="currentColor" /> : <Play className="w-7 h-7 ml-0.5" fill="currentColor" />}
             </button>
 
-            <button onClick={handleNext} className="p-2 text-white hover:text-white/80 transition-colors">
+            <button onClick={handleNext} disabled={!canControl} className={`p-2 text-white hover:text-white/80 transition-colors ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}>
               <SkipForward className="w-7 h-7" />
             </button>
 
             <button
               onClick={() => onRepeatToggle && onRepeatToggle()}
-              className={`p-2 rounded-lg transition-colors ${globalRepeat ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"}`}
+              disabled={!canControl}
+              className={`p-2 rounded-lg transition-colors ${globalRepeat ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
             >
               <Repeat className="w-5 h-5" />
             </button>

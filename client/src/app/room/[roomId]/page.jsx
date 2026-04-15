@@ -760,57 +760,60 @@ export default function DashboardPage() {
                             </ul>
                         </div>
 
-                        {isHost && (
-                            <div className="menu-group mt-6 border-t border-white/5 pt-6 px-1">
-                                <p className="text-[10px] font-bold tracking-widest text-white/40 uppercase mb-3 flex items-center gap-2">
-                                    <Play size={12} className="text-white/40" /> PLAYBACK PERMISSIONS
-                                </p>
-                                <div className="flex items-center bg-[#282828] rounded-xl p-1 border border-white/5 w-full relative">
-                                    {/* Active Slider indicator */}
-                                    <div
-                                        className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${
-                                            roomPermissions.playControl === 'admin'
-                                                ? 'bg-[#d97706] left-[calc(50%+2px)]'
-                                                : 'bg-[#3b3b3b] left-1'
-                                        }`}
-                                    />
-                                    <button
-                                        onClick={() => {
-                                            // CHANGE: Emit permission change to server
-                                            const newPermissions = {
-                                                playControl: 'everyone',
-                                                pauseControl: 'everyone',
-                                                seekControl: 'everyone',
-                                                skipControl: 'everyone'
-                                            };
-                                            updatePermissions(newPermissions);
-                                        }}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
-                                            roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/50 hover:text-white/70'
-                                        }`}
-                                    >
-                                        <Users size={14} className={roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/50'} /> Everyone
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            // CHANGE: Emit permission change to server
-                                            const newPermissions = {
-                                                playControl: 'admin',
-                                                pauseControl: 'everyone', // Server enforces this
-                                                seekControl: 'admin',
-                                                skipControl: 'admin'
-                                            };
-                                            updatePermissions(newPermissions);
-                                        }}
-                                        className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
-                                            roomPermissions.playControl === 'admin' ? 'text-white' : 'text-[#d97706] hover:text-[#d97706]/80'
-                                        }`}
-                                    >
-                                        <Crown size={14} className={roomPermissions.playControl === 'admin' ? 'text-white' : 'currentColor'} /> Admins
-                                    </button>
-                                </div>
+                        <div className="menu-group mt-6 border-t border-white/5 pt-6 px-1">
+                            <p className="text-[10px] font-bold tracking-widest text-white/40 uppercase mb-3 flex items-center gap-2">
+                                <Play size={12} className="text-white/40" /> PLAYBACK CONTROL
+                            </p>
+                            <div className={`flex items-center bg-[#282828] rounded-xl p-1 border border-white/5 w-full relative ${!isHost ? 'opacity-90 cursor-default' : ''}`}>
+                                {/* Active Slider indicator */}
+                                <div
+                                    className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${
+                                        roomPermissions.playControl === 'admin'
+                                            ? 'bg-[#d97706] left-[calc(50%+2px)]'
+                                            : 'bg-[#3b3b3b] left-1'
+                                    }`}
+                                />
+                                <button
+                                    onClick={() => {
+                                        if (!isHost) return;
+                                        const newPermissions = {
+                                            playControl: 'everyone',
+                                            pauseControl: 'everyone',
+                                            seekControl: 'everyone',
+                                            skipControl: 'everyone'
+                                        };
+                                        updatePermissions(newPermissions);
+                                    }}
+                                    className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
+                                        roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/40'
+                                    } ${!isHost ? 'cursor-default' : 'hover:text-white/70'}`}
+                                >
+                                    <Users size={14} className={roomPermissions.playControl === 'everyone' ? 'text-white' : 'text-white/40'} /> Everyone
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        if (!isHost) return;
+                                        const newPermissions = {
+                                            playControl: 'admin',
+                                            pauseControl: 'admin',
+                                            seekControl: 'admin',
+                                            skipControl: 'admin'
+                                        };
+                                        updatePermissions(newPermissions);
+                                    }}
+                                    className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${
+                                        roomPermissions.playControl === 'admin' ? 'text-white' : 'text-white/40'
+                                    } ${!isHost ? 'cursor-default' : 'hover:text-[#d97706]'}`}
+                                >
+                                    <Crown size={14} className={roomPermissions.playControl === 'admin' ? 'text-white' : 'currentColor'} /> Admins
+                                </button>
                             </div>
-                        )}
+                            {!isHost && (
+                                <p className="text-[10px] text-white/30 mt-2 px-1 italic">
+                                    ReadOnly: Only host can change permissions
+                                </p>
+                            )}
+                        </div>
                     </nav>
 
                     <div className="relative mt-10">

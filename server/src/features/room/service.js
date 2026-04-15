@@ -174,8 +174,7 @@ export const hasPermission = (room, participantId, action) => {
   // Host always has full control
   if (room.hostId === participantId) return true;
 
-  // CHANGE: Pause is always allowed for everyone (requirement from user)
-  if (action === 'pause') return true;
+  // CHANGE: Pause now follows permission settings as requested
 
   // Check specific permission for other actions
   const permission = room.permissions?.[action] || 'admin';
@@ -186,8 +185,7 @@ export const hasPermission = (room, participantId, action) => {
 export const updatePermissions = ({ room, permissions }) => {
   // Ensure pauseControl is always 'everyone'
   room.permissions = {
-    ...permissions,
-    pauseControl: 'everyone' // FORCE: Pause always allowed for everyone
+    ...permissions
   };
   return room.permissions;
 };
