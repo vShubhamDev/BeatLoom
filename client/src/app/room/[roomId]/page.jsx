@@ -210,7 +210,6 @@ export default function DashboardPage() {
                         [blob.type]: blob
                     })
                 ]);
-                alert("QR Code Image copied to clipboard!");
             } else {
                 throw new Error("Clipboard API not available");
             }
@@ -1604,18 +1603,18 @@ export default function DashboardPage() {
 
                         {/* Volume/Extra - Right Side (hidden on mobile) */}
                         <div className="hidden md:flex items-center justify-end gap-3 w-64 lg:w-80">
-                            <div className="flex flex-col w-full gap-2">
-                                <div className="flex items-center justify-between text-[11px] font-medium tracking-tight">
-                                    <div className="flex items-center gap-1.5 text-white/50">
-                                        <Volume2 className="w-3.5 h-3.5" />
-                                        <span className="uppercase">Volume</span>
+                            <div className="flex flex-col w-full gap-2 pl-4">
+                                <div className="flex items-center justify-between text-[13px] font-semibold tracking-tight">
+                                    <div className="flex items-center gap-2 text-white/90">
+                                        <Volume2 className="w-4 h-4" />
+                                        <span>Volume</span>
                                     </div>
-                                    <span className="text-white/40">{Math.round(globalVolume * 100)}%</span>
+                                    <span className="text-white/40 text-[11px]">{Math.round(globalVolume * 100)}%</span>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     <button
                                         onClick={() => updateGlobalVolume(globalVolume > 0 ? 0 : 1)}
-                                        className="p-1.5 text-white/40 hover:text-white transition-colors rounded-md hover:bg-white/5"
+                                        className="text-white/40 hover:text-white transition-colors"
                                     >
                                         {globalVolume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                                     </button>
@@ -1626,13 +1625,13 @@ export default function DashboardPage() {
                                             const percentage = Math.max(0, Math.min(1, x / rect.width));
                                             updateGlobalVolume(percentage);
                                         }}
-                                        className="relative flex-1 h-1.5 bg-white/10 rounded-full cursor-pointer group overflow-hidden"
+                                        className="relative flex-1 h-1.5 bg-white/10 rounded-full cursor-pointer group"
                                     >
                                         <div 
-                                            className="h-full bg-white/70 group-hover:bg-white transition-all rounded-full relative" 
+                                            className="h-full bg-white transition-all rounded-full relative" 
                                             style={{ width: `${globalVolume * 100}%` }} 
                                         >
-                                            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.4)] transition-transform group-hover:scale-110" />
                                         </div>
                                     </div>
                                 </div>
