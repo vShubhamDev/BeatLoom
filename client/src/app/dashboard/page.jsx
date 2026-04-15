@@ -32,10 +32,6 @@ export default function DashboardRedirect() {
         <div className="fixed inset-0 bg-[#0a0a0c]">
             <RoomSetupModal 
                 onComplete={(code) => {
-                    const hasSeenTutorial = localStorage.getItem("hasSeenTutorial");
-                    if (!hasSeenTutorial) {
-                        setTimeout(() => window.dispatchEvent(new CustomEvent("beatloom:startTutorial")), 800);
-                    }
                     router.push("/room/" + code);
                 }}
             />

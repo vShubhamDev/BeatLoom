@@ -23,11 +23,7 @@ import { Player } from "../../../components/Player"; // NEW: Slim Spotify-like p
 import { FastQRCode } from "../../../components/FastQRCode";
 import { useSyncStore } from "../../../lib/syncStore";
 import { getApiUrl } from "../../../lib/config";
-import { 
-    DashboardTutorial, 
-    TutorialHelpButton,
-    EmptyStateEnhanced 
-} from "../../../components/Onboarding";
+import UserList from "../../../components/UserList";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 import "./dashboard.css";
@@ -188,7 +184,6 @@ export default function DashboardPage() {
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isShareOpen, setIsShareOpen] = useState(false);
     const [isQROpen, setIsQROpen] = useState(false);
-    const [runTutorial, setRunTutorial] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [uploadFeedback, setUploadFeedback] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
@@ -265,6 +260,8 @@ export default function DashboardPage() {
             setSliderVolume(globalVolume);
         }
     }, [globalVolume]);
+
+    const canControlPlay = isHost || permissions?.playControl === 'everyone';
 
     const isHost = listeners.find(u => u.clientId === clientId)?.isAdmin;
     const [chatInput, setChatInput] = useState("");
@@ -753,7 +750,7 @@ export default function DashboardPage() {
                                     <span>{listeners.length} Joined</span>
                                     {listeners.length > 0 && <span className="ml-auto w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_red] animate-pulse" />}
                                 </li>
-                                <div className="relative flex flex-col" onMouseLeave={() => setIsShareOpen(false)} data-tutorial="room-code">
+                                <div className="relative flex flex-col" onMouseLeave={() => setIsShareOpen(false)}>
                                     <li className="menu-item" onClick={() => setIsShareOpen(!isShareOpen)}>
                                         <Link2 size={18} />
                                         <span className="font-mono text-xs opacity-80">{roomCode}</span>
@@ -771,7 +768,7 @@ export default function DashboardPage() {
                                                 exit={{ opacity: 0, height: 0, scale: 0.95 }}
                                                 transition={{ duration: 0.15, ease: "easeOut" }}
                                                 className="w-full z-50 bg-[#111114] border border-white/10 rounded-xl p-1.5 shadow-2xl flex flex-col mb-2 overflow-hidden origin-top"
-                                                data-tutorial="share-options"
+                                                
                                             >
                                                 <button 
                                                     className="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-left text-white mb-1"
@@ -1627,12 +1624,13 @@ export default function DashboardPage() {
                                         {globalVolume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                                     </button>
                                     
-                                    <div className="relative flex-1 group py-2">
+                                    <div className={`relative flex-1 group py-2 ${!canControlPlay ? 'pointer-events-none opacity-50' : ''}`}>
                                         <input 
                                             type="range"
                                             min="0"
                                             max="1"
                                             step="0.01"
+                                            disabled={!canControlPlay}
                                             value={sliderVolume}
                                             onMouseDown={() => { isDraggingVolume.current = true; }}
                                             onMouseUp={() => { 
@@ -1710,17 +1708,6 @@ export default function DashboardPage() {
                 directory="true"
             />
 
-            {/* Onboarding Components */}
-            <DashboardTutorial 
-                run={runTutorial}
-                onComplete={(finished) => {
-                    setRunTutorial(false);
-                    console.log("Tutorial completed:", finished);
-                }}
-            />
-            <TutorialHelpButton 
-                onStartTutorial={() => setRunTutorial(true)}
-            />
         </div>
     );
 }

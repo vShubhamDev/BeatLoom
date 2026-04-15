@@ -87,6 +87,9 @@ export const Player = ({
 
   // Handle volume change (Global)
   const handleVolumeChange = (e) => {
+    const isEveryonePlay = roomPermissions?.playControl === 'everyone';
+    if (!canControl && !isEveryonePlay) return; // Permission Guard
+
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const percentage = Math.max(0, Math.min(1, x / rect.width));

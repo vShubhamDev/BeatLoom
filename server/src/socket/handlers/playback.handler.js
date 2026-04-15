@@ -252,6 +252,12 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const room = rooms[roomId];
     if (!room) return;
 
+    // CHANGE: Now respects playControl permission
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "You don't have permission to change room volume" });
+      return;
+    }
+
     // Update global volume state
     room.volume = Math.max(0, Math.min(1, volume));
 
@@ -259,7 +265,7 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     io.to(roomId).emit("volume_updated", { roomId, volume: room.volume });
 
     logger.info(`[VOLUME] room=${roomId} volume=${room.volume}`);
-    if (ack) ack({ success: true });
+    if (ack) ack({ success: true, volume: room.volume });
   });
 
   // ── toggle_shuffle (permission-based) ─────────────────────────────────
