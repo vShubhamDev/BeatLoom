@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
+import { FastQRCode } from "../../../components/FastQRCode";
+
 
 const NavButton = ({ tab, name, icon: Icon, activeTab, setActiveTab, hasUnread }) => {
     const isActive = activeTab === tab;
@@ -78,8 +80,14 @@ export default function MobileRoom({
     sliderVolume,
     setSliderVolume,
     isDraggingVolume,
-    hasUnreadChat
+    hasUnreadChat,
+    isQROpen,
+    setIsQROpen,
+    isProfileOpen,
+    setIsProfileOpen,
+    setQrDataUrl
 }) {
+
     const [activeTab, setActiveTab] = useState("Home");
 
     const chatEndRef = useRef(null);
@@ -87,8 +95,8 @@ export default function MobileRoom({
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [replyTo, setReplyTo] = useState(null);
     const [hoveredMessage, setHoveredMessage] = useState(null);
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [isQROpen, setIsQROpen] = useState(false);
+
+
 
     const scrollToBottom = () => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -138,9 +146,14 @@ export default function MobileRoom({
                     >
                         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto my-4 shrink-0" />
                         <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col items-center pt-8 pb-12">
-                            <div className="p-5 bg-white rounded-[2rem] inline-block shadow-[0_0_50px_rgba(255,255,255,0.1)] mb-8">
-                                <img src={qrDataUrl} alt="QR Code" className="w-64 h-64" />
+                            <div className="p-5 bg-white rounded-[2rem] inline-block shadow-[0_0_50px_rgba(255,255,255,0.1)] mb-8 overflow-hidden">
+                                <FastQRCode 
+                                    url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.vercel.app/${roomCode}`}
+                                    isVisible={isQROpen}
+                                    onGenerated={(url) => setQrDataUrl(url)}
+                                />
                             </div>
+
                             <h3 className="text-3xl font-black mb-3">Scan to Join</h3>
                             <p className="text-white/40 text-center text-sm px-4 mb-10 max-w-sm">Share this QR code with your friends so they can instantly join room <strong className="text-white">{roomCode}</strong>.</p>
                             <button

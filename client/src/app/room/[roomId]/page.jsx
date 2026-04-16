@@ -594,7 +594,13 @@ export default function DashboardPage() {
                 setSliderVolume={setSliderVolume}
                 isDraggingVolume={isDraggingVolume}
                 hasUnreadChat={hasUnreadChat}
+                isQROpen={isQROpen}
+                setIsQROpen={setIsQROpen}
+                isProfileOpen={isProfileOpen}
+                setIsProfileOpen={setIsProfileOpen}
+                setQrDataUrl={setQrDataUrl}
             />
+
         );
     }
 
