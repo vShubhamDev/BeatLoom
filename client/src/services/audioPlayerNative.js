@@ -402,22 +402,40 @@ class AudioPlayer {
 
     this.driftCheckInterval = setInterval(() => {
       if (!this.audio || !this.isPlaying || !this.serverStartTime) return;
+      
+      // Skip correction if the audio is still loading/buffering
+      if (this.audio.readyState < 3) return; 
 
       const now = Date.now() + this.timeOffset;
       const elapsedServerMs = now - this.serverStartTime;
       const expectedPos = this.initialPosition + (elapsedServerMs / 1000);
 
       const actualPos = this.audio.currentTime;
-      const drift = Math.abs(actualPos - expectedPos);
+      const drift = actualPos - expectedPos; // positive if we are ahead, negative if behind
+      const absDrift = Math.abs(drift);
 
-      // DRIFT_THRESHOLD: 150ms is usually good enough for streaming
-      if (drift > 0.15 && drift < 10) { 
-        console.warn(`[AudioPlayer] Drift detected: ${(drift * 1000).toFixed(0)}ms. Correcting...`);
+      // DRIFT CORRECTION STRATEGY
+      if (absDrift > 2.5) { 
+        // 1. HARD SEEK: For large drifts (> 2.5s), snap immediately
+        console.warn(`[AudioPlayer] Large drift detected: ${(drift * 1000).toFixed(0)}ms. Hard seeking...`);
         this.audio.currentTime = expectedPos;
-        // Don't log spam, only log if significant
+        this.audio.playbackRate = 1.0;
+      } else if (absDrift > 0.1) {
+        // 2. SOFT CORRECTION: For small drifts (> 100ms), adjust playback rate
+        // If we are behind (drift is negative), speed up. If ahead (drift positive), slow down.
+        const newRate = drift < 0 ? 1.05 : 0.95;
+        if (this.audio.playbackRate !== newRate) {
+          console.log(`[AudioPlayer] Soft drift correction: ${(drift * 1000).toFixed(0)}ms. Setting rate to ${newRate}`);
+          this.audio.playbackRate = newRate;
+        }
+      } else if (this.audio.playbackRate !== 1.0) {
+        // 3. IN SYNC: Close enough (< 100ms), return to normal speed
+        console.log(`[AudioPlayer] Sync restored. Returning to 1.0x speed.`);
+        this.audio.playbackRate = 1.0;
       }
-    }, 2000); // Check every 2 seconds
+    }, 1500); // Check every 1.5 seconds
   }
+
 
   stopDriftCorrection() {
     if (this.driftCheckInterval) {
