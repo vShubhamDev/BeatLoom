@@ -375,7 +375,7 @@ export default function DashboardPage() {
     useEffect(() => {
         let animationFrameId;
         const tick = () => {
-            if (playbackState.type === "playing") {
+            if (playbackState.type === "playing" && playbackState.serverTimeToExecute > 0) {
                 const effectiveOffset = getEffectiveOffset();
                 const now = Date.now() + effectiveOffset;
                 const elapsedSincePlay = (now - playbackState.serverTimeToExecute) / 1000;
@@ -954,10 +954,10 @@ export default function DashboardPage() {
                                     </div>
 
                                     <div className="px-1 py-1 space-y-0.5">
-                                        <button className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-semibold text-white hover:bg-white/5 rounded-lg transition-colors text-left">
-                                            <Sparkles size={16} className="text-white" />
+                                        <Link href="/account?tab=billing" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-semibold text-white bg-gradient-to-r from-[#1ed760]/20 to-transparent hover:from-[#1ed760]/30 rounded-lg transition-all text-left group">
+                                            <Sparkles size={16} className="text-[#1ed760] group-hover:scale-110 transition-transform" />
                                             Upgrade to Pro
-                                        </button>
+                                        </Link>
 
                                         <Link href="/account" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-medium text-[#a1a1aa] hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left">
                                             <BadgeCheck size={16} className="text-[#a1a1aa]" />

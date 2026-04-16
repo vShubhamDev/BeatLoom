@@ -72,7 +72,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   flex-shrink: 0;
   z-index: 20;
   border-right: 1px solid var(--border-color);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .sidebar-logo {

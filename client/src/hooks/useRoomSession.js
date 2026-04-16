@@ -66,6 +66,15 @@ export function useRoomSession({ roomId, clientId, username }) {
     onConnectionStale: () => console.warn("[NTP] Connection appears stale"),
   });
 
+  // CHANGE: Sync syncStore offset back to audioPlayer for clock correction
+  const effectiveOffset = useSyncStore((state) => state.getEffectiveOffset());
+  useEffect(() => {
+    if (typeof effectiveOffset === 'number') {
+      audioPlayer.setTimeOffset(effectiveOffset);
+    }
+  }, [effectiveOffset]);
+
+
   useEffect(() => {
     if (!roomId || !clientId) return;
 

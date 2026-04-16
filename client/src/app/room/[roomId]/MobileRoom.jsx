@@ -201,28 +201,85 @@ export default function MobileRoom({
                                     />
                                 </div>
 
-                                <button onClick={() => { setIsProfileOpen(false); setIsQROpen(true); }} className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all hover:bg-white/10">
-                                    <QrCode size={20} className="text-[#1ed760]" /> Show Room QR Code
-                                </button>
-                                
-                                {isHost ? (
-                                    <div className="flex items-center justify-between w-full px-4 py-3.5 text-sm font-bold border border-white/10 bg-white/5 rounded-2xl">
-                                        <div className="flex items-center gap-4 text-white">
-                                            <Settings2 size={20} className="text-yellow-400" /> Playback Permissions
+                                <div className="bg-white/5 p-4 rounded-2xl mx-1 mb-2 space-y-3">
+                                    <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-white/30 px-1">
+                                        <span>System Synchronization</span>
+                                        <span className={ntpStats.offset === 0 ? "text-yellow-500" : "text-[#1ed760]"}>
+                                            {ntpStats.offset === 0 ? "STABILIZING..." : "SATELLITE SYNCED"}
+                                        </span>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <div className="flex-1 bg-black/20 p-3 rounded-xl border border-white/5">
+                                            <div className="text-[10px] text-white/40 uppercase mb-1">Offset</div>
+                                            <div className="text-sm font-mono">{ntpStats.offset > 0 ? "+" : ""}{ntpStats.offset.toFixed(1)}ms</div>
                                         </div>
-                                        <button className="text-xs bg-[#1ed760] text-black px-3 py-1.5 rounded-full uppercase tracking-wider">
-                                            Admin Only
-                                        </button>
+                                        <div className="flex-1 bg-black/20 p-3 rounded-xl border border-white/5">
+                                            <div className="text-[10px] text-white/40 uppercase mb-1">Latency</div>
+                                            <div className="text-sm font-mono">{ntpStats.rtt.toFixed(1)}ms</div>
+                                        </div>
+                                    </div>
+                                    <button 
+                                        onClick={() => window.location.reload()}
+                                        className="w-full py-2.5 bg-white/5 rounded-xl text-[11px] font-bold uppercase tracking-wider hover:bg-white/10 active:scale-[0.98] transition-all"
+                                    >
+                                        Calibrate Precise Clock
+                                    </button>
+                                </div>
+
+                                {isHost ? (
+                                    <div className="bg-white/5 p-5 rounded-2xl mx-1 mb-2">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <p className="text-[11px] font-black tracking-widest text-[#1ed760] uppercase flex items-center gap-2">
+                                                <Play size={14} /> Playback Control
+                                            </p>
+                                        </div>
+                                        <div className="flex bg-black rounded-xl p-1 relative shadow-inner">
+                                            <div
+                                                className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${roomPermissions?.playControl === 'admin'
+                                                    ? 'bg-[#1ed760] left-[calc(50%+2px)]'
+                                                    : 'bg-white/20 left-1'
+                                                    }`}
+                                            />
+                                            <button
+                                                onClick={() => updatePermissions({ ...roomPermissions, playControl: 'everyone' })}
+                                                className={`flex-1 py-3 text-xs font-black z-10 transition-colors ${roomPermissions?.playControl !== 'admin' ? 'text-white' : 'text-white/40'}`}
+                                            >
+                                                EVERYONE
+                                            </button>
+                                            <button
+                                                onClick={() => updatePermissions({ ...roomPermissions, playControl: 'admin' })}
+                                                className={`flex-1 py-3 text-xs font-black z-10 transition-colors ${roomPermissions?.playControl === 'admin' ? 'text-black' : 'text-white/40'}`}
+                                            >
+                                                HOST ONLY
+                                            </button>
+                                        </div>
                                     </div>
                                 ) : (
-                                    <div className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/50 border border-white/5 bg-transparent rounded-2xl">
+                                    <div className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/50 border border-white/5 bg-transparent rounded-2xl mx-1 mb-2">
                                         <Settings2 size={20} className="text-white/20" /> Host controls permissions
                                     </div>
                                 )}
 
-                                <button className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all">
+                                <div className="grid grid-cols-2 gap-2 mx-1 mb-2">
+                                    <button onClick={() => { setIsProfileOpen(false); setIsQROpen(true); }} className="flex flex-col items-center justify-center gap-2 py-4 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all">
+                                        <QrCode size={20} className="text-[#1ed760]" /> <span>Room QR</span>
+                                    </button>
+                                    <button 
+                                        onClick={() => {
+                                            navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : roomCode);
+                                            // Optional: Add a toast notification here
+                                        }} 
+                                        className="flex flex-col items-center justify-center gap-2 py-4 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all"
+                                    >
+                                        <Link2 size={20} className="text-[#1ed760]" /> <span>Copy Link</span>
+                                    </button>
+                                </div>
+
+
+                                <Link href="/account?tab=billing" className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white bg-[#1ed760]/10 active:bg-[#1ed760]/20 rounded-2xl transition-all">
                                     <Sparkles size={20} className="text-[#1ed760]" /> Upgrade to Premium
-                                </button>
+                                </Link>
+
                                 <Link href="/account" className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/70 active:bg-white/5 rounded-2xl transition-all">
                                     <BadgeCheck size={20} className="text-white/40" /> My Account
                                 </Link>
@@ -534,94 +591,9 @@ export default function MobileRoom({
                                 </div>
                             </div>
 
-                            {/* Volume Control Section */}
-                            <div className="space-y-4">
-                                <h2 className="text-[13px] font-bold tracking-widest text-white/40 uppercase">Audio Level</h2>
-                                <div className="bg-white/5 p-5 rounded-[1.5rem] space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            {globalVolume === 0 ? <VolumeX size={20} className="text-white/40" /> : <Volume2 size={20} className="text-[#1ed760]" />}
-                                            <span className="text-base font-black">{Math.round(globalVolume * 100)}%</span>
-                                        </div>
-                                    </div>
-                                    <div className={`relative w-full py-2 ${!canControlPlay ? 'pointer-events-none opacity-50' : ''}`}>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="1"
-                                            step="0.01"
-                                            disabled={!canControlPlay}
-                                            value={sliderVolume}
-                                            onMouseDown={() => { isDraggingVolume.current = true; }}
-                                            onMouseUp={() => { isDraggingVolume.current = false; updateGlobalVolume(sliderVolume); }}
-                                            onTouchStart={() => { isDraggingVolume.current = true; }}
-                                            onTouchEnd={() => { isDraggingVolume.current = false; updateGlobalVolume(sliderVolume); }}
-                                            onChange={(e) => {
-                                                const val = parseFloat(e.target.value);
-                                                setSliderVolume(val);
-                                                updateGlobalVolume(val);
-                                            }}
-                                            className="w-full h-2.5 bg-white/10 rounded-full appearance-none cursor-pointer accent-[#1ed760]"
-                                            style={{
-                                                background: `linear-gradient(to right, #1ed760 ${sliderVolume * 100}%, rgba(255, 255, 255, 0.1) ${sliderVolume * 100}%)`,
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Options Section */}
-                            <div className="space-y-4">
-                                <h2 className="text-[13px] font-bold tracking-widest text-white/40 uppercase">Room Management</h2>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <button
-                                        onClick={() => setIsQROpen(true)}
-                                        className="flex flex-col items-center justify-center gap-3 p-4 bg-white/5 rounded-[1.5rem] active:bg-white/10 transition-colors"
-                                    >
-                                        <QrCode size={28} className="text-white/70" />
-                                        <span className="text-xs font-bold text-white/70">Show QR</span>
-                                    </button>
-                                    <button
-                                        onClick={() => navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : roomCode)}
-                                        className="flex flex-col items-center justify-center gap-3 p-4 bg-white/5 rounded-[1.5rem] active:bg-white/10 transition-colors"
-                                    >
-                                        <Link2 size={28} className="text-white/70" />
-                                        <span className="text-xs font-bold text-white/70">Copy Link</span>
-                                    </button>
-                                </div>
-
-                                <div className={`bg-white/5 p-5 rounded-[1.5rem] mt-3 transition-opacity ${!isHost ? 'opacity-80' : ''}`}>
-                                    <div className="flex items-center justify-between mb-4">
-                                        <p className="text-[11px] font-black tracking-widest text-[#1ed760] uppercase flex items-center gap-2">
-                                            <Play size={14} /> PLAYBACK CONTROL
-                                        </p>
-                                        {!isHost && (
-                                            <span className="text-[10px] font-black uppercase text-[#f59e0b] bg-[#f59e0b]/20 px-2.5 py-1 rounded-lg">
-                                                Read Only
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className={`flex bg-black rounded-xl p-1 relative shadow-inner ${!isHost ? 'pointer-events-none' : ''}`}>
-                                        <div
-                                            className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${roomPermissions?.playControl === 'admin'
-                                                ? 'bg-[#1ed760] left-[calc(50%+2px)]'
-                                                : 'bg-white/20 left-1'
-                                                }`}
-                                        />
-                                        <button
-                                            onClick={() => { if (isHost) updatePermissions({ ...roomPermissions, playControl: 'everyone' }) }}
-                                            className={`flex-1 py-3 text-xs font-black z-10 transition-colors ${roomPermissions?.playControl !== 'admin' ? 'text-white' : 'text-white/40'}`}
-                                        >
-                                            EVERYONE
-                                        </button>
-                                        <button
-                                            onClick={() => { if (isHost) updatePermissions({ ...roomPermissions, playControl: 'admin' }) }}
-                                            className={`flex-1 py-3 text-xs font-black z-10 transition-colors ${roomPermissions?.playControl === 'admin' ? 'text-black' : 'text-white/40'}`}
-                                        >
-                                            HOST ONLY
-                                        </button>
-                                    </div>
-                                </div>
+                            <div className="pt-10 flex flex-col items-center justify-center opacity-20 text-center px-10">
+                                <Disc3 size={40} className="mb-4" />
+                                <p className="text-xs font-bold uppercase tracking-widest">End of Room Settings</p>
                             </div>
                         </motion.div>
                     )}

@@ -25,7 +25,21 @@ class AudioPlayer {
 
     // Progress tracking
     this.progressInterval = null;
+
+    // Time offset (NTP compensation)
+    this.timeOffset = 0;
   }
+
+  /**
+   * Set the time offset for NTP synchronization
+   * offset = serverTime - localTime
+   * @param {number} offset 
+   */
+  setTimeOffset(offset) {
+    this.timeOffset = offset;
+    console.log(`[AudioPlayer] Sync offset updated: ${offset.toFixed(2)}ms`);
+  }
+
 
   /**
    * Get proxy URL for CORS handling
@@ -77,9 +91,8 @@ class AudioPlayer {
       if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
         console.log('[AudioPlayer] Same track, handling update from', startTime);
 
-        const now = Date.now();
-        // Adjust for NTP if syncStore is available globally or we are called with pre-compensated time
-        // In this implementation, we assume serverTimeToExecute is raw server time
+        const now = Date.now() + this.timeOffset;
+        // Adjust for NTP using this.timeOffset
 
         // Clear any existing wait timer
         if (this._startTimer) {
@@ -130,7 +143,7 @@ class AudioPlayer {
         }
 
         const startPlayback = () => {
-          const now = Date.now();
+          const now = Date.now() + this.timeOffset;
           let effectiveStartPos = startTime;
           let delay = 0;
 
