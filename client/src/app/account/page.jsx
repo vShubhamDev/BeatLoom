@@ -9,6 +9,7 @@ import {
     CreditCard, Smartphone, LogOut, ChevronRight, Loader2, AlertCircle
 } from "lucide-react";
 import PremiumLoader from "../../components/ui/PremiumLoader";
+import { getApiUrl } from "../../lib/config.js";
 
 const TABS = [
     { id: "general", icon: UserIcon, label: "General" },
@@ -77,10 +78,15 @@ function AccountContent() {
 
     const fetchUser = useCallback(async () => {
         try {
-            const { getApiUrl } = await import("../../lib/config.js");
             const apiUrl = getApiUrl();
             const token = localStorage.getItem("token") || "";
             
+            if (!token) {
+                setError("No session found. Please sign in.");
+                setIsLoading(false);
+                return;
+            }
+
             const response = await fetch(`${apiUrl}/api/auth/me`, {
                 headers: { "Authorization": `Bearer ${token}` },
                 credentials: "include"
@@ -93,39 +99,44 @@ function AccountContent() {
                     fullName: data.user.fullName || "", 
                     email: data.user.email || "" 
                 });
+                setIsLoading(false);
                 return;
             }
             
-            const refreshRes = await fetch(`${apiUrl}/api/auth/refresh`, {
-                method: "POST",
-                credentials: "include"
-            });
-            
-            if (refreshRes.ok) {
-                const dataTokens = await refreshRes.json();
-                if (dataTokens.accessToken) {
-                    localStorage.setItem("token", dataTokens.accessToken);
-                }
-                const retryToken = localStorage.getItem("token");
-                const retryRes = await fetch(`${apiUrl}/api/auth/me`, { 
-                    headers: { "Authorization": `Bearer ${retryToken}` },
-                    credentials: "include" 
+            // Try refresh if unauthorized
+            if (response.status === 401) {
+                const refreshRes = await fetch(`${apiUrl}/api/auth/refresh`, {
+                    method: "POST",
+                    credentials: "include"
                 });
-                if (retryRes.ok) {
-                    const data = await retryRes.json();
-                    setUser(data.user);
-                    setFormData({ 
-                        fullName: data.user.fullName || "", 
-                        email: data.user.email || "" 
+                
+                if (refreshRes.ok) {
+                    const dataTokens = await refreshRes.json();
+                    if (dataTokens.accessToken) {
+                        localStorage.setItem("token", dataTokens.accessToken);
+                    }
+                    const retryToken = localStorage.getItem("token");
+                    const retryRes = await fetch(`${apiUrl}/api/auth/me`, { 
+                        headers: { "Authorization": `Bearer ${retryToken}` },
+                        credentials: "include" 
                     });
-                    return;
+                    if (retryRes.ok) {
+                        const data = await retryRes.json();
+                        setUser(data.user);
+                        setFormData({ 
+                            fullName: data.user.fullName || "", 
+                            email: data.user.email || "" 
+                        });
+                        setIsLoading(false);
+                        return;
+                    }
                 }
             }
             
-            setError("Your session has expired. Please sign in again to continue.");
+            setError("Your session has expired. Please sign in again.");
         } catch (err) {
             console.error("Error fetching user:", err);
-            setError("Failed to synchronize account data. Check your connection.");
+            setError("Failed to synchronize account data.");
         } finally {
             setIsLoading(false);
         }
@@ -148,7 +159,6 @@ function AccountContent() {
         setSaveMessage("");
         
         try {
-            const { getApiUrl } = await import("../../lib/config.js");
             const apiUrl = getApiUrl();
             const token = localStorage.getItem("token") || "";
             
@@ -179,7 +189,6 @@ function AccountContent() {
 
     const handleSignOut = async () => {
         try {
-            const { getApiUrl } = await import("../../lib/config.js");
             const apiUrl = getApiUrl();
             await fetch(`${apiUrl}/api/auth/logout`, {
                 method: "POST",
@@ -303,6 +312,9 @@ function AccountContent() {
                                                         loading="lazy"
                                                     />
                                                 </div>
+                                                <div className="mt-4 text-center">
+                                                    <p className="text-sm font-bold text-[#1ed760]">@{user?.username || "username"}</p>
+                                                </div>
                                                 <button 
                                                     className="absolute -bottom-4 -right-4 bg-white text-black w-14 h-14 rounded-3xl flex items-center justify-center shadow-[0_15px_30px_rgba(0,0,0,0.4)] hover:scale-110 active:scale-90 transition-all duration-500 opacity-0 group-hover/avatar:opacity-100 focus:opacity-100 border border-black/5"
                                                     aria-label="Change profile picture"
@@ -425,7 +437,6 @@ function AccountContent() {
                                             </div>
                                             
                                             <button className="relative group/pro bg-white text-black px-12 py-6 rounded-3xl text-lg font-black hover:shadow-[0_20px_60px_rgba(255,255,255,0.1)] hover:scale-[1.08] active:scale-[0.95] transition-all duration-500 flex items-center gap-4 whitespace-nowrap overflow-hidden">
-                                                <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white opacity-0 group-hover/pro:opacity-100 transition-opacity" />
                                                 <span className="relative z-10 flex items-center gap-3">
                                                     Explore Plans <Shield size={22} className="fill-black/10" />
                                                 </span>
@@ -434,27 +445,95 @@ function AccountContent() {
                                     </section>
                                 </motion.div>
                             ) : (
-                                <motion.div
-                                    key="placeholder"
-                                    initial={{ opacity: 0, scale: 0.95 }}
-                                    animate={{ opacity: 1, scale: 1 }}
-                                    exit={{ opacity: 0, scale: 1.05 }}
-                                    className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-20 text-center shadow-2xl relative overflow-hidden"
-                                >
-                                    <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/5 to-transparent opacity-20" />
-                                    <div className="relative z-10">
-                                        <div className="w-24 h-24 bg-white/5 rounded-[2rem] flex items-center justify-center mx-auto mb-8 border border-white/10 group-hover:border-[#1ed760]/50 transition-colors">
-                                            <PremiumLoader size="medium" />
-                                        </div>
-                                        <h2 className="text-3xl font-black mb-3">{TABS.find(t => t.id === activeTab)?.label}</h2>
-                                        <p className="text-white/30 font-bold tracking-widest text-sm uppercase">
-                                            Component Under Construction
-                                        </p>
-                                        <div className="mt-8 inline-block px-6 py-2 rounded-full bg-white/5 border border-white/10 text-[10px] font-black text-white/20 uppercase tracking-[0.2em]">
-                                            Estimated Release: Q3 2026
-                                        </div>
-                                    </div>
-                                </motion.div>
+                                <>
+                                    {activeTab === "security" && (
+                                        <motion.div
+                                            key="security"
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -20 }}
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                        >
+                                            <h2 className="text-3xl font-black mb-6">Security Settings</h2>
+                                            <div className="space-y-6">
+                                                <div className="p-6 bg-white/5 rounded-2xl border border-white/10">
+                                                    <h3 className="font-bold mb-2">Password</h3>
+                                                    <p className="text-white/40 text-sm mb-4">Change your password to keep your account secure.</p>
+                                                    <button className="text-sm font-black text-[#1ed760] hover:underline">Change password</button>
+                                                </div>
+                                                <div className="p-6 bg-white/5 rounded-2xl border border-white/10">
+                                                    <h3 className="font-bold mb-2">Two-Factor Authentication</h3>
+                                                    <p className="text-white/40 text-sm mb-4">Add an extra layer of security to your account.</p>
+                                                    <button className="text-sm font-black text-[#1ed760] hover:underline">Enable 2FA</button>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+
+                                    {activeTab === "notifications" && (
+                                        <motion.div
+                                            key="notifications"
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -20 }}
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                        >
+                                            <h2 className="text-3xl font-black mb-6">Notifications</h2>
+                                            <p className="text-white/40 font-medium">Manage how you receive alerts and updates.</p>
+                                            <div className="mt-8 space-y-4">
+                                                {["Email Notifications", "Push Notifications", "Room Invites"].map((item) => (
+                                                    <div key={item} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
+                                                        <span className="font-bold">{item}</span>
+                                                        <div className="w-12 h-6 bg-[#1ed760] rounded-full relative">
+                                                            <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </motion.div>
+                                    )}
+
+                                    {activeTab === "billing" && (
+                                        <motion.div
+                                            key="billing"
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -20 }}
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                        >
+                                            <h2 className="text-3xl font-black mb-6">Billing & Plans</h2>
+                                            <div className="p-8 bg-gradient-to-br from-[#1ed760]/20 to-transparent rounded-3xl border border-[#1ed760]/30">
+                                                <p className="text-xs font-black uppercase tracking-widest text-[#1ed760] mb-2">Current Plan</p>
+                                                <h3 className="text-2xl font-black mb-4">BeatLoom Free</h3>
+                                                <button className="bg-white text-black px-6 py-2 rounded-xl text-sm font-black hover:scale-105 transition-transform">Upgrade Now</button>
+                                            </div>
+                                        </motion.div>
+                                    )}
+
+                                    {activeTab === "devices" && (
+                                        <motion.div
+                                            key="devices"
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -20 }}
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                        >
+                                            <h2 className="text-3xl font-black mb-6">Connected Devices</h2>
+                                            <div className="space-y-4">
+                                                <div className="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/10">
+                                                    <div className="w-12 h-12 bg-[#1ed760]/20 rounded-xl flex items-center justify-center">
+                                                        <Smartphone className="text-[#1ed760]" size={24} />
+                                                    </div>
+                                                    <div className="flex-1">
+                                                        <h4 className="font-bold">Current Browser</h4>
+                                                        <p className="text-xs text-white/30">Last active: Just now</p>
+                                                    </div>
+                                                    <span className="text-[10px] font-black uppercase bg-[#1ed760]/20 text-[#1ed760] px-3 py-1 rounded-full">Active</span>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </>
                             )}
                         </AnimatePresence>
                     </main>
