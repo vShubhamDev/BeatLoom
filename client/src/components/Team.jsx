@@ -162,18 +162,13 @@ export default function Team() {
                 }
 
                 // Smooth fade without blur
-                className="absolute inset-0 flex items-center justify-center"
-
-            > <h2 className={
-                `font-shrikhand text-6xl md:text-8xl lg:text-[10rem] ${wordIndex === 6 ? "text-[#c93b2b]" : "text-[#e8e3d9]"
-                }`
-            }
-
-            > {
-                        words[wordIndex]
-                    }
-
-                </h2> </motion.div>)
+                className="absolute inset-0 flex items-center justify-center p-4"
+            >
+                <h2 className={`font-shrikhand text-4xl sm:text-6xl md:text-8xl lg:text-[10rem] text-center leading-none ${wordIndex === 6 ? "text-[#c93b2b]" : "text-[#e8e3d9]"
+                    }`}>
+                    {words[wordIndex]}
+                </h2>
+            </motion.div>)
         }
 
             {
@@ -208,60 +203,56 @@ export default function Team() {
                         /* Right Side: Diagram */
                     }
 
-                    <div className="relative h-100 md:h-125 flex items-center justify-center w-full overflow-visible"> <div className="relative w-full max-w-125 h-75 md:h-100 scale-75 md:scale-100 origin-center"> {
-                        /* Dashed Lines */
-                    }
+                    <div className="relative w-full aspect-[4/3] md:aspect-auto h-auto md:h-125 flex items-center justify-center overflow-visible">
+                        <div className="relative w-full max-w-[500px] aspect-[5/4] scale-90 sm:scale-100 origin-center">
+                            {/* Responsive SVG Lines */}
+                            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 500 400" preserveAspectRatio="xMidYMid meet" style={{ zIndex: 0 }}>
+                                <path
+                                    d="M 100 100 L 250 300 L 400 100"
+                                    fill="none"
+                                    stroke="#555"
+                                    strokeWidth="2"
+                                    strokeDasharray="6 6"
+                                />
+                            </svg>
 
-                        <svg className="absolute inset-0 w-full h-full" style={
-                            {
-                                zIndex: 0
-                            }
-                        }
+                            {/* Node 1: Host */}
+                            <div className="absolute top-[25%] left-[20%] flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2 z-10">
+                                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-full border-4 border-[#333] overflow-hidden mb-3 bg-zinc-800 shadow-xl">
+                                    <Image
+                                        src="https://picsum.photos/seed/somesh/300/300"
+                                        alt="Host device"
+                                        width={128}
+                                        height={128}
+                                        className="object-cover w-full h-full"
+                                    />
+                                </div>
+                                <span className="text-white font-medium tracking-wide text-sm sm:text-base md:text-lg">Host</span>
+                            </div>
 
-                        > <path d="M 100 100 L 250 300 L 400 100"
-                            fill="none"
-                            stroke="#555"
-                            strokeWidth="2"
-                            strokeDasharray="6 6"
+                            {/* Node 2: Sync Button */}
+                            <div className="absolute top-[75%] left-[50%] transform -translate-x-1/2 -translate-y-1/2 z-10">
+                                <div className="bg-[#c93b2b] text-white font-shrikhand text-xl sm:text-3xl md:text-4xl px-6 py-3 sm:px-10 sm:py-4 md:px-12 md:py-5 rounded-full shadow-2xl hover:scale-105 transition-transform cursor-pointer">
+                                    Sync
+                                </div>
+                            </div>
 
-                            /> </svg> {
-                            /* Node 1: Somesh */
-                        }
-
-                        <div className="absolute top-25 left-25 flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2 z-10"> <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-[#333] overflow-hidden mb-4 bg-zinc-800 shadow-xl"> <Image src="https://picsum.photos/seed/somesh/300/300"
-                            alt="Host device"
-
-                            width={
-                                128
-                            }
-
-                            height={
-                                128
-                            }
-
-                            className="object-cover w-full h-full"
-
-                        /> </div> <span className="text-white font-medium tracking-wide text-base md:text-lg">Host</span> </div> {
-                            /* Node 2: Team Pill */
-                        }
-
-                        <div className="absolute top-75 left-62.5 transform -translate-x-1/2 -translate-y-1/2 z-10"> <div className="bg-[#c93b2b] text-white font-shrikhand text-3xl md:text-4xl px-8 py-4 md:px-12 md:py-5 rounded-full shadow-2xl hover:scale-105 transition-transform cursor-pointer"> Sync </div> </div> {
-                            /* Node 3: Shubham */
-                        }
-
-                        <div className="absolute top-25 left-100 flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2 z-10"> <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-[#333] overflow-hidden mb-4 bg-zinc-800 shadow-xl"> <Image src="/shubham.jpg"
-                            alt="Listener device"
-
-                            width={
-                                128
-                            }
-
-                            height={
-                                128
-                            }
-
-                            className="object-cover w-full h-full"
-                        /> </div> <span className="text-white font-medium tracking-wide text-base md:text-lg">Listener</span> </div> </div> </div> </motion.div>)
+                            {/* Node 3: Listener */}
+                            <div className="absolute top-[25%] left-[80%] flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2 z-10">
+                                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 rounded-full border-4 border-[#333] overflow-hidden mb-3 bg-zinc-800 shadow-xl">
+                                    <Image
+                                        src="https://picsum.photos/seed/listener/300/300"
+                                        alt="Listener device"
+                                        width={128}
+                                        height={128}
+                                        className="object-cover w-full h-full"
+                                    />
+                                </div>
+                                <span className="text-white font-medium tracking-wide text-sm sm:text-base md:text-lg">Listener</span>
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>)
             }
 
         </AnimatePresence> </div> </section>);

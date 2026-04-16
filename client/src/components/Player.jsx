@@ -103,28 +103,28 @@ export const Player = ({
   return (
     <div className="w-full flex flex-col items-center">
         {/* Permission Badge - Always Visible */}
-        <div className="flex items-center gap-1.5 mb-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+         <div className="flex items-center gap-1.5 mb-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 shrink-0">
             {isEveryonePlay ? (
                 <>
-                    <Users size={12} className="text-[#1ed760] font-bold" />
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-[#1ed760]">Open Control: Everyone</span>
+                    <Users size={11} className="text-[#1ed760] font-bold" />
+                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-[#1ed760]">Open Control: Everyone</span>
                 </>
             ) : (
                 <>
-                    <Crown size={12} className="text-amber-500" />
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-amber-500">Host Control Only</span>
+                    <Crown size={11} className="text-amber-500" />
+                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-amber-500">Host Control Only</span>
                 </>
             )}
         </div>
 
-      <div className="w-full max-w-[37rem]">
+      <div className="w-full max-w-[37rem] px-2">
         {/* Controls Row */}
-        <div className="flex items-center justify-center gap-4 md:gap-6 mb-2">
+        <div className="flex items-center justify-center gap-2 sm:gap-4 md:gap-6 mb-2">
           {/* Shuffle */}
           <button
             onClick={() => onShuffleToggle && onShuffleToggle()}
             disabled={!canControl && !isEveryonePlay}
-            className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
+            className={`p-3 md:p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isShuffle
                 ? "text-[#1ed760]"
                 : "text-neutral-400 hover:text-white"
@@ -143,7 +143,7 @@ export const Player = ({
           <button
             onClick={() => onPrevious && onPrevious()}
             disabled={!canControl && !isEveryonePlay}
-            className={`p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
+            className={`p-3 md:p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
               (!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"
             }`}
             title="Previous (Global)"
@@ -155,7 +155,7 @@ export const Player = ({
           <button
             onClick={handlePlayPause}
             disabled={!currentTrack || !canControl}
-            className={`bg-white text-black rounded-full p-2.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative ${
+            className={`bg-white text-black rounded-full p-3.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative shadow-lg ${
               (!currentTrack || !canControl) && "opacity-50 cursor-not-allowed"
             }`}
             title="Play/Pause (Global Sync)"
@@ -171,7 +171,7 @@ export const Player = ({
           <button
             onClick={() => onNext && onNext()}
             disabled={!canControl && !isEveryonePlay}
-            className={`p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
+            className={`p-3 md:p-2 text-neutral-400 hover:text-white transition-all duration-200 hover:scale-105 ${
               (!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"
             }`}
              title="Next (Global)"
@@ -183,7 +183,7 @@ export const Player = ({
           <button
             onClick={() => onRepeatToggle && onRepeatToggle()}
             disabled={!canControl && !isEveryonePlay}
-            className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
+            className={`p-3 md:p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isRepeat
                 ? "text-[#1ed760]"
                 : "text-neutral-400 hover:text-white"
@@ -206,10 +206,11 @@ export const Player = ({
           </span>
           <div
             onClick={canControl ? handleSeek : undefined}
-            className={`flex-1 h-1 bg-white/10 rounded-full overflow-hidden group ${
+            className={`flex-1 h-1.5 md:h-1 bg-white/10 rounded-full overflow-hidden group relative ${
               canControl ? "cursor-pointer" : "cursor-default"
             }`}
           >
+            <div className="absolute -inset-y-3 inset-x-0 z-0 md:hidden" /> {/* Mobile touch hit area expansion */}
             <motion.div
               className="h-full bg-white rounded-full relative group-hover:bg-[#1ed760] transition-colors"
               style={{ width: `${progress}%` }}

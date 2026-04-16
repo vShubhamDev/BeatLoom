@@ -2,10 +2,10 @@ import Image from "next/image";
 
 export default function Contact() {
     return (
-        <section id="contact" className="py-32 px-6 bg-[#14120f] relative flex flex-col items-center justify-center min-h-screen">
+        <section id="contact" className="py-16 md:py-32 px-5 md:px-6 bg-[#14120f] relative flex flex-col items-center justify-center min-h-screen">
             <div className="max-w-3xl mx-auto text-center relative z-10 w-full">
                 {/* Heading */}
-                <h2 className="font-shrikhand text-4xl md:text-6xl lg:text-7xl text-[#e8e3d9] leading-tight mb-6">
+                <h2 className="font-shrikhand text-3xl sm:text-4xl md:text-6xl lg:text-7xl text-[#e8e3d9] leading-tight mb-6">
                     Want to bring <span className="text-[#D94A38] italic">everyone</span> <br className="hidden md:block" />
                     onto the same <span className="text-[#D94A38] italic">beat</span>?
                 </h2>
@@ -21,14 +21,14 @@ export default function Contact() {
                         <input
                             type="text"
                             placeholder="Your name"
-                            className="w-full bg-[#1e1c1a] border border-white/5 rounded-lg px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#e6b93d]/50 transition-colors"
+                            className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#e6b93d]/50 transition-colors text-[15px]"
                         />
                         <div className="relative">
                             <input
                                 type="email"
                                 placeholder="Your email"
                                 suppressHydrationWarning
-                                className="w-full bg-[#1e1c1a] border border-white/5 rounded-lg px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#D94A38]/50 transition-colors"
+                                className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#D94A38]/50 transition-colors text-[15px] pr-12"
                             />
                             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-teal-500">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -41,7 +41,7 @@ export default function Contact() {
                     <textarea
                         placeholder="Tell us about your room, event, or listening experience..."
                         rows="5"
-                        className="w-full bg-[#1e1c1a] border border-white/5 rounded-lg px-5 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#D94A38]/50 transition-colors resize-none"
+                        className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#D94A38]/50 transition-colors resize-none text-[15px]"
                     ></textarea>
 
                     <button

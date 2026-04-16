@@ -44,7 +44,7 @@ export default function FAQ() {
     };
 
     return (
-        <section id="faq" className="py-24 px-6 md:px-12 lg:px-24 bg-[#0a0a0a] relative overflow-hidden">
+        <section id="faq" className="py-16 md:py-24 px-5 md:px-12 lg:px-24 bg-[#0a0a0a] relative overflow-hidden">
             {/* Subtle dot pattern background */}
             <div
                 className="absolute inset-0 opacity-20 pointer-events-none"
@@ -61,14 +61,14 @@ export default function FAQ() {
                         <span className="text-white/50">?</span> QUESTIONS? WE HAVE ANSWERS
                     </div>
 
-                    <h2 className="text-5xl md:text-7xl font-bold tracking-tight text-[#EAE5D9] font-shrikhand">
+                    <h2 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-[#EAE5D9] font-shrikhand">
                         Everything you <span className="text-[#D94A38] italic">need to</span><br />
                         <span className="text-[#D94A38] italic">know.</span>
                     </h2>
                 </div>
 
                 {/* FAQ Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                     {faqs.map((faq, index) => {
                         const isOpen = openId === faq.id;
                         const isFirst = index === 0;

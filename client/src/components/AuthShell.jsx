@@ -62,7 +62,7 @@ export default function AuthShell({
     };
 
     return (
-        <main className="relative min-h-screen overflow-hidden bg-[#050505] px-6 py-24 text-white">
+        <main className="relative min-h-screen overflow-hidden bg-[#050505] px-5 py-14 md:py-24 text-white">
             <div className="pointer-events-none absolute inset-0 opacity-30">
                 <div className="absolute left-[-6rem] top-16 h-72 w-72 rounded-full bg-[#D94A38]/10 blur-3xl"></div>
                 <div className="absolute right-[-8rem] top-10 h-96 w-96 rounded-full bg-[#E8E3D9]/6 blur-3xl"></div>
@@ -76,8 +76,8 @@ export default function AuthShell({
             </div>
 
             <div className="relative z-10 mx-auto flex min-h-[calc(100vh-12rem)] max-w-6xl items-center justify-center">
-                <div className="grid w-full items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
-                    <div className="max-w-xl">
+                <div className="grid w-full items-center gap-10 lg:gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+                    <div className="hidden lg:block max-w-xl">
                         <Link
                             href="/"
                             className="mb-8 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#E8E3D9]/70 transition-colors hover:text-[#E8E3D9]"
@@ -90,7 +90,7 @@ export default function AuthShell({
                             {eyebrow}
                         </div>
 
-                        <h1 className="font-shrikhand text-5xl leading-none text-[#E8E3D9] md:text-7xl">
+                        <h1 className="font-shrikhand text-4xl leading-none text-[#E8E3D9] md:text-5xl lg:text-7xl">
                             {title}
                         </h1>
 

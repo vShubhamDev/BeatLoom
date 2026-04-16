@@ -80,7 +80,7 @@ export default function ProductShowcase() {
     };
 
     return (
-        <section className="relative overflow-hidden border-t border-white/5 bg-[#070707] px-6 py-24 md:px-10 lg:px-16">
+        <section className="relative overflow-hidden border-t border-white/5 bg-[#070707] px-4 py-16 md:px-10 md:py-24 lg:px-16">
             <div className="pointer-events-none absolute inset-0 opacity-30">
                 <div className="absolute left-[-8rem] top-20 h-72 w-72 rounded-full bg-[#D94A38]/10 blur-3xl"></div>
                 <div className="absolute right-[-8rem] top-10 h-96 w-96 rounded-full bg-[#E8E3D9]/6 blur-3xl"></div>
@@ -94,14 +94,14 @@ export default function ProductShowcase() {
             </div>
 
             <div className="relative z-10 mx-auto max-w-7xl">
-                <div className="mb-16 grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
+                <div className="mb-12 md:mb-16 grid items-center gap-10 md:gap-14 lg:grid-cols-[1.05fr_0.95fr]">
                     <div className="max-w-2xl">
                         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.25em] text-[#E8E3D9]/70">
                             <Radio size={14} className="text-[#D94A38]" />
                             Multi-Device Audio Synchronization
                         </div>
 
-                        <h2 className="font-shrikhand text-5xl leading-none text-[#E8E3D9] md:text-7xl">
+                        <h2 className="font-shrikhand text-4xl leading-none text-[#E8E3D9] sm:text-5xl md:text-7xl">
                             BeatLoom turns
                             <span className="mt-2 block text-[#D94A38]">multiple devices into one shared soundstage.</span>
                         </h2>
@@ -134,8 +134,9 @@ export default function ProductShowcase() {
                         </ul>
                     </div>
 
+                    {/* Device visualizer — hidden on mobile, shown md+ */}
                     <div
-                        className="relative flex min-h-[520px] items-center justify-center"
+                        className="hidden md:flex relative min-h-[520px] items-center justify-center"
                         onMouseMove={handleVisualizerMove}
                         onMouseLeave={handleVisualizerLeave}
                     >
@@ -327,9 +328,25 @@ export default function ProductShowcase() {
                             </div>
                         </motion.div>
                     </div>
+
+                    {/* Mobile stats — shown only on small screens */}
+                    <div className="flex md:hidden gap-3 flex-wrap mt-2 mb-2">
+                        <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
+                            <p className="text-[#D94A38] text-3xl font-bold">42ms</p>
+                            <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Avg Latency</p>
+                        </div>
+                        <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
+                            <p className="text-[#D94A38] text-3xl font-bold">128+</p>
+                            <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Listeners / Room</p>
+                        </div>
+                        <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
+                            <p className="text-[#D94A38] text-3xl font-bold">3</p>
+                            <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Listen Modes</p>
+                        </div>
+                    </div>
                 </div>
 
-                <div className="grid gap-5 md:grid-cols-3">
+                <div className="grid gap-4 sm:gap-5 sm:grid-cols-2 md:grid-cols-3">
                     {featureCards.map((card) => {
                         const Icon = card.icon;
 

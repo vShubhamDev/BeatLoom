@@ -78,14 +78,20 @@ app.use(cors({
 }));
 
 let globalInstancesList = [
-  "inv.nadeko.net",
+  // Confirmed cors:true + api:true from instances.invidious.io
   "inv.thepixora.com",
+  // High-uptime instances (fetched fresh 2026-04-15)
+  "inv.nadeko.net",
   "invidious.nerdvpn.de",
+  "yt.chocolatemoo53.com",
+  // Additional community instances often working for server-side proxying
   "invidious.privacyredirect.com",
+  "invidious.incogniweb.net",
   "invidious.fdn.fr",
   "iv.datura.network",
   "invidious.private.coffee",
   "invidious.net",
+  "vid.puffyan.us",
   "invidious.slipfox.xyz",
   "invidious.projectsegfau.lt",
   "yewtu.be",
@@ -93,18 +99,6 @@ let globalInstancesList = [
   "invidious.tiekoetter.com",
   "inv.bp.projectsegfau.lt",
   "invidious.osi.kr",
-  "invidious.snopyta.org",
-  "invidious.mutatux.org",
-  "invidious.lunar.icu",
-  "invidious.v0l.me",
-  "invidious.esmailelbob.xyz",
-  "invidious.flokinet.to",
-  "invidious.tux.pizza",
-  "invidious.dhusch.de",
-  "iv.melmac.space",
-  "inv.skm.duckdns.org",
-  "iv.nixnet.services",
-  "invidious.000.gg"
 ];
 let lastInstanceFetch = 0;
 
@@ -167,67 +161,6 @@ const setCachedResolvedAudio = (videoId, value) => {
   });
 };
 
-const fetchWithTimeout = async (url, options = {}, timeout = 3500) => {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
-  
-  const headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-    "Accept-Language": "en-US,en;q=0.9",
-    ...options.headers
-  };
-
-  try {
-    const response = await fetch(url, { 
-      ...options, 
-      headers,
-      signal: controller.signal 
-    });
-    clearTimeout(id);
-    return response;
-  } catch (e) {
-    clearTimeout(id);
-    throw e;
-  }
-};
-
-const PIPED_INSTANCES = [
-  "pipedapi.kavin.rocks",
-  "piped-api.lunar.icu",
-  "pipedapi.rivo.rocks",
-  "pipedapi.adminforge.de",
-  "pipedapi.astreapp.ca",
-  "api-piped.mha.fi"
-];
-
-const resolvePipedAudioStream = async (videoId) => {
-  for (const inst of PIPED_INSTANCES) {
-    try {
-      logger.info(`[PIPED_TRY] instance=${inst} videoId=${videoId}`);
-      const vr = await fetchWithTimeout(`https://${inst}/streams/${videoId}`, {}, 4000);
-      if (!vr.ok) continue;
-
-      const vd = await vr.json();
-      const format = vd.audioStreams?.find(s => s.mimeType?.includes("audio/mp4")) || vd.audioStreams?.[0];
-      
-      if (format?.url) {
-        logger.info(`[PIPED_RESOLVE_SUCCESS] instance=${inst}`);
-        return {
-          instance: inst,
-          format: { ...format, itag: format.itag || 140 },
-          streamUrl: format.url,
-          fallbackUrl: format.url,
-          isPiped: true
-        };
-      }
-    } catch (e) {
-      logger.warn(`[PIPED_FAIL] ${inst}: ${e.message}`);
-    }
-  }
-  return null;
-};
-
 const attemptStreamFetch = async (resolved, reqHeaders) => {
   const headers = { "accept-encoding": "identity" };
   if (reqHeaders.range) headers.range = reqHeaders.range;
@@ -247,21 +180,14 @@ const attemptStreamFetch = async (resolved, reqHeaders) => {
 
 const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => {
   const instances = await getInvidiousInstances();
-  // Shuffle to avoid hitting the same dead instances first across all requests
-  const shuffled = [...new Set([...preferredInstances, ...instances])].sort(() => Math.random() - 0.5);
-  const maxToTry = 28;
-  const batchSize = 4;
-  
-  const tryInstance = async (inst) => {
-    try {
-      const vr = await fetchWithTimeout(`https://${inst}/api/v1/videos/${videoId}`, {}, 3000);
-      if (!vr.ok) {
-        throw new Error(`Status ${vr.status}`);
-      }
+  const orderedInstances = [...new Set([...preferredInstances, ...instances])];
 
-      const contentType = vr.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        throw new Error(`Non-JSON content`);
+  for (const inst of orderedInstances.slice(0, 20)) {
+    try {
+      const vr = await fetch(`https://${inst}/api/v1/videos/${videoId}`);
+      if (!vr.ok) {
+        markInstanceFailure(inst);
+        continue;
       }
 
       const vd = await vr.json();
@@ -271,7 +197,8 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
         vd.formatStreams?.find((s) => !s.videoOnly);
 
       if (!format?.url) {
-        throw new Error(`No audio formats`);
+        markInstanceFailure(inst);
+        continue;
       }
 
       const resolved = {
@@ -282,36 +209,15 @@ const resolveInvidiousAudioStream = async (videoId, preferredInstances = []) => 
       };
 
       markInstanceSuccess(inst);
-      logger.info(`[INVIDIOUS_RESOLVE_SUCCESS] videoId=${videoId} instance=${inst}`);
+      setCachedResolvedAudio(videoId, resolved);
       return resolved;
     } catch (e) {
       markInstanceFailure(inst);
-      throw e;
-    }
-  };
-
-  const pool = shuffled.slice(0, maxToTry);
-  for (let i = 0; i < pool.length; i += batchSize) {
-    const batch = pool.slice(i, i + batchSize);
-    logger.info(`[INVIDIOUS_TRY_BATCH] batch=${Math.floor(i/batchSize)} instances=${batch.join(', ')}`);
-    try {
-      // Try the whole batch in parallel, return the first one that resolves successfully within timeout
-      const result = await Promise.any(batch.map(inst => tryInstance(inst)));
-      setCachedResolvedAudio(videoId, result);
-      return result;
-    } catch (e) {
-      // If all instances in the current batch fail, we continue to the next
+      logger.warn(`[INVIDIOUS_RESOLVE] ${inst} failed: ${e.message}`);
     }
   }
 
-  logger.warn(`[INVIDIOUS_TOTAL_FAIL] videoId=${videoId}. Attempting Piped fallback...`);
-  const pipedResult = await resolvePipedAudioStream(videoId);
-  if (pipedResult) {
-    setCachedResolvedAudio(videoId, pipedResult);
-    return pipedResult;
-  }
-
-  throw new Error("All Invidious and Piped instances failed to resolve audio stream");
+  throw new Error("All Invidious instances failed to resolve audio stream");
 };
 
 app.use(cookieParser());
