@@ -31,6 +31,7 @@ export default function DashboardRedirect() {
         <div className="fixed inset-0 bg-[#0a0a0c]">
             <RoomSetupModal 
                 onComplete={(code) => {
+                    setIsRejoining(true);
                     router.push("/room/" + code);
                 }}
             />

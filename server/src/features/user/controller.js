@@ -105,6 +105,7 @@ export const resetPassword = async (req, res) => {
 };
 
 export const getMe = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.status(200).json({ success: true, user: req.user });
 };
 
@@ -112,6 +113,7 @@ export const updateProfile = async (req, res) => {
   try {
     const { fullName, email } = req.body;
     const updatedUser = await userService.updateProfile(req.user.id, { fullName, email });
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.status(200).json({ success: true, user: updatedUser });
   } catch (err) {
     logger.error(`Update profile error: ${err.message}`);

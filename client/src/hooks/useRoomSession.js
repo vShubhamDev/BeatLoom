@@ -82,10 +82,13 @@ export function useRoomSession({ roomId, clientId, username }) {
     console.log("[Socket] Initializing connection to:", socketUrl);
 
     const newSocket = io(socketUrl, {
-      transports: ["polling", "websocket"], // Allow polling for initial handshake reliability
+      transports: ["polling", "websocket"],
+      auth: {
+        token: localStorage.getItem("token")
+      },
       query: { roomId, clientId, username },
       reconnection: true,
-      reconnectionAttempts: Infinity, // Keep trying in production
+      reconnectionAttempts: Infinity,
       reconnectionDelay: 2000,
       reconnectionDelayMax: 5000,
       timeout: 20000,

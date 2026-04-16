@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
     ArrowLeft, Camera, User as UserIcon, Mail, Shield, Bell,
-    CreditCard, Smartphone, LogOut, ChevronRight, Loader2, AlertCircle
+    CreditCard, Smartphone, LogOut, ChevronRight, Loader2, AlertCircle,
+    Lock, Key, Fingerprint, Users, Sparkles, CreditCard as CardIcon
 } from "lucide-react";
 import PremiumLoader from "../../components/ui/PremiumLoader";
 import { getApiUrl } from "../../lib/config.js";
@@ -293,7 +294,6 @@ function AccountContent() {
                                 >
                                     {/* Profile Section */}
                                     <section className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-8 md:p-12 shadow-2xl relative overflow-hidden group">
-                                        {/* Abstract background shapes */}
                                         <div className="absolute top-0 right-0 w-80 h-80 bg-[#1ed760]/5 blur-[80px] rounded-full -mr-32 -mt-32 transition-colors duration-1000 group-hover:bg-[#1ed760]/10" />
                                         
                                         <h2 className="text-3xl font-black mb-10 flex items-center gap-4 relative z-10">
@@ -302,7 +302,6 @@ function AccountContent() {
                                         </h2>
                                         
                                         <div className="flex flex-col md:flex-row gap-12 items-start relative z-10">
-                                            {/* Avatar */}
                                             <div className="relative group/avatar shrink-0 mx-auto md:mx-0">
                                                 <div className="w-40 h-40 rounded-[2.5rem] overflow-hidden bg-black/40 border border-white/10 p-1.5 group-hover/avatar:border-[#1ed760]/50 transition-all duration-700 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)]">
                                                     <img 
@@ -323,7 +322,6 @@ function AccountContent() {
                                                 </button>
                                             </div>
                                             
-                                            {/* Form Fields */}
                                             <div className="flex-1 space-y-8 w-full">
                                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                                     <div className="space-y-3">
@@ -377,7 +375,6 @@ function AccountContent() {
                                                     </div>
                                                 </div>
                                                 
-                                                {/* Save Button */}
                                                 <div className="flex flex-col sm:flex-row items-center justify-end gap-8 pt-6">
                                                     <AnimatePresence>
                                                         {saveMessage && (
@@ -452,19 +449,38 @@ function AccountContent() {
                                             initial={{ opacity: 0, y: 20 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: -20 }}
-                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl relative overflow-hidden"
                                         >
-                                            <h2 className="text-3xl font-black mb-6">Security Settings</h2>
-                                            <div className="space-y-6">
-                                                <div className="p-6 bg-white/5 rounded-2xl border border-white/10">
-                                                    <h3 className="font-bold mb-2">Password</h3>
-                                                    <p className="text-white/40 text-sm mb-4">Change your password to keep your account secure.</p>
-                                                    <button className="text-sm font-black text-[#1ed760] hover:underline">Change password</button>
+                                            <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                                                <Lock size={200} />
+                                            </div>
+                                            
+                                            <div className="relative z-10">
+                                                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1ed760]/10 border border-[#1ed760]/20 text-[#1ed760] text-[10px] font-black uppercase tracking-widest mb-8">
+                                                    Shield Active
                                                 </div>
-                                                <div className="p-6 bg-white/5 rounded-2xl border border-white/10">
-                                                    <h3 className="font-bold mb-2">Two-Factor Authentication</h3>
-                                                    <p className="text-white/40 text-sm mb-4">Add an extra layer of security to your account.</p>
-                                                    <button className="text-sm font-black text-[#1ed760] hover:underline">Enable 2FA</button>
+                                                <h2 className="text-4xl font-black mb-10 flex items-center gap-4">
+                                                    Security <span className="text-white/20">Protocols</span>
+                                                </h2>
+                                                
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                                    <div className="group/sec p-8 bg-black/40 border border-white/5 rounded-3xl hover:border-[#1ed760]/30 transition-all duration-500">
+                                                        <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-6 group-hover/sec:bg-[#1ed760]/10 transition-colors">
+                                                            <Key size={24} className="text-white/40 group-hover/sec:text-[#1ed760]" />
+                                                        </div>
+                                                        <h3 className="text-xl font-bold mb-3">Authentication</h3>
+                                                        <p className="text-white/40 text-sm leading-relaxed mb-8">Maintain account integrity by rotating your cryptographic access key.</p>
+                                                        <button className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-sm font-black hover:bg-white hover:text-black transition-all">Update Password</button>
+                                                    </div>
+                                                    
+                                                    <div className="group/sec p-8 bg-black/40 border border-white/5 rounded-3xl hover:border-blue-500/30 transition-all duration-500">
+                                                        <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-6 group-hover/sec:bg-blue-500/10 transition-colors">
+                                                            <Fingerprint size={24} className="text-white/40 group-hover/sec:text-blue-400" />
+                                                        </div>
+                                                        <h3 className="text-xl font-bold mb-3">Multi-Factor Auth</h3>
+                                                        <p className="text-white/40 text-sm leading-relaxed mb-8">Dual-layer biometric or device-based validation for your session.</p>
+                                                        <button className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-sm font-black hover:bg-white hover:text-black transition-all">Configure 2FA</button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </motion.div>
@@ -476,19 +492,37 @@ function AccountContent() {
                                             initial={{ opacity: 0, y: 20 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: -20 }}
-                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl relative overflow-hidden"
                                         >
-                                            <h2 className="text-3xl font-black mb-6">Notifications</h2>
-                                            <p className="text-white/40 font-medium">Manage how you receive alerts and updates.</p>
-                                            <div className="mt-8 space-y-4">
-                                                {["Email Notifications", "Push Notifications", "Room Invites"].map((item) => (
-                                                    <div key={item} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5">
-                                                        <span className="font-bold">{item}</span>
-                                                        <div className="w-12 h-6 bg-[#1ed760] rounded-full relative">
-                                                            <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
+                                            <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                                                <Bell size={200} />
+                                            </div>
+                                            
+                                            <div className="relative z-10">
+                                                <h2 className="text-4xl font-black mb-10">Alert <span className="text-white/20">Preferences</span></h2>
+                                                
+                                                <div className="space-y-4">
+                                                    {[
+                                                        { id: "email", icon: Mail, label: "Email Updates", desc: "Receive room summaries and news" },
+                                                        { id: "push", icon: Smartphone, label: "Push Alerts", desc: "Real-time room activity & invites" },
+                                                        { id: "social", icon: Users, label: "Social Interactions", desc: "Reactions and chat mentions" }
+                                                    ].map((item) => (
+                                                        <div key={item.id} className="flex items-center justify-between p-6 bg-black/40 border border-white/5 rounded-2xl group/notif hover:bg-black/60 transition-all duration-500">
+                                                            <div className="flex items-center gap-5">
+                                                                <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center group-hover/notif:bg-[#1ed760]/10 transition-colors">
+                                                                    <item.icon size={20} className="text-white/30 group-hover/notif:text-[#1ed760]" />
+                                                                </div>
+                                                                <div>
+                                                                    <p className="font-bold">{item.label}</p>
+                                                                    <p className="text-white/20 text-xs">{item.desc}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className="w-14 h-8 bg-white/10 rounded-full relative p-1 cursor-pointer">
+                                                                <div className="w-6 h-6 bg-[#1ed760] rounded-full shadow-[0_0_15px_rgba(30,215,96,0.5)] float-right" />
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                ))}
+                                                    ))}
+                                                </div>
                                             </div>
                                         </motion.div>
                                     )}
@@ -499,13 +533,39 @@ function AccountContent() {
                                             initial={{ opacity: 0, y: 20 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, y: -20 }}
-                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-12 shadow-2xl"
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl relative overflow-hidden"
                                         >
-                                            <h2 className="text-3xl font-black mb-6">Billing & Plans</h2>
-                                            <div className="p-8 bg-gradient-to-br from-[#1ed760]/20 to-transparent rounded-3xl border border-[#1ed760]/30">
-                                                <p className="text-xs font-black uppercase tracking-widest text-[#1ed760] mb-2">Current Plan</p>
-                                                <h3 className="text-2xl font-black mb-4">BeatLoom Free</h3>
-                                                <button className="bg-white text-black px-6 py-2 rounded-xl text-sm font-black hover:scale-105 transition-transform">Upgrade Now</button>
+                                            <div className="absolute bottom-0 right-0 p-12 opacity-5 pointer-events-none">
+                                                <CardIcon size={200} />
+                                            </div>
+                                            
+                                            <div className="relative z-10">
+                                                <h2 className="text-4xl font-black mb-10">Financial <span className="text-white/20">Studio</span></h2>
+                                                
+                                                <div className="p-10 bg-gradient-to-br from-white/10 to-transparent border border-white/10 rounded-[2.5rem] mb-10">
+                                                    <div className="flex justify-between items-start mb-12">
+                                                        <div>
+                                                            <p className="text-white/30 text-[10px] font-black uppercase tracking-[0.3em] mb-2">Current Plan</p>
+                                                            <h3 className="text-2xl font-black tracking-tight">Free Tier</h3>
+                                                        </div>
+                                                        <div className="px-4 py-1.5 rounded-full bg-white text-black text-[10px] font-black uppercase">Active</div>
+                                                    </div>
+                                                    
+                                                    <div className="space-y-2">
+                                                        <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                                            <div className="w-1/3 h-full bg-[#1ed760] rounded-full" />
+                                                        </div>
+                                                        <div className="flex justify-between text-[10px] font-black text-white/20 uppercase tracking-widest">
+                                                            <span>12 / 100 Sync Hours</span>
+                                                            <span>Renewal in 18 days</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <button className="w-full py-5 bg-white text-black rounded-3xl font-black text-base hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-white/5 flex items-center justify-center gap-3">
+                                                    <Sparkles size={18} />
+                                                    View Premium Licenses
+                                                </button>
                                             </div>
                                         </motion.div>
                                     )}
