@@ -145,17 +145,19 @@ export default function MobileRoom({
                         className="fixed inset-x-0 bottom-0 z-[1000] h-[80vh] bg-[#121214] rounded-t-[2.5rem] border-t border-white/10 shadow-[0_-20px_50px_rgba(0,0,0,0.5)] flex flex-col px-6"
                     >
                         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto my-4 shrink-0" />
-                        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col items-center pt-8 pb-12">
-                            <div className="p-5 bg-white rounded-[2rem] inline-block shadow-[0_0_50px_rgba(255,255,255,0.1)] mb-8 overflow-hidden">
+                        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col items-center justify-center pt-8 pb-20">
+                            <div className="p-6 bg-white rounded-[2.5rem] inline-block shadow-[0_0_80px_rgba(255,255,255,0.15)] mb-10 overflow-hidden transform scale-110">
                                 <FastQRCode 
                                     url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.vercel.app/${roomCode}`}
                                     isVisible={isQROpen}
                                     onGenerated={(url) => setQrDataUrl(url)}
+                                    size={240}
                                 />
                             </div>
 
-                            <h3 className="text-3xl font-black mb-3">Scan to Join</h3>
-                            <p className="text-white/40 text-center text-sm px-4 mb-10 max-w-sm">Share this QR code with your friends so they can instantly join room <strong className="text-white">{roomCode}</strong>.</p>
+                            <h3 className="text-3xl font-black mb-3 text-center">Scan to Join</h3>
+                            <p className="text-white/40 text-center text-[15px] px-8 mb-12 max-w-sm leading-relaxed">Share this codes and start listening together in room <strong className="text-white bg-white/10 px-2 py-0.5 rounded-lg">{roomCode}</strong>.</p>
+
                             <button
                                 onClick={handleCopyQR}
                                 className="w-full max-w-sm py-4 bg-[#1ed760] text-black font-black rounded-2xl flex items-center justify-center gap-2 active:scale-95 transition-all shadow-[0_10px_20px_rgba(30,215,96,0.2)]"

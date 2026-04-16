@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCodeLib from 'qrcode';
 
-export const FastQRCode = ({ url, isVisible, onGenerated }) => {
+export const FastQRCode = ({ url, isVisible, onGenerated, size = 200 }) => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
 
   useEffect(() => {
@@ -34,16 +34,21 @@ export const FastQRCode = ({ url, isVisible, onGenerated }) => {
   if (!isVisible) return null;
 
   return (
-    <div className="flex justify-center items-center w-full max-w-[200px]">
+    <div className="flex justify-center items-center w-full" style={{ maxWidth: size }}>
       {qrCodeDataUrl ? (
         <img 
           src={qrCodeDataUrl} 
           alt="Room QR Code" 
-          className="w-[200px] h-[200px]"
+          style={{ width: size, height: size }}
+          className="object-contain"
         />
       ) : (
-        <div className="animate-pulse bg-gray-200 w-[200px] h-[200px] rounded" />
+        <div 
+          className="animate-pulse bg-gray-200 rounded" 
+          style={{ width: size, height: size }}
+        />
       )}
     </div>
   );
 };
+
