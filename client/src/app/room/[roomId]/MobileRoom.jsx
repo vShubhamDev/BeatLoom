@@ -145,18 +145,22 @@ export default function MobileRoom({
                         className="fixed inset-x-0 bottom-0 z-[1000] h-[80vh] bg-[#121214] rounded-t-[2.5rem] border-t border-white/10 shadow-[0_-20px_50px_rgba(0,0,0,0.5)] flex flex-col px-6"
                     >
                         <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto my-4 shrink-0" />
-                        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col items-center justify-center pt-8 pb-20">
-                            <div className="p-6 bg-white rounded-[2.5rem] inline-block shadow-[0_0_80px_rgba(255,255,255,0.15)] mb-10 overflow-hidden transform scale-110">
+                        <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col items-center justify-center pt-10 pb-20">
+                            <div className="p-5 bg-white rounded-[1.8rem] inline-block shadow-[0_0_40px_rgba(255,255,255,0.1)] mb-8 overflow-hidden">
                                 <FastQRCode 
                                     url={typeof window !== 'undefined' ? window.location.href : `https://beatloom.vercel.app/${roomCode}`}
                                     isVisible={isQROpen}
                                     onGenerated={(url) => setQrDataUrl(url)}
-                                    size={240}
+                                    size={180}
                                 />
                             </div>
 
-                            <h3 className="text-3xl font-black mb-3 text-center">Scan to Join</h3>
-                            <p className="text-white/40 text-center text-[15px] px-8 mb-12 max-w-sm leading-relaxed">Share this codes and start listening together in room <strong className="text-white bg-white/10 px-2 py-0.5 rounded-lg">{roomCode}</strong>.</p>
+                            <h3 className="text-2xl font-black mb-2 text-center">Scan to Join</h3>
+                            <p className="text-white/40 text-center text-sm px-6 mb-10 max-w-xs leading-relaxed">
+                                Share this room code to start listening together: 
+                                <span className="block mt-2 font-mono text-[#1ed760] bg-[#1ed760]/10 border border-[#1ed760]/20 px-4 py-1.5 rounded-xl inline-block text-lg tracking-widest">{roomCode}</span>
+                            </p>
+
 
                             <button
                                 onClick={handleCopyQR}
