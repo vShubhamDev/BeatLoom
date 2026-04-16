@@ -180,8 +180,11 @@ export default function DashboardPage() {
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [uploadFeedback, setUploadFeedback] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
-    const [sliderVolume, setSliderVolume] = useState(0.7);
     const isDraggingVolume = useRef(false);
+    const [sliderVolume, setSliderVolume] = useState(0.7);
+    const [hasUnreadChat, setHasUnreadChat] = useState(false);
+    const lastMessageCountRef = useRef(0);
+
 
     const fileInputRef = useRef(null);
     const playlistInputRef = useRef(null);
@@ -249,6 +252,20 @@ export default function DashboardPage() {
         clientId,
         username: user?.fullName || "Guest",
     });
+
+    useEffect(() => {
+        if (messages?.length > lastMessageCountRef.current) {
+            if (activeItem !== "Live Chat") {
+                setHasUnreadChat(true);
+            }
+        }
+        lastMessageCountRef.current = messages?.length || 0;
+        
+        if (activeItem === "Live Chat") {
+            setHasUnreadChat(false);
+        }
+    }, [messages, activeItem]);
+
 
     useEffect(() => {
         if (!isDraggingVolume.current) {
@@ -576,9 +593,11 @@ export default function DashboardPage() {
                 sliderVolume={sliderVolume}
                 setSliderVolume={setSliderVolume}
                 isDraggingVolume={isDraggingVolume}
+                hasUnreadChat={hasUnreadChat}
             />
         );
     }
+
 
     return (
         <div className="dashboard_root relative">
@@ -765,22 +784,27 @@ export default function DashboardPage() {
                                     { title: "Home", icon: Home },
                                     { title: "Search", icon: Search },
                                     { title: "Your Library", icon: Library },
-                                    { title: "Live Chat", icon: MessageCircle }
+                                    { title: "Live Chat", icon: MessageCircle, hasUnread: true }
                                 ].map((item) => (
                                     <motion.li
                                         whileTap={{ scale: 0.96 }}
                                         key={item.title}
-                                        className={`menu-item ${activeItem === item.title ? "active" : ""}`}
+                                        className={`menu-item relative ${activeItem === item.title ? "active" : ""}`}
                                         onClick={() => {
                                             setActiveItem(item.title);
                                             setCurrentView(item.title);
                                             setIsMobileSidebarOpen(false);
+                                            if (item.title === "Live Chat") setHasUnreadChat(false);
                                         }}
                                     >
                                         <item.icon size={20} />
                                         <span>{item.title}</span>
+                                        {item.title === "Live Chat" && hasUnreadChat && activeItem !== "Live Chat" && (
+                                            <div className="notification-dot" />
+                                        )}
                                     </motion.li>
                                 ))}
+
                             </ul>
                         </div>
 

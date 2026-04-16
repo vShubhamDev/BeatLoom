@@ -56,10 +56,17 @@ body {
 }
 
 
-/* Hide scrollbar for IE, Edge and Firefox */
+/* Hide scrollbar globally for all elements */
+* {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+*::-webkit-scrollbar {
+  display: none; /* WebKit/Chrome/Safari */
+}
+
 html {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
   /* Prevent horizontal overflow on mobile */
   overflow-x: hidden;
   /* Ensure min-height but don't lock it to 100% */

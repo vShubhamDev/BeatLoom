@@ -382,7 +382,7 @@ app.post("/youtube/add", async (req, res) => {
     }
 
     // Prewarm audio resolution cache so all clients can start with less resolve latency.
-    resolveInvidiousAudioStream(videoId)
+    resolveInvidiousAudioStream(videoId) 
       .then((resolved) => {
         logger.info(`[AUDIO_PREWARM] videoId=${videoId} instance=${resolved.instance}`);
       })

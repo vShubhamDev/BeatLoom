@@ -13,7 +13,7 @@ class AudioPlayer {
     this.isPlaying = false;
     this.duration = 0;
     this.currentTime = 0;
-    
+
     // Event callbacks
     this.onPlay = null;
     this.onPause = null;
@@ -22,7 +22,7 @@ class AudioPlayer {
     this.onLoad = null;
     this.onError = null;
     this.onProgress = null;
-    
+
     // Progress tracking
     this.progressInterval = null;
   }
@@ -35,24 +35,24 @@ class AudioPlayer {
     if (url.includes(window.location.host) && url.includes('/api/')) {
       return url;
     }
-    
+
     // Cloudinary URLs have proper CORS - use directly
     if (url.includes('cloudinary.com') || url.includes('res.cloudinary.com')) {
       return url;
     }
-    
+
     // YouTube URLs need special handling via proxy
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
       const apiUrl = getApiUrl();
       return `${apiUrl}/api/audio?url=${encodeURIComponent(url)}`;
     }
-    
+
     // Other external URLs - proxy through server
     if (!url.includes(window.location.host)) {
       const apiUrl = getApiUrl();
       return `${apiUrl}/api/stream/${encodeURIComponent(trackId || 'unknown')}?url=${encodeURIComponent(url)}`;
     }
-    
+
     return url;
   }
 
@@ -76,11 +76,11 @@ class AudioPlayer {
       const audioUrl = this.getProxyUrl(track.audioUrl, track.id);
       if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
         console.log('[AudioPlayer] Same track, handling update from', startTime);
-        
+
         const now = Date.now();
         // Adjust for NTP if syncStore is available globally or we are called with pre-compensated time
         // In this implementation, we assume serverTimeToExecute is raw server time
-        
+
         // Clear any existing wait timer
         if (this._startTimer) {
           clearTimeout(this._startTimer);
@@ -107,7 +107,7 @@ class AudioPlayer {
         } else {
           executeAction();
         }
-        
+
         return true;
       }
 
@@ -115,14 +115,14 @@ class AudioPlayer {
       this.stop();
       this.currentTrack = track;
       console.log('[AudioPlayer] Loading new track:', audioUrl);
-      
+
       return new Promise((resolve) => {
         // Create new HTML5 Audio element
         this.audio = new Audio();
         this.audio.crossOrigin = 'anonymous';
         this.audio.preload = 'auto';
         this.audio.autoplay = false; // Manual control for sync
-        
+
         // Timer for scheduled start
         if (this._startTimer) {
           clearTimeout(this._startTimer);
@@ -175,43 +175,43 @@ class AudioPlayer {
         this.audio.onloadedmetadata = () => {
           this.duration = this.audio.duration || 0;
         };
-        
+
         this.audio.oncanplaythrough = () => {
           if (this.isPlaying) return; // Already triggered
           console.log('[AudioPlayer] Ready to play through, triggering start logic');
           startPlayback();
         };
-        
+
         this.audio.onplay = () => {
           this.isPlaying = true;
         };
-        
+
         this.audio.onpause = () => {
           this.isPlaying = false;
           if (this.onPause) this.onPause(this.currentTrack);
         };
-        
+
         this.audio.onended = () => {
           this.isPlaying = false;
           this.stopProgressTracking();
           if (this.onEnd) this.onEnd(this.currentTrack);
         };
-        
+
         this.audio.onerror = (e) => {
           console.error('[AudioPlayer] Error:', e);
           this.isPlaying = false;
           if (this.onError) this.onError('load', this.audio.error);
           resolve(false);
         };
-        
+
         this.audio.ontimeupdate = () => {
           this.currentTime = this.audio.currentTime;
         };
-        
+
         // Set source and start loading
         this.audio.src = audioUrl;
         this.audio.load();
-        
+
         // Timeout fallback
         setTimeout(() => {
           if (!this.isPlaying && this.audio && this.audio.readyState < 2) {
@@ -220,12 +220,51 @@ class AudioPlayer {
           }
         }, 15000);
       });
-      
+
     } catch (error) {
       console.error('[AudioPlayer] Play failed:', error);
       if (this.onError) this.onError('general', error);
       return false;
     }
+  }
+
+  async preloadTrack(track) {
+    if (!track?.audioUrl) return false;
+
+    // If same track is already loaded, resolve immediately
+    const audioUrl = this.getProxyUrl(track.audioUrl, track.id);
+    if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
+      if (this.audio.readyState >= 3) return true; // HAVE_FUTURE_DATA
+    }
+
+    this.stop();
+    this.currentTrack = track;
+
+    return new Promise((resolve) => {
+      this.audio = new Audio();
+      this.audio.crossOrigin = 'anonymous';
+      this.audio.preload = 'auto';
+      this.audio.autoplay = false;
+
+      this.audio.onloadedmetadata = () => {
+        this.duration = this.audio.duration || 0;
+      };
+
+      this.audio.oncanplaythrough = () => {
+        console.log(`[AudioPlayer] preload complete for ${audioUrl}`);
+        resolve(true);
+      };
+
+      this.audio.onerror = () => {
+        resolve(false);
+      };
+
+      this.audio.src = audioUrl;
+      this.audio.load();
+
+      // Resolve anyway after 8 seconds to avoid locking up the room
+      setTimeout(() => resolve(true), 8000);
+    });
   }
 
   pause() {
@@ -267,14 +306,14 @@ class AudioPlayer {
 
   stop() {
     this.stopProgressTracking();
-    
+
     if (this.audio) {
       this.audio.pause();
       this.audio.src = '';
       this.audio.load(); // Reset
       this.audio = null;
     }
-    
+
     this.isPlaying = false;
     this.currentTrack = null;
     this.duration = 0;

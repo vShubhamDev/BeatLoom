@@ -8,25 +8,28 @@ import {
     Music, Music4, Library, FolderUp, Upload, Pause, SkipBack, SkipForward,
     VolumeX, MonitorSpeaker, Link2, LifeBuoy, CreditCard, LogOut, QrCode, Menu, Sparkles,
     MessageCircle, Play, Plus, Search, Send, Smile, Users, Volume2, X, Youtube, Crown,
-    ChevronLeft, ChevronRight, Copy, ChevronsUpDown, BadgeCheck, Bell, Home
+    ChevronLeft, ChevronRight, Copy, ChevronsUpDown, BadgeCheck, Bell, Home, Settings2
 } from "lucide-react";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 
-const NavButton = ({ tab, name, icon: Icon, activeTab, setActiveTab }) => {
+const NavButton = ({ tab, name, icon: Icon, activeTab, setActiveTab, hasUnread }) => {
     const isActive = activeTab === tab;
     return (
-        <button 
+        <button
             onClick={() => setActiveTab(tab)}
             className={`relative flex flex-col items-center justify-center flex-1 h-full space-y-1 transition-all duration-300 ease-out active:scale-90 ${isActive ? "text-white" : "text-white/40 hover:text-white/70"}`}
         >
             <div className="relative">
                 <Icon size={isActive ? 24 : 24} className={`transition-all duration-300 ${isActive ? "text-[#1ed760] drop-shadow-[0_0_10px_rgba(30,215,96,0.3)]" : ""}`} strokeWidth={isActive ? 2.5 : 2} />
                 {isActive && (
-                    <motion.div 
+                    <motion.div
                         layoutId="navBlob"
                         className="absolute inset-0 bg-[#1ed760]/20 rounded-full blur-md -z-10 scale-150"
                     />
+                )}
+                {hasUnread && !isActive && (
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-white rounded-full border border-[#0d0d0f] shadow-[0_0_5px_rgba(255,255,255,0.8)]" />
                 )}
             </div>
             <span className={`text-[9px] uppercase tracking-widest transition-all duration-300 mt-1 ${isActive ? "font-black text-[#1ed760]" : "font-medium"}`}>{name}</span>
@@ -74,9 +77,11 @@ export default function MobileRoom({
     handleCopyQR,
     sliderVolume,
     setSliderVolume,
-    isDraggingVolume
+    isDraggingVolume,
+    hasUnreadChat
 }) {
     const [activeTab, setActiveTab] = useState("Home");
+
     const chatEndRef = useRef(null);
     const [chatInput, setChatInput] = useState("");
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -90,8 +95,11 @@ export default function MobileRoom({
     };
 
     useEffect(() => {
-        if (activeTab === "Live Chat") scrollToBottom();
+        if (activeTab === "Live Chat") {
+            scrollToBottom();
+        }
     }, [messages, activeTab]);
+
 
     const handleReply = (msg) => setReplyTo(msg);
     const cancelReply = () => setReplyTo(null);
@@ -102,7 +110,7 @@ export default function MobileRoom({
 
     return (
         <div className="flex flex-col h-[100dvh] bg-black text-white overflow-hidden relative font-sans selection:bg-[#1ed760]/30 selection:text-white">
-            
+
             {/* --- Modals & Bottom Sheets --- */}
 
             {/* Backdrop for Sheets */}
@@ -141,7 +149,7 @@ export default function MobileRoom({
                             >
                                 <Copy size={20} /> COPY IMAGE
                             </button>
-                            <button 
+                            <button
                                 onClick={() => setIsQROpen(false)}
                                 className="w-full max-w-sm py-4 mt-3 text-white/50 font-bold active:bg-white/5 rounded-2xl transition-all"
                             >
@@ -178,20 +186,49 @@ export default function MobileRoom({
                                     <span className="text-sm font-medium text-white/40 truncate mt-0.5">{user?.email || "guest@beatloom.com"}</span>
                                 </div>
                             </div>
-                            
-                            <div className="py-6 space-y-2">
+
+                            <div className="py-2 space-y-4 max-h-[50vh] overflow-y-auto no-scrollbar">
+                                {/* Global Volume */}
+                                <div className="bg-white/5 p-4 rounded-2xl mx-1 mb-2">
+                                    <div className="flex items-center justify-between mb-3 text-sm font-medium">
+                                        <div className="flex items-center gap-2"><Volume2 size={16}/> Global Volume</div>
+                                        <span className="text-white/50">{Math.round(globalVolume * 100)}%</span>
+                                    </div>
+                                    <input 
+                                        type="range" min="0" max="1" step="0.01" value={globalVolume}
+                                        onChange={(e) => updateGlobalVolume(parseFloat(e.target.value))}
+                                        className="w-full accent-[#1ed760] outline-none bg-white/10 rounded-full h-1.5"
+                                    />
+                                </div>
+
+                                <button onClick={() => { setIsProfileOpen(false); setIsQROpen(true); }} className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all hover:bg-white/10">
+                                    <QrCode size={20} className="text-[#1ed760]" /> Show Room QR Code
+                                </button>
+                                
+                                {isHost ? (
+                                    <div className="flex items-center justify-between w-full px-4 py-3.5 text-sm font-bold border border-white/10 bg-white/5 rounded-2xl">
+                                        <div className="flex items-center gap-4 text-white">
+                                            <Settings2 size={20} className="text-yellow-400" /> Playback Permissions
+                                        </div>
+                                        <button className="text-xs bg-[#1ed760] text-black px-3 py-1.5 rounded-full uppercase tracking-wider">
+                                            Admin Only
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/50 border border-white/5 bg-transparent rounded-2xl">
+                                        <Settings2 size={20} className="text-white/20" /> Host controls permissions
+                                    </div>
+                                )}
+
                                 <button className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white bg-white/5 active:bg-white/10 rounded-2xl transition-all">
                                     <Sparkles size={20} className="text-[#1ed760]" /> Upgrade to Premium
                                 </button>
                                 <Link href="/account" className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/70 active:bg-white/5 rounded-2xl transition-all">
                                     <BadgeCheck size={20} className="text-white/40" /> My Account
                                 </Link>
-                                <Link href="/account?tab=billing" className="flex items-center gap-4 w-full px-4 py-3.5 text-sm font-bold text-white/70 active:bg-white/5 rounded-2xl transition-all">
-                                    <CreditCard size={20} className="text-white/40" /> Billing Details
-                                </Link>
                                 <button 
                                     onClick={async () => {
-                                        try { window.location.href = "/login"; } catch(e){}
+                                        try { window.location.href = "/login"; } catch (e) { }
                                     }}
                                     className="flex items-center gap-4 w-full px-4 py-3.5 mt-4 text-sm font-bold text-red-500 bg-red-500/10 active:bg-red-500/20 rounded-2xl transition-all"
                                 >
@@ -211,7 +248,7 @@ export default function MobileRoom({
                     <div className="w-2 h-2 rounded-full bg-[#1ed760] shadow-[0_0_8px_#1ed760] animate-pulse" />
                     <span className="font-bold text-xs tracking-widest uppercase">{roomCode}</span>
                 </div>
-                <button 
+                <button
                     onClick={() => setIsProfileOpen(true)}
                     className="w-10 h-10 rounded-full bg-white/5 overflow-hidden active:scale-95 transition-all outline outline-2 outline-white/10 pointer-events-auto shadow-lg"
                 >
@@ -223,8 +260,8 @@ export default function MobileRoom({
             </header>
 
             {/* Scrollable Content Area */}
-            {/* Added pt-24 to clear the header, pb-[160px] to clear absolute floating player and bottom nav */}
-            <div className="flex-1 overflow-y-auto w-full relative z-10 pt-24 pb-[160px]">
+            {/* Added pt-32 to clear the header, pb-[160px] to clear absolute floating player and bottom nav */}
+            <div className="flex-1 overflow-y-auto w-full relative z-10 pt-32 pb-[160px]">
                 <AnimatePresence mode="wait">
                     {/* HOME TAB */}
                     {activeTab === "Home" && (
@@ -258,23 +295,22 @@ export default function MobileRoom({
                                         </div>
                                     ) : (
                                         audioSources.map((track, idx) => (
-                                            <div 
-                                                key={idx} 
+                                            <div
+                                                key={idx}
                                                 onClick={() => playQueue(idx)}
-                                                className={`flex items-center gap-4 p-3 rounded-2xl border transition-all active:scale-[0.98] ${
-                                                    playbackState.audioSource === track.url 
-                                                    ? "bg-[#1ed760]/10 border-[#1ed760]/30 shadow-[0_0_20px_rgba(30,215,96,0.1)]" 
-                                                    : "bg-white/5 border-transparent"
-                                                }`}
+                                                className={`flex items-center gap-4 p-3 rounded-2xl border transition-all active:scale-[0.98] ${playbackState.audioSource === track.url
+                                                        ? "bg-[#1ed760]/10 border-[#1ed760]/30 shadow-[0_0_20px_rgba(30,215,96,0.1)]"
+                                                        : "bg-white/5 border-transparent"
+                                                    }`}
                                             >
                                                 <div className="relative shrink-0">
                                                     <img src={track.thumbnail || "https://picsum.photos/100/100"} className="w-14 h-14 rounded-[0.9rem] object-cover" />
                                                     {playbackState.audioSource === track.url && isPlaying && (
                                                         <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-[0.9rem] backdrop-blur-[2px]">
                                                             <div className="flex gap-0.5 items-end h-4">
-                                                                <motion.div animate={{height:[4,12,6,14,4]}} transition={{repeat:Infinity,duration:1.2}} className="w-1 bg-[#1ed760] rounded-t" />
-                                                                <motion.div animate={{height:[10,4,16,8,10]}} transition={{repeat:Infinity,duration:0.9}} className="w-1 bg-[#1ed760] rounded-t" />
-                                                                <motion.div animate={{height:[6,14,4,12,6]}} transition={{repeat:Infinity,duration:1.1}} className="w-1 bg-[#1ed760] rounded-t" />
+                                                                <motion.div animate={{ height: [4, 12, 6, 14, 4] }} transition={{ repeat: Infinity, duration: 1.2 }} className="w-1 bg-[#1ed760] rounded-t" />
+                                                                <motion.div animate={{ height: [10, 4, 16, 8, 10] }} transition={{ repeat: Infinity, duration: 0.9 }} className="w-1 bg-[#1ed760] rounded-t" />
+                                                                <motion.div animate={{ height: [6, 14, 4, 12, 6] }} transition={{ repeat: Infinity, duration: 1.1 }} className="w-1 bg-[#1ed760] rounded-t" />
                                                             </div>
                                                         </div>
                                                     )}
@@ -284,7 +320,9 @@ export default function MobileRoom({
                                                     <p className="text-xs font-medium text-white/40 mt-1 truncate">{track.author || "Global Library"}</p>
                                                 </div>
                                                 <span className="text-[11px] font-bold text-white/30 shrink-0">
-                                                    {Math.floor(track.durationSeconds / 60)}:{(track.durationSeconds % 60).toString().padStart(2, '0')}
+                                                    {track.durationSeconds && !isNaN(track.durationSeconds)
+                                                        ? `${Math.floor(track.durationSeconds / 60)}:${(track.durationSeconds % 60).toString().padStart(2, '0')}`
+                                                        : "--:--"}
                                                 </span>
                                             </div>
                                         ))
@@ -313,12 +351,12 @@ export default function MobileRoom({
                                         <Search size={20} className="text-white/60" />
                                     )}
                                 </div>
-                                <input 
-                                    type="text" 
+                                <input
+                                    type="text"
                                     value={ytInput}
                                     onChange={(e) => setYtInput(e.target.value)}
                                     onKeyDown={(e) => e.key === "Enter" && handleYouTubeSearch()}
-                                    placeholder="Artists, songs, or YouTube URLs" 
+                                    placeholder="Artists, songs, or YouTube URLs"
                                     className="w-full bg-white/10 hover:bg-white-[0.15] border border-transparent rounded-[1.2rem] py-4 pl-12 pr-4 text-[15px] font-bold focus:outline-none focus:border-[#1ed760]/50 transition-all focus:bg-white/10"
                                 />
                             </div>
@@ -328,8 +366,8 @@ export default function MobileRoom({
                                     <div className="flex justify-center p-10"><div className="w-10 h-10 border-4 border-[#1ed760] border-t-transparent rounded-full animate-spin"></div></div>
                                 ) : searchResults.length > 0 ? (
                                     searchResults.map((video, idx) => (
-                                        <div 
-                                            key={idx} 
+                                        <div
+                                            key={idx}
                                             className="flex items-center gap-4 p-3 rounded-2xl bg-white/5 border border-white/5 active:scale-[0.98] transition-all cursor-pointer"
                                             onClick={() => handleYouTubeAdd(video.url, video.title, video.durationSeconds, video.duration)}
                                         >
@@ -383,7 +421,7 @@ export default function MobileRoom({
                                     <div className="absolute -right-4 -bottom-4 text-black/10 rotate-12">
                                         <Heart size={100} fill="currentColor" />
                                     </div>
-                                    <h3 className="text-xl font-black text-white leading-tight">Liked<br/>Songs</h3>
+                                    <h3 className="text-xl font-black text-white leading-tight">Liked<br />Songs</h3>
                                     <p className="text-xs font-bold text-white/70 mt-1">0 tracks</p>
                                 </div>
                                 <div className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all">
@@ -393,7 +431,7 @@ export default function MobileRoom({
                                     <h3 className="text-sm font-bold text-white/70">Add New</h3>
                                 </div>
                             </div>
-                            
+
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-lg font-bold text-white">Local Uploads</h2>
@@ -419,7 +457,7 @@ export default function MobileRoom({
                             className="min-h-full flex flex-col px-4 origin-top"
                         >
                             <h1 className="text-3xl font-black tracking-tight mb-6">Live Chat</h1>
-                            
+
                             {/* Messages Container */}
                             <div className="flex-1 space-y-5 pb-4">
                                 {messages.length === 0 && (
@@ -472,7 +510,7 @@ export default function MobileRoom({
                             className="px-4 space-y-8 min-h-full origin-top"
                         >
                             <h1 className="text-3xl font-black tracking-tight mb-2">Room Settings</h1>
-                            
+
                             {/* Joined Users Section */}
                             <div className="space-y-4">
                                 <h2 className="text-[13px] font-bold tracking-widest text-white/40 uppercase">Connected ({listeners.length})</h2>
@@ -536,14 +574,14 @@ export default function MobileRoom({
                             <div className="space-y-4">
                                 <h2 className="text-[13px] font-bold tracking-widest text-white/40 uppercase">Room Management</h2>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <button 
+                                    <button
                                         onClick={() => setIsQROpen(true)}
                                         className="flex flex-col items-center justify-center gap-3 p-4 bg-white/5 rounded-[1.5rem] active:bg-white/10 transition-colors"
                                     >
                                         <QrCode size={28} className="text-white/70" />
                                         <span className="text-xs font-bold text-white/70">Show QR</span>
                                     </button>
-                                    <button 
+                                    <button
                                         onClick={() => navigator.clipboard.writeText(typeof window !== "undefined" ? window.location.href : roomCode)}
                                         className="flex flex-col items-center justify-center gap-3 p-4 bg-white/5 rounded-[1.5rem] active:bg-white/10 transition-colors"
                                     >
@@ -566,8 +604,8 @@ export default function MobileRoom({
                                     <div className={`flex bg-black rounded-xl p-1 relative shadow-inner ${!isHost ? 'pointer-events-none' : ''}`}>
                                         <div
                                             className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${roomPermissions?.playControl === 'admin'
-                                                    ? 'bg-[#1ed760] left-[calc(50%+2px)]'
-                                                    : 'bg-white/20 left-1'
+                                                ? 'bg-[#1ed760] left-[calc(50%+2px)]'
+                                                : 'bg-white/20 left-1'
                                                 }`}
                                         />
                                         <button
@@ -595,7 +633,7 @@ export default function MobileRoom({
             {/* Chat Input Bar (Floating fixed above player bar specifically for Live Chat) */}
             <AnimatePresence>
                 {activeTab === "Live Chat" && (
-                    <motion.div 
+                    <motion.div
                         initial={{ y: 20, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         exit={{ y: 20, opacity: 0 }}
@@ -611,19 +649,19 @@ export default function MobileRoom({
                                 className="flex items-center gap-2 relative bg-black/50 rounded-[1.2rem] px-2 py-1"
                             >
                                 <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="p-2 text-white/40 hover:text-white transition-colors active:scale-90"><Smile size={20} /></button>
-                                <input 
-                                    type="text" 
+                                <input
+                                    type="text"
                                     value={chatInput}
                                     onChange={(e) => setChatInput(e.target.value)}
-                                    placeholder="Message room..." 
-                                    className="flex-1 bg-transparent border-none text-[15px] outline-none font-medium py-2.5 text-white placeholder:text-white/30" 
+                                    placeholder="Message room..."
+                                    className="flex-1 bg-transparent border-none text-[15px] outline-none font-medium py-2.5 text-white placeholder:text-white/30"
                                 />
                                 <button type="submit" disabled={!chatInput.trim()} className="p-2.5 bg-[#1ed760] disabled:bg-white/10 disabled:opacity-50 text-black rounded-full shadow-lg transition-all active:scale-90"><Send size={16} className="-ml-0.5" /></button>
-                                
+
                                 <AnimatePresence>
                                     {showEmojiPicker && (
                                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="absolute bottom-full left-0 mb-3 p-3 bg-[#1a1a1e] border border-white/10 rounded-2xl grid grid-cols-6 gap-2 origin-bottom-left shadow-2xl">
-                                            {emojis.slice(0,18).map(e => <button type="button" key={e} onClick={() => insertEmoji(e)} className="text-xl hover:scale-125 transition-transform p-1">{e}</button>)}
+                                            {emojis.slice(0, 18).map(e => <button type="button" key={e} onClick={() => insertEmoji(e)} className="text-xl hover:scale-125 transition-transform p-1">{e}</button>)}
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
@@ -641,12 +679,12 @@ export default function MobileRoom({
                     {currentTrack && (
                         <div className="absolute top-0 left-0 bottom-0 bg-white/5 z-0" style={{ width: `${(uiPosition / (currentTrack?.durationSeconds || 1)) * 100}%` }} />
                     )}
-                    
+
                     <div className="relative group shrink-0 z-10 w-12 h-12">
-                        <img 
-                            src={currentTrack?.thumbnail || "https://picsum.photos/100/100"} 
-                            className={`w-full h-full rounded-[0.6rem] object-cover border border-white/10 ${isPlaying ? 'animate-[spin_8s_linear_infinite]' : ''}`} 
-                            style={isPlaying ? { borderRadius: '50%'} : {}}
+                        <img
+                            src={currentTrack?.thumbnail || "https://picsum.photos/100/100"}
+                            className={`w-full h-full rounded-[0.6rem] object-cover border border-white/10 ${isPlaying ? 'animate-[spin_8s_linear_infinite]' : ''}`}
+                            style={isPlaying ? { borderRadius: '50%' } : {}}
                         />
                         {isPlaying && (
                             <div className="absolute inset-0 flex items-center justify-center">
@@ -668,7 +706,7 @@ export default function MobileRoom({
                                 <button onClick={prevTrack} className="p-2 text-white/70 active:text-white active:scale-90 transition-all">
                                     <SkipBack size={20} fill="currentColor" />
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => togglePlayback()}
                                     className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center active:scale-90 transition-all shadow-lg"
                                 >
@@ -680,7 +718,7 @@ export default function MobileRoom({
                             </>
                         )}
                     </div>
-                    
+
                     {/* Bottom Progress Line */}
                     {currentTrack && (
                         <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10 z-10">
@@ -695,11 +733,13 @@ export default function MobileRoom({
                 <NavButton tab="Home" name="Home" icon={Home} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <NavButton tab="Search" name="Search" icon={Search} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <NavButton tab="Your Library" name="Library" icon={Library} activeTab={activeTab} setActiveTab={setActiveTab} />
-                <NavButton tab="Live Chat" name="Live" icon={MessageCircle} activeTab={activeTab} setActiveTab={setActiveTab} />
+                <NavButton tab="Live Chat" name="Live" icon={MessageCircle} activeTab={activeTab} setActiveTab={setActiveTab} hasUnread={hasUnreadChat} />
                 <NavButton tab="Members" name="Room" icon={Users} activeTab={activeTab} setActiveTab={setActiveTab} />
             </div>
 
             <style jsx global>{`
+                *::-webkit-scrollbar { display: none !important; }
+                * { -ms-overflow-style: none !important; scrollbar-width: none !important; }
                 .no-scrollbar::-webkit-scrollbar { display: none; }
                 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
                 .pb-safe { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
@@ -712,3 +752,4 @@ export default function MobileRoom({
         </div>
     );
 }
+

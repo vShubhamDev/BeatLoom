@@ -173,15 +173,22 @@ export function useRoomSession({ roomId, clientId, username }) {
       const isCloudinaryUrl = audioSource && (audioSource.includes("cloudinary.com") || audioSource.includes("res.cloudinary.com"));
 
       if (isYtUrl || isCloudinaryUrl) {
-        // Streaming URLs (YouTube proxy or Cloudinary) - ACK immediately
-        // The audio player will handle streaming directly, no need to preload buffer
-        console.log("[Socket] Streaming URL detected (YouTube/Cloudinary), signaling ready");
+        // Streaming URLs (YouTube proxy or Cloudinary) - PRELOAD them using audioPlayerNative
+        console.log("[Socket] Preloading Streaming URL (YouTube/Cloudinary)...");
+        try {
+          const trackMeta = audioSourcesRef.current?.find(s => s.url === audioSource) || { audioUrl: audioSource, id: "preload" };
+          trackMeta.audioUrl = trackMeta.audioUrl || trackMeta.url;
+          await audioPlayer.preloadTrack(trackMeta);
+          console.log("[Socket] Preload complete, signaling ready");
+        } catch (err) {
+          console.warn("[Socket] Preload failed (will signal anyway):", err.message);
+        }
         newSocket.emit("audio_source_loaded", { roomId });
       } else if (audioSource && !isDownloading) {
-        // ── Local file: preload WebAudio buffer then ACK
+        // Local file - fallback webAudio preload
         try {
           await loadAudioBuffer(audioSource);
-          console.log("[Socket] Audio preloaded, signaling ready");
+          console.log("[Socket] WebAudio preloaded, signaling ready");
         } catch (err) {
           console.warn("[Socket] Preload failed (will signal anyway):", err.message);
         }

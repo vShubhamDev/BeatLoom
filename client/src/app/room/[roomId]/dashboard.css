@@ -1,6 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  display: none !important;
+}
+
 .dashboard_root {
+
   --bg-primary: #09090b;
   --bg-secondary: #111114;
   --bg-tertiary: #1b1b1f;
@@ -28,6 +41,16 @@
   margin: 0;
   padding: 0;
 }
+
+/* Global Scrollbar Hider */
+*::-webkit-scrollbar {
+  display: none !important;
+}
+* {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
 
 .dashboard-container {
   display: flex;
@@ -130,6 +153,19 @@
   color: var(--accent-color);
   background-color: rgba(30, 215, 96, 0.1);
 }
+
+.notification-dot {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  background-color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  border: 1.5px solid var(--bg-secondary);
+}
+
 
 .user-profile {
   display: flex;
