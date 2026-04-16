@@ -28,17 +28,24 @@ class AudioPlayer {
 
     // Time offset (NTP compensation)
     this.timeOffset = 0;
+
+    // Sync state for drift correction
+    this.serverStartTime = 0;
+    this.initialPosition = 0;
+    this.driftCheckInterval = null;
   }
 
   /**
    * Set the time offset for NTP synchronization
-   * offset = serverTime - localTime
-   * @param {number} offset 
    */
   setTimeOffset(offset) {
     this.timeOffset = offset;
     console.log(`[AudioPlayer] Sync offset updated: ${offset.toFixed(2)}ms`);
+
+    // If already playing, our expected position might change. 
+    // Drift correction will handle this on the next tick.
   }
+
 
 
   /**
@@ -102,16 +109,21 @@ class AudioPlayer {
 
         const executeAction = () => {
           this.audio.currentTime = startTime;
+          this.serverStartTime = serverTimeToExecute;
+          this.initialPosition = startTime;
+          
           const playPromise = this.audio.play();
           if (playPromise !== undefined) {
             playPromise.then(() => {
               this.isPlaying = true;
               this.startProgressTracking();
+              this.startDriftCorrection();
             }).catch(err => {
               console.error('[AudioPlayer] Resume failed:', err);
             });
           }
         };
+
 
         if (serverTimeToExecute > now) {
           const delay = serverTimeToExecute - now;
@@ -159,11 +171,15 @@ class AudioPlayer {
           const execute = () => {
             if (!this.audio) return;
             this.audio.currentTime = effectiveStartPos;
+            this.serverStartTime = serverTimeToExecute;
+            this.initialPosition = startTime; // Original requested pos, not the effective one
+            
             this.audio.play()
               .then(() => {
                 console.log('[AudioPlayer] Playback started successfully');
                 this.isPlaying = true;
                 this.startProgressTracking();
+                this.startDriftCorrection();
                 if (this.onLoad) this.onLoad(track);
                 if (this.onPlay) this.onPlay(track, effectiveStartPos);
                 resolve(true);
@@ -175,6 +191,7 @@ class AudioPlayer {
                 if (this.onError) this.onError('play', err);
               });
           };
+
 
           if (delay > 0) {
             console.log(`[AudioPlayer] Waiting ${delay}ms for scheduled start`);
@@ -201,8 +218,10 @@ class AudioPlayer {
 
         this.audio.onpause = () => {
           this.isPlaying = false;
+          this.stopDriftCorrection();
           if (this.onPause) this.onPause(this.currentTrack);
         };
+
 
         this.audio.onended = () => {
           this.isPlaying = false;
@@ -285,8 +304,10 @@ class AudioPlayer {
       this.audio.pause();
       this.isPlaying = false;
       this.stopProgressTracking();
+      this.stopDriftCorrection();
       if (this.onPause) this.onPause(this.currentTrack);
     }
+
   }
 
   resume() {
@@ -319,6 +340,8 @@ class AudioPlayer {
 
   stop() {
     this.stopProgressTracking();
+    this.stopDriftCorrection();
+
 
     if (this.audio) {
       this.audio.pause();
@@ -372,6 +395,37 @@ class AudioPlayer {
       this.progressInterval = null;
     }
   }
+
+  startDriftCorrection() {
+    this.stopDriftCorrection();
+    if (!this.serverStartTime) return;
+
+    this.driftCheckInterval = setInterval(() => {
+      if (!this.audio || !this.isPlaying || !this.serverStartTime) return;
+
+      const now = Date.now() + this.timeOffset;
+      const elapsedServerMs = now - this.serverStartTime;
+      const expectedPos = this.initialPosition + (elapsedServerMs / 1000);
+
+      const actualPos = this.audio.currentTime;
+      const drift = Math.abs(actualPos - expectedPos);
+
+      // DRIFT_THRESHOLD: 150ms is usually good enough for streaming
+      if (drift > 0.15 && drift < 10) { 
+        console.warn(`[AudioPlayer] Drift detected: ${(drift * 1000).toFixed(0)}ms. Correcting...`);
+        this.audio.currentTime = expectedPos;
+        // Don't log spam, only log if significant
+      }
+    }, 2000); // Check every 2 seconds
+  }
+
+  stopDriftCorrection() {
+    if (this.driftCheckInterval) {
+      clearInterval(this.driftCheckInterval);
+      this.driftCheckInterval = null;
+    }
+  }
+
 
   // Sync-ready methods
   async externalPlay(songUrl, time = 0, metadata = {}, serverTimeToExecute = 0) {
