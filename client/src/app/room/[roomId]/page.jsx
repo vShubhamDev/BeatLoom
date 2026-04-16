@@ -26,6 +26,7 @@ import { getApiUrl } from "../../../lib/config";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 import MobileRoom from "./MobileRoom";
+import PremiumLoader from "../../../components/ui/PremiumLoader";
 import "./dashboard.css";
 
 // --- 3D Background Component ---
@@ -132,7 +133,9 @@ export default function DashboardPage() {
                 // Fix import path to be relative
                 const { getApiUrl } = await import("../../../lib/config.js");
                 const apiUrl = getApiUrl();
+                const token = localStorage.getItem("token") || "";
                 const response = await fetch(`${apiUrl}/api/auth/me`, {
+                    headers: { "Authorization": `Bearer ${token}` },
                     credentials: "include"
                 });
 
@@ -544,11 +547,7 @@ export default function DashboardPage() {
         return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
     };
 
-    if (isCheckingAuth) return (
-        <div className="fixed inset-0 bg-[#09090b] flex items-center justify-center z-50">
-            <div className="w-12 h-12 border-4 border-[#1ed760]/20 border-t-[#1ed760] rounded-full animate-spin" />
-        </div>
-    );
+    if (isCheckingAuth) return <PremiumLoader fullScreen />;
 
     if (isMobile) {
         return (
@@ -992,6 +991,7 @@ export default function DashboardPage() {
                                                 } catch (e) {
                                                     console.error("Logout error:", e);
                                                 } finally {
+                                                    localStorage.removeItem("token");
                                                     window.location.href = "/login";
                                                 }
                                             }}
@@ -1067,7 +1067,7 @@ export default function DashboardPage() {
                                         <Search size={16} className="text-[#1ed760] hover:text-white transition-colors" />
                                     </button>
                                 ) : uploading ? (
-                                    <div className="w-4 h-4 border-2 border-[#1ed760] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                                    <PremiumLoader size="small" />
                                 ) : null}
                             </div>
                         ) : (
@@ -1541,7 +1541,9 @@ export default function DashboardPage() {
                                 >
                                     <h2 className="section-title mb-6">Search Results</h2>
                                     {isSearching ? (
-                                        <div className="flex justify-center p-10"><div className="w-8 h-8 border-4 border-[#1ed760] border-t-transparent rounded-full animate-spin"></div></div>
+                                        <div className="flex justify-center p-10">
+                                            <PremiumLoader size="medium" />
+                                        </div>
                                     ) : searchResults.length > 0 ? (
                                         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pb-24">
                                             {searchResults.map((video, idx) => (

@@ -22,7 +22,7 @@ export const register = async (req, res) => {
     const { user, accessToken, refreshToken } = await userService.register({ fullName, email, password });
     
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(201).json({ success: true, user });
+    res.status(201).json({ success: true, user, accessToken, refreshToken });
   } catch (err) {
     logger.error(`Register error: ${err.message}`);
     res.status(400).json({ success: false, message: err.message });
@@ -35,7 +35,7 @@ export const login = async (req, res) => {
     const { user, accessToken, refreshToken } = await userService.login({ email, password });
     
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(200).json({ success: true, user });
+    res.status(200).json({ success: true, user, accessToken, refreshToken });
   } catch (err) {
     logger.error(`Login error: ${err.message}`);
     res.status(401).json({ success: false, message: err.message });
@@ -48,7 +48,7 @@ export const googleAuth = async (req, res) => {
     const { user, accessToken, refreshToken } = await userService.googleLogin(idToken);
     
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(200).json({ success: true, user });
+    res.status(200).json({ success: true, user, accessToken, refreshToken });
   } catch (err) {
     logger.error(`Google Auth error: ${err.message}`);
     res.status(401).json({ success: false, message: err.message });
@@ -63,7 +63,7 @@ export const refreshToken = async (req, res) => {
     const { accessToken, refreshToken } = await userService.refresh(oldRefreshToken);
     
     setAuthCookies(res, accessToken, refreshToken);
-    res.status(200).json({ success: true });
+    res.status(200).json({ success: true, accessToken, refreshToken });
   } catch (err) {
     res.status(401).json({ success: false, message: err.message });
   }
@@ -106,6 +106,17 @@ export const resetPassword = async (req, res) => {
 
 export const getMe = async (req, res) => {
   res.status(200).json({ success: true, user: req.user });
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const { fullName, email } = req.body;
+    const updatedUser = await userService.updateProfile(req.user.id, { fullName, email });
+    res.status(200).json({ success: true, user: updatedUser });
+  } catch (err) {
+    logger.error(`Update profile error: ${err.message}`);
+    res.status(400).json({ success: false, message: err.message });
+  }
 };
 
 export const getAuthConfig = async (req, res) => {

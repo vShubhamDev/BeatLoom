@@ -13,6 +13,7 @@ import {
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
 import { FastQRCode } from "../../../components/FastQRCode";
+import PremiumLoader from "../../../components/ui/PremiumLoader";
 
 
 const NavButton = ({ tab, name, icon: Icon, activeTab, setActiveTab, hasUnread }) => {
@@ -428,7 +429,7 @@ export default function MobileRoom({
                             <div className="relative group sticky top-0 z-10 pt-2 pb-4 bg-black">
                                 <div className="absolute inset-y-0 top-2 bottom-4 left-4 flex items-center pointer-events-none">
                                     {uploading || isSearching ? (
-                                        <div className="w-5 h-5 border-2 border-[#1ed760] border-t-transparent rounded-full animate-spin"></div>
+                                        <PremiumLoader size="small" />
                                     ) : (
                                         <Search size={20} className="text-white/60" />
                                     )}
@@ -445,7 +446,7 @@ export default function MobileRoom({
 
                             <div className="space-y-4">
                                 {isSearching ? (
-                                    <div className="flex justify-center p-10"><div className="w-10 h-10 border-4 border-[#1ed760] border-t-transparent rounded-full animate-spin"></div></div>
+                                    <div className="flex justify-center p-10"><PremiumLoader size="medium" /></div>
                                 ) : searchResults.length > 0 ? (
                                     searchResults.map((video, idx) => (
                                         <div

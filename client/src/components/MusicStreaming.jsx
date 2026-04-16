@@ -2,7 +2,8 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Music, ChevronLeft, Search, X, Youtube, Loader2, Play, Clock, Disc3 } from "lucide-react";
+import { Music, ChevronLeft, Search, X, Youtube, Play, Clock, Disc3 } from "lucide-react";
+import PremiumLoader from "./ui/PremiumLoader";
 import { AudioPlayer } from "./AudioPlayer";
 import { searchTracks } from "../services/musicApi";
 import audioPlayer from "../services/audioPlayerNative";
@@ -66,7 +67,7 @@ export const MusicCard = ({ track, onClick, isPlaying, isLoading }) => {
         {/* Hover Play Button */}
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 backdrop-blur-[2px] rounded-2xl">
           {isLoading ? (
-            <Loader2 className="w-10 h-10 text-white animate-spin" />
+            <PremiumLoader size="medium" />
           ) : (
             <div className="w-14 h-14 rounded-full bg-[#1ed760] flex items-center justify-center shadow-xl">
               {isPlaying ? (
@@ -352,9 +353,9 @@ export const MusicStreaming = () => {
                 </h2>
               </div>
 
-              {isSearching ? (
+               {isSearching ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="w-8 h-8 border-2 border-[#1ed760]/30 border-t-[#1ed760] rounded-full animate-spin" />
+                  <PremiumLoader size="small" />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">

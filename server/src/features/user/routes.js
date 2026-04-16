@@ -23,6 +23,7 @@ router.post('/reset-password', authLimit, userController.resetPassword);
 
 // Protected routes
 router.get('/me', protect, userController.getMe);
+router.put('/profile', protect, userController.updateProfile);
 router.post('/logout', protect, userController.logout);
 
 export default router;

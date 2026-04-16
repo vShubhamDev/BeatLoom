@@ -177,10 +177,28 @@ export const resetPassword = async (token, newPassword) => {
   await user.save();
 };
 
-const formatUser = (user) => ({
-  id: user._id,
-  fullName: user.fullName,
-  email: user.email,
-  username: user.username,
-  avatar: user.avatar
-});
+export const updateProfile = async (userId, { fullName, email }) => {
+  const user = await User.findById(userId);
+  if (!user) throw new Error('User not found');
+
+  if (email && email !== user.email) {
+    const existing = await User.findOne({ email });
+    if (existing) throw new Error('Email already taken');
+    user.email = email;
+  }
+
+  if (fullName) user.fullName = fullName;
+
+  await user.save();
+  return formatUser(user);
+};
+
+function formatUser(user) {
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    username: user.username,
+    avatar: user.avatar,
+  };
+}

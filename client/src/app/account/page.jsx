@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,6 +8,7 @@ import {
     ArrowLeft, Camera, User as UserIcon, Mail, Shield, Bell,
     CreditCard, Smartphone, LogOut, ChevronRight, Loader2, AlertCircle
 } from "lucide-react";
+import PremiumLoader from "../../components/ui/PremiumLoader";
 
 const TABS = [
     { id: "general", icon: UserIcon, label: "General" },
@@ -22,18 +23,18 @@ function AccountTab({ icon: Icon, label, active, onClick }) {
     return (
         <button
             onClick={onClick}
-            className={`flex items-center justify-between w-full p-3 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex items-center justify-between w-full p-4 rounded-2xl text-sm font-bold transition-all duration-300 ${
                 active 
-                    ? "bg-white/10 text-white shadow-lg border border-white/5" 
-                    : "text-white/50 hover:bg-white/5 hover:text-white"
+                    ? "bg-white text-black shadow-[0_10px_25px_rgba(255,255,255,0.1)] scale-[1.02]" 
+                    : "text-white/40 hover:bg-white/5 hover:text-white"
             }`}
             aria-current={active ? "page" : undefined}
         >
             <div className="flex items-center gap-3">
-                <Icon size={16} className={active ? "text-[#1ed760]" : ""} aria-hidden="true" />
+                <Icon size={18} className={active ? "text-black" : "text-white/20"} aria-hidden="true" />
                 {label}
             </div>
-            {active && <ChevronRight size={14} className="text-white/30" aria-hidden="true" />}
+            {active && <ChevronRight size={14} className="text-black/30" aria-hidden="true" />}
         </button>
     );
 }
@@ -41,16 +42,18 @@ function AccountTab({ icon: Icon, label, active, onClick }) {
 /** @param {{ message: string }} props */
 function ErrorState({ message }) {
     return (
-        <div className="min-h-screen bg-[#09090b] flex items-center justify-center p-6">
-            <div className="text-center">
-                <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" aria-hidden="true" />
-                <h2 className="text-xl font-bold mb-2">Something went wrong</h2>
-                <p className="text-white/60 mb-6">{message}</p>
+        <div className="min-h-screen bg-[#030303] flex items-center justify-center p-6">
+            <div className="text-center max-w-sm">
+                <div className="w-20 h-20 bg-red-500/10 rounded-[2rem] flex items-center justify-center mx-auto mb-6">
+                    <AlertCircle className="w-10 h-10 text-red-500" aria-hidden="true" />
+                </div>
+                <h2 className="text-2xl font-black mb-3">Authentication Required</h2>
+                <p className="text-white/40 font-medium mb-8 leading-relaxed">{message}</p>
                 <Link 
                     href="/login" 
-                    className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 px-6 py-3 rounded-full transition-colors"
+                    className="inline-flex items-center gap-3 bg-white text-black font-black px-8 py-4 rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-xl"
                 >
-                    <ArrowLeft size={16} /> Go to Login
+                    <ArrowLeft size={18} /> Sign In
                 </Link>
             </div>
         </div>
@@ -61,7 +64,6 @@ function AccountContent() {
     const searchParams = useSearchParams();
     const tabFromUrl = searchParams.get("tab");
     const [activeTab, setActiveTab] = useState(() => {
-        // Check if tab from URL is valid
         const validTabs = ["general", "security", "notifications", "billing", "devices"];
         return validTabs.includes(tabFromUrl) ? tabFromUrl : "general";
     });
@@ -94,7 +96,6 @@ function AccountContent() {
                 return;
             }
             
-            // Try refreshing token
             const refreshRes = await fetch(`${apiUrl}/api/auth/refresh`, {
                 method: "POST",
                 credentials: "include"
@@ -121,10 +122,10 @@ function AccountContent() {
                 }
             }
             
-            setError("Session expired. Please login again.");
+            setError("Your session has expired. Please sign in again to continue.");
         } catch (err) {
             console.error("Error fetching user:", err);
-            setError("Failed to load account data.");
+            setError("Failed to synchronize account data. Check your connection.");
         } finally {
             setIsLoading(false);
         }
@@ -146,15 +147,34 @@ function AccountContent() {
         setIsSaving(true);
         setSaveMessage("");
         
-        // Simulate API call - replace with actual endpoint
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        setIsSaving(false);
-        setHasChanges(false);
-        setSaveMessage("Profile updated successfully!");
-        
-        // Clear success message after 3 seconds
-        setTimeout(() => setSaveMessage(""), 3000);
+        try {
+            const { getApiUrl } = await import("../../lib/config.js");
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token") || "";
+            
+            const response = await fetch(`${apiUrl}/api/auth/profile`, {
+                method: "PUT",
+                headers: { 
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                credentials: "include",
+                body: JSON.stringify(formData)
+            });
+            
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Failed to update profile");
+            
+            setUser(data.user);
+            setHasChanges(false);
+            setSaveMessage("Profile updated successfully!");
+        } catch (err) {
+            console.error("Save error:", err);
+            setSaveMessage("Error: " + err.message);
+        } finally {
+            setIsSaving(false);
+            setTimeout(() => setSaveMessage(""), 4000);
+        }
     };
 
     const handleSignOut = async () => {
@@ -168,261 +188,272 @@ function AccountContent() {
         } catch (err) {
             console.error("Logout error:", err);
         } finally {
+            localStorage.removeItem("token");
             window.location.href = "/login";
         }
     };
 
     if (isLoading) {
-        return (
-            <div className="min-h-screen bg-[#09090b] flex items-center justify-center">
-                <Loader2 className="w-10 h-10 text-[#1ed760] animate-spin" aria-hidden="true" />
-                <span className="sr-only">Loading account...</span>
-            </div>
-        );
+        return <PremiumLoader fullScreen />;
     }
 
     if (error) {
         return <ErrorState message={error} />;
     }
 
-    const avatarSeed = user?.fullName || user?.email || "user";
+    const avatarSeed = user?.id || user?.email || "user";
 
     return (
-        <div className="min-h-screen bg-[#09090b] text-white selection:bg-[#1ed760] selection:text-black">
-            {/* Background effects */}
-            <div className="fixed inset-0 pointer-events-none z-0">
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#1ed760]/10 blur-[120px] rounded-full mix-blend-screen opacity-50" />
-                <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-black blur-[100px] rounded-full mix-blend-multiply opacity-80" />
+        <div className="min-h-screen bg-[#030303] text-white selection:bg-[#1ed760] selection:text-black font-sans antialiased overflow-x-hidden">
+            {/* Background effects - Dynamic Mesh Gradient */}
+            <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+                <div className="absolute -top-[10%] -right-[10%] w-[70%] h-[70%] bg-[#1ed760]/5 blur-[120px] rounded-full animate-pulse duration-[10s]" />
+                <div className="absolute top-[20%] -left-[10%] w-[50%] h-[50%] bg-purple-600/5 blur-[100px] rounded-full animate-pulse duration-[15s] delay-700" />
+                <div className="absolute -bottom-[10%] left-[20%] w-[60%] h-[60%] bg-blue-600/5 blur-[120px] rounded-full animate-pulse duration-[12s] delay-1000" />
             </div>
 
-            <div className="relative z-10 max-w-4xl mx-auto px-6 py-12 lg:px-8">
+            <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 lg:px-8">
                 {/* Header */}
                 <motion.header 
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-6 mb-16"
+                    className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-20"
                 >
-                    <Link 
-                        href="/dashboard" 
-                        className="p-3 bg-white/5 hover:bg-white/10 rounded-full transition-colors border border-white/10"
-                        aria-label="Back to dashboard"
-                    >
-                        <ArrowLeft size={20} aria-hidden="true" />
-                    </Link>
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
-                        <p className="text-white/50 text-sm mt-1 font-medium">
-                            Manage your personal information and preferences.
-                        </p>
+                    <div className="flex items-center gap-8">
+                        <Link 
+                            href="/dashboard" 
+                            className="group p-4 bg-white/5 hover:bg-[#1ed760] rounded-3xl transition-all duration-500 border border-white/10 hover:border-transparent hover:shadow-[0_20px_40px_rgba(30,215,96,0.2)]"
+                            aria-label="Back to dashboard"
+                        >
+                            <ArrowLeft size={24} className="group-hover:text-black transition-colors" aria-hidden="true" />
+                        </Link>
+                        <div>
+                            <h1 className="text-5xl font-black tracking-tight bg-gradient-to-br from-white via-white to-white/40 bg-clip-text text-transparent">Settings</h1>
+                            <p className="text-white/30 text-xs mt-2 font-black tracking-[0.3em] uppercase">
+                                Personal Identity Hub
+                            </p>
+                        </div>
                     </div>
                 </motion.header>
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
                     {/* Sidebar */}
                     <motion.nav 
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="lg:col-span-3 space-y-1"
+                        className="lg:col-span-3"
                         aria-label="Account settings navigation"
                     >
-                        {TABS.map(tab => (
-                            <AccountTab 
-                                key={tab.id}
-                                icon={tab.icon} 
-                                label={tab.label} 
-                                active={activeTab === tab.id}
-                                onClick={() => setActiveTab(tab.id)}
-                            />
-                        ))}
-                        
-                        <div className="h-px bg-white/10 my-4 mx-2" />
-                        
-                        <button 
-                            onClick={handleSignOut}
-                            className="flex items-center gap-3 w-full p-3 rounded-lg text-sm font-semibold text-red-500 hover:bg-red-500/10 transition-colors"
-                        >
-                            <LogOut size={16} aria-hidden="true" />
-                            Sign Out
-                        </button>
+                        <div className="sticky top-12 space-y-4">
+                            <div className="bg-white/[0.02] border border-white/10 rounded-[2.5rem] p-3 backdrop-blur-3xl shadow-2xl">
+                                {TABS.map(tab => (
+                                    <AccountTab 
+                                        key={tab.id}
+                                        icon={tab.icon} 
+                                        label={tab.label} 
+                                        active={activeTab === tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                    />
+                                ))}
+                                
+                                <div className="h-px bg-white/5 my-4 mx-6" />
+                                
+                                <button 
+                                    onClick={handleSignOut}
+                                    className="flex items-center gap-3 w-full p-4 rounded-2xl text-sm font-black text-red-500/60 hover:text-red-400 hover:bg-red-500/10 transition-all group"
+                                >
+                                    <LogOut size={18} className="group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                                    Sign Out
+                                </button>
+                            </div>
+                        </div>
                     </motion.nav>
 
                     {/* Main Content */}
-                    <main className="lg:col-span-9 space-y-10">
+                    <main className="lg:col-span-9">
                         <AnimatePresence mode="wait">
-                            {activeTab === "general" && (
+                            {activeTab === "general" ? (
                                 <motion.div
                                     key="general"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    className="space-y-10"
+                                    initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 1.02, y: -10 }}
+                                    transition={{ type: "spring", damping: 20, stiffness: 100 }}
+                                    className="space-y-12"
                                 >
                                     {/* Profile Section */}
-                                    <section className="bg-[#111114] border border-white/5 rounded-3xl p-8 shadow-xl">
-                                        <h2 className="text-xl font-bold mb-6">Profile Details</h2>
+                                    <section className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-8 md:p-12 shadow-2xl relative overflow-hidden group">
+                                        {/* Abstract background shapes */}
+                                        <div className="absolute top-0 right-0 w-80 h-80 bg-[#1ed760]/5 blur-[80px] rounded-full -mr-32 -mt-32 transition-colors duration-1000 group-hover:bg-[#1ed760]/10" />
                                         
-                                        <div className="flex flex-col sm:flex-row gap-8 items-start">
+                                        <h2 className="text-3xl font-black mb-10 flex items-center gap-4 relative z-10">
+                                            <div className="w-2 h-10 bg-[#1ed760] rounded-full shadow-[0_0_20px_rgba(30,215,96,0.5)]" />
+                                            Identity
+                                        </h2>
+                                        
+                                        <div className="flex flex-col md:flex-row gap-12 items-start relative z-10">
                                             {/* Avatar */}
-                                            <div className="relative group shrink-0">
-                                                <div className="w-28 h-28 rounded-2xl overflow-hidden bg-white/5 border-2 border-white/10">
+                                            <div className="relative group/avatar shrink-0 mx-auto md:mx-0">
+                                                <div className="w-40 h-40 rounded-[2.5rem] overflow-hidden bg-black/40 border border-white/10 p-1.5 group-hover/avatar:border-[#1ed760]/50 transition-all duration-700 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)]">
                                                     <img 
                                                         src={`https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(avatarSeed)}`}
                                                         alt={`${formData.fullName || "User"}'s avatar`}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-cover rounded-[2rem] bg-[#111]"
                                                         loading="lazy"
                                                     />
                                                 </div>
                                                 <button 
-                                                    className="absolute -bottom-2 -right-2 bg-[#1ed760] text-black w-10 h-10 rounded-full flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-transform opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                                    className="absolute -bottom-4 -right-4 bg-white text-black w-14 h-14 rounded-3xl flex items-center justify-center shadow-[0_15px_30px_rgba(0,0,0,0.4)] hover:scale-110 active:scale-90 transition-all duration-500 opacity-0 group-hover/avatar:opacity-100 focus:opacity-100 border border-black/5"
                                                     aria-label="Change profile picture"
                                                 >
-                                                    <Camera size={18} fill="currentColor" />
+                                                    <Camera size={24} />
                                                 </button>
                                             </div>
                                             
                                             {/* Form Fields */}
-                                            <div className="flex-1 space-y-5 w-full">
-                                                <div className="space-y-2">
-                                                    <label 
-                                                        htmlFor="fullName"
-                                                        className="text-xs font-bold text-white/50 uppercase tracking-widest"
-                                                    >
-                                                        Display Name
-                                                    </label>
-                                                    <div className="flex bg-black/40 border border-white/10 rounded-xl overflow-hidden focus-within:border-[#1ed760] transition-colors">
-                                                        <div className="pl-4 flex items-center text-white/30">
-                                                            <UserIcon size={16} aria-hidden="true" />
+                                            <div className="flex-1 space-y-8 w-full">
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                                    <div className="space-y-3">
+                                                        <label 
+                                                            htmlFor="fullName"
+                                                            className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] pl-1"
+                                                        >
+                                                            Full Name
+                                                        </label>
+                                                        <div className="relative group/input">
+                                                            <div className="absolute inset-0 bg-[#1ed760]/10 rounded-2xl blur-xl opacity-0 group-focus-within/input:opacity-100 transition-opacity duration-700" />
+                                                            <div className="relative flex bg-black/40 border border-white/5 rounded-2xl overflow-hidden focus-within:border-white/20 focus-within:bg-black/80 transition-all duration-500">
+                                                                <div className="pl-6 flex items-center text-white/10">
+                                                                    <UserIcon size={20} aria-hidden="true" />
+                                                                </div>
+                                                                <input 
+                                                                    id="fullName"
+                                                                    type="text" 
+                                                                    value={formData.fullName}
+                                                                    onChange={(e) => handleInputChange("fullName", e.target.value)}
+                                                                    placeholder="Enter your name"
+                                                                    className="w-full bg-transparent px-5 py-5 text-lg font-bold outline-none text-white placeholder:text-white/10"
+                                                                />
+                                                            </div>
                                                         </div>
-                                                        <input 
-                                                            id="fullName"
-                                                            type="text" 
-                                                            value={formData.fullName}
-                                                            onChange={(e) => handleInputChange("fullName", e.target.value)}
-                                                            placeholder="Your name"
-                                                            className="w-full bg-transparent px-3 py-3 text-sm font-semibold outline-none text-white placeholder:text-white/30"
-                                                        />
                                                     </div>
-                                                </div>
 
-                                                <div className="space-y-2">
-                                                    <label 
-                                                        htmlFor="email"
-                                                        className="text-xs font-bold text-white/50 uppercase tracking-widest"
-                                                    >
-                                                        Email Address
-                                                    </label>
-                                                    <div className="flex bg-black/40 border border-white/10 rounded-xl overflow-hidden focus-within:border-[#1ed760] transition-colors">
-                                                        <div className="pl-4 flex items-center text-white/30">
-                                                            <Mail size={16} aria-hidden="true" />
+                                                    <div className="space-y-3">
+                                                        <label 
+                                                            htmlFor="email"
+                                                            className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] pl-1"
+                                                        >
+                                                            Email Address
+                                                        </label>
+                                                        <div className="relative group/input">
+                                                            <div className="absolute inset-0 bg-blue-500/10 rounded-2xl blur-xl opacity-0 group-focus-within/input:opacity-100 transition-opacity duration-700" />
+                                                            <div className="relative flex bg-black/40 border border-white/5 rounded-2xl overflow-hidden focus-within:border-white/20 focus-within:bg-black/80 transition-all duration-500">
+                                                                <div className="pl-6 flex items-center text-white/10">
+                                                                    <Mail size={20} aria-hidden="true" />
+                                                                </div>
+                                                                <input 
+                                                                    id="email"
+                                                                    type="email" 
+                                                                    value={formData.email}
+                                                                    onChange={(e) => handleInputChange("email", e.target.value)}
+                                                                    placeholder="you@example.com"
+                                                                    className="w-full bg-transparent px-5 py-5 text-lg font-bold outline-none text-white placeholder:text-white/10"
+                                                                />
+                                                            </div>
                                                         </div>
-                                                        <input 
-                                                            id="email"
-                                                            type="email" 
-                                                            value={formData.email}
-                                                            onChange={(e) => handleInputChange("email", e.target.value)}
-                                                            placeholder="your@email.com"
-                                                            className="w-full bg-transparent px-3 py-3 text-sm font-semibold outline-none text-white placeholder:text-white/30"
-                                                        />
                                                     </div>
                                                 </div>
                                                 
                                                 {/* Save Button */}
-                                                <div className="flex items-center justify-end gap-4 pt-2">
-                                                    {saveMessage && (
-                                                        <span className="text-sm text-[#1ed760]">{saveMessage}</span>
-                                                    )}
+                                                <div className="flex flex-col sm:flex-row items-center justify-end gap-8 pt-6">
+                                                    <AnimatePresence>
+                                                        {saveMessage && (
+                                                            <motion.div 
+                                                                initial={{ opacity: 0, x: 20 }}
+                                                                animate={{ opacity: 1, x: 0 }}
+                                                                exit={{ opacity: 0, scale: 0.9 }}
+                                                                className={`flex items-center gap-2 text-sm font-black tracking-wide ${saveMessage.includes("Error") ? "text-red-400" : "text-[#1ed760]"}`}
+                                                            >
+                                                                {!saveMessage.includes("Error") && <div className="w-1.5 h-1.5 rounded-full bg-[#1ed760] animate-ping" />}
+                                                                {saveMessage}
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
                                                     <button 
                                                         onClick={handleSave}
                                                         disabled={!hasChanges || isSaving}
-                                                        className="bg-[#1ed760] text-black px-6 py-2.5 rounded-full text-sm font-bold hover:bg-[#1db954] disabled:bg-white/10 disabled:text-white/30 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                                                        className="relative group/btn w-full sm:w-auto overflow-hidden bg-white text-black px-12 py-5 rounded-2xl text-base font-black hover:scale-[1.05] active:scale-[0.95] disabled:bg-white/5 disabled:text-white/10 disabled:scale-100 disabled:cursor-not-allowed transition-all duration-500 shadow-2xl shadow-white/5"
                                                     >
-                                                        {isSaving ? (
-                                                            <>
-                                                                <Loader2 size={16} className="animate-spin" />
-                                                                Saving...
-                                                            </>
-                                                        ) : (
-                                                            "Save Changes"
-                                                        )}
+                                                        <div className="absolute inset-0 bg-gradient-to-r from-[#1ed760] to-emerald-400 opacity-0 group-hover/btn:opacity-100 transition-opacity duration-500" />
+                                                        <span className="relative z-10 flex items-center justify-center gap-3">
+                                                            {isSaving ? (
+                                                                <>
+                                                                    <Loader2 size={20} className="animate-spin" />
+                                                                    Synchronizing...
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    Save Changes
+                                                                    <ChevronRight size={20} />
+                                                                </>
+                                                            )}
+                                                        </span>
                                                     </button>
                                                 </div>
                                             </div>
                                         </div>
                                     </section>
 
-                                    {/* Subscription Section */}
-                                    <section className="bg-gradient-to-br from-[#1ed760]/10 to-transparent border border-[#1ed760]/20 rounded-3xl p-8 relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 w-64 h-64 bg-[#1ed760]/10 blur-[60px] rounded-full pointer-events-none" />
-                                        
-                                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 relative z-10">
-                                            <div>
-                                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1ed760]/20 border border-[#1ed760]/30 text-[#1ed760] text-xs font-black uppercase tracking-widest mb-3">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#1ed760] animate-pulse" />
-                                                    BeatLoom Free
+                                    {/* Subscription Section - Ultra Premium */}
+                                    <section className="group relative bg-[#0a0a0c] border border-white/5 rounded-[3.5rem] p-1 shadow-[0_40px_100px_-20px_rgba(0,0,0,0.8)] overflow-hidden">
+                                        <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/30 via-transparent to-blue-600/20 opacity-40 blur-3xl animate-pulse" />
+                                        <div className="relative bg-[#0d0d10]/90 backdrop-blur-3xl rounded-[3.4rem] p-10 md:p-14 flex flex-col md:flex-row justify-between items-center gap-10 overflow-hidden">
+                                            <div className="absolute -bottom-32 -right-32 w-[30rem] h-[30rem] bg-[#1ed760]/10 blur-[120px] rounded-full group-hover:bg-[#1ed760]/20 transition-all duration-1000" />
+                                            
+                                            <div className="text-center md:text-left relative z-10 space-y-4">
+                                                <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-white/5 border border-white/10 text-white/40 text-[10px] font-black uppercase tracking-[0.3em]">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-white/20 animate-pulse" />
+                                                    Base Membership
                                                 </div>
-                                                <h2 className="text-xl font-bold mb-1">Upgrade to Pro</h2>
-                                                <p className="text-sm text-white/60 font-medium">
-                                                    Unlock high-quality stream encoding and massive sync rooms.
+                                                <h2 className="text-4xl md:text-5xl font-black mb-2 leading-tight">
+                                                    Upgrade to <span className="bg-gradient-to-r from-[#1ed760] to-emerald-400 bg-clip-text text-transparent">Loom Pro</span>
+                                                </h2>
+                                                <p className="text-lg text-white/40 font-medium max-w-md leading-relaxed">
+                                                    Unlock studio-grade spatial audio, private lounge access, and unlimited synchronization.
                                                 </p>
                                             </div>
-                                            <button className="bg-[#1ed760] text-black px-7 py-3 rounded-full text-sm font-black hover:bg-[#1db954] hover:shadow-[0_0_30px_rgba(30,215,96,0.4)] transition-all flex items-center gap-2 whitespace-nowrap">
-                                                <Shield size={16} fill="currentColor" /> View Plans
+                                            
+                                            <button className="relative group/pro bg-white text-black px-12 py-6 rounded-3xl text-lg font-black hover:shadow-[0_20px_60px_rgba(255,255,255,0.1)] hover:scale-[1.08] active:scale-[0.95] transition-all duration-500 flex items-center gap-4 whitespace-nowrap overflow-hidden">
+                                                <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white opacity-0 group-hover/pro:opacity-100 transition-opacity" />
+                                                <span className="relative z-10 flex items-center gap-3">
+                                                    Explore Plans <Shield size={22} className="fill-black/10" />
+                                                </span>
                                             </button>
                                         </div>
                                     </section>
                                 </motion.div>
-                            )}
-
-                            {activeTab === "security" && (
+                            ) : (
                                 <motion.div
-                                    key="security"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    className="bg-[#111114] border border-white/5 rounded-3xl p-8 shadow-xl"
+                                    key="placeholder"
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 1.05 }}
+                                    className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-20 text-center shadow-2xl relative overflow-hidden"
                                 >
-                                    <h2 className="text-xl font-bold mb-6">Security Settings</h2>
-                                    <p className="text-white/50">Password change and two-factor authentication coming soon.</p>
-                                </motion.div>
-                            )}
-
-                            {activeTab === "notifications" && (
-                                <motion.div
-                                    key="notifications"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    className="bg-[#111114] border border-white/5 rounded-3xl p-8 shadow-xl"
-                                >
-                                    <h2 className="text-xl font-bold mb-6">Notification Preferences</h2>
-                                    <p className="text-white/50">Manage your email and push notification settings.</p>
-                                </motion.div>
-                            )}
-
-                            {activeTab === "billing" && (
-                                <motion.div
-                                    key="billing"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    className="bg-[#111114] border border-white/5 rounded-3xl p-8 shadow-xl"
-                                >
-                                    <h2 className="text-xl font-bold mb-6">Billing Information</h2>
-                                    <p className="text-white/50">View and manage your subscription and payment methods.</p>
-                                </motion.div>
-                            )}
-
-                            {activeTab === "devices" && (
-                                <motion.div
-                                    key="devices"
-                                    initial={{ opacity: 0, y: 20 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -20 }}
-                                    className="bg-[#111114] border border-white/5 rounded-3xl p-8 shadow-xl"
-                                >
-                                    <h2 className="text-xl font-bold mb-6">Connected Devices</h2>
-                                    <p className="text-white/50">Manage devices that are currently logged into your account.</p>
+                                    <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/5 to-transparent opacity-20" />
+                                    <div className="relative z-10">
+                                        <div className="w-24 h-24 bg-white/5 rounded-[2rem] flex items-center justify-center mx-auto mb-8 border border-white/10 group-hover:border-[#1ed760]/50 transition-colors">
+                                            <PremiumLoader size="medium" />
+                                        </div>
+                                        <h2 className="text-3xl font-black mb-3">{TABS.find(t => t.id === activeTab)?.label}</h2>
+                                        <p className="text-white/30 font-bold tracking-widest text-sm uppercase">
+                                            Component Under Construction
+                                        </p>
+                                        <div className="mt-8 inline-block px-6 py-2 rounded-full bg-white/5 border border-white/10 text-[10px] font-black text-white/20 uppercase tracking-[0.2em]">
+                                            Estimated Release: Q3 2026
+                                        </div>
+                                    </div>
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -433,15 +464,9 @@ function AccountContent() {
     );
 }
 
-import { Suspense } from 'react';
-
 export default function AccountPage() {
     return (
-        <Suspense fallback={
-            <div className="min-h-screen bg-[#09090b] flex items-center justify-center p-6">
-                <Loader2 className="w-8 h-8 text-[#1ed760] animate-spin" aria-hidden="true" />
-            </div>
-        }>
+        <Suspense fallback={<PremiumLoader fullScreen />}>
             <AccountContent />
         </Suspense>
     );
