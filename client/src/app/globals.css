@@ -55,20 +55,6 @@ body {
   scroll-behavior: smooth;
 }
 
-/* Styled scrollbar to match theme */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #000000;
-}
-::-webkit-scrollbar-thumb {
-  background: #D94A38;
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #E8E3D9;
-}
 
 /* Hide scrollbar for IE, Edge and Firefox */
 html {

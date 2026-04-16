@@ -81,12 +81,12 @@ export function BackgroundPaths({
                     className="max-w-4xl mx-auto"
                 >
                     {subtitle && (
-                        <div className="inline-block mb-6 px-4 py-1.5 border border-white/20 rounded-full text-xs uppercase tracking-[0.3em] text-white/70 backdrop-blur-sm">
+                        <div className="inline-block mb-4 sm:mb-6 px-3 sm:px-4 py-1.5 border border-white/20 rounded-full text-[9px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] text-white/70 backdrop-blur-sm">
                             {subtitle}
                         </div>
                     )}
 
-                    <h1 className="text-5xl sm:text-7xl md:text-8xl font-bold mb-8 tracking-tighter">
+                    <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 sm:mb-8 tracking-tighter px-2">
                         {words.map((word, wordIndex) => (
                             <span
                                 key={wordIndex}
@@ -124,7 +124,7 @@ export function BackgroundPaths({
                         <Link href="/dashboard">
                             <Button
                                 variant="ghost"
-                                className="rounded-[1.15rem] px-8 py-6 text-lg font-semibold backdrop-blur-md
+                                className="rounded-[1.15rem] px-6 py-4 sm:px-8 sm:py-6 text-base sm:text-lg font-semibold backdrop-blur-md
                                 bg-white/95 hover:bg-white/100 dark:bg-black/95 dark:hover:bg-black/100
                                 text-black dark:text-white transition-all duration-300
                                 group-hover:-translate-y-0.5 border border-black/10 dark:border-white/10

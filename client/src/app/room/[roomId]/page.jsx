@@ -25,6 +25,7 @@ import { useSyncStore } from "../../../lib/syncStore";
 import { getApiUrl } from "../../../lib/config";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
+import MobileRoom from "./MobileRoom";
 import "./dashboard.css";
 
 // --- 3D Background Component ---
@@ -110,6 +111,15 @@ export default function DashboardPage() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [clientId, setClientId] = useState("default-client");
     const [mounted, setMounted] = useState(false);
+
+    const [isMobile, setIsMobile] = useState(false);
+
+    useEffect(() => {
+        const checkMobile = () => setIsMobile(window.innerWidth < 768);
+        checkMobile();
+        window.addEventListener('resize', checkMobile);
+        return () => window.removeEventListener('resize', checkMobile);
+    }, []);
 
     useEffect(() => {
         // Initialize Browser Autoplay Policy Manager
@@ -229,6 +239,8 @@ export default function DashboardPage() {
         isRepeat,
         toggleShuffle,
         toggleRepeat,
+        nextTrack,
+        prevTrack,
         // CHANGE: Added permissions from server
         permissions,
         updatePermissions,
@@ -520,6 +532,53 @@ export default function DashboardPage() {
             <div className="w-12 h-12 border-4 border-[#1ed760]/20 border-t-[#1ed760] rounded-full animate-spin" />
         </div>
     );
+
+    if (isMobile) {
+        return (
+            <MobileRoom 
+                roomCode={roomCode}
+                clientId={clientId}
+                user={user}
+                audioSources={audioSources}
+                playbackState={playbackState}
+                listeners={listeners}
+                messages={messages}
+                sendMessage={sendMessage}
+                ntpStats={ntpStats}
+                playQueue={playQueue}
+                togglePlayback={togglePlayback}
+                isPlaying={isPlaying}
+                currentTrack={currentTrack}
+                uiPosition={uiPosition}
+                permissions={permissions}
+                launchReaction={launchReaction}
+                globalVolume={globalVolume}
+                updateGlobalVolume={updateGlobalVolume}
+                ytInput={ytInput}
+                setYtInput={setYtInput}
+                handleYouTubeSearch={handleYouTubeSearch}
+                handleYouTubeAdd={handleYouTubeAdd}
+                uploading={uploading}
+                isSearching={isSearching}
+                searchResults={searchResults}
+                isHost={isHost}
+                roomPermissions={roomPermissions}
+                emojis={emojis}
+                canControlPlay={canControlPlay}
+                nextTrack={nextTrack}
+                prevTrack={prevTrack}
+                toggleShuffle={toggleShuffle}
+                toggleRepeat={toggleRepeat}
+                updatePermissions={updatePermissions}
+                mounted={mounted}
+                qrDataUrl={qrDataUrl}
+                handleCopyQR={handleCopyQR}
+                sliderVolume={sliderVolume}
+                setSliderVolume={setSliderVolume}
+                isDraggingVolume={isDraggingVolume}
+            />
+        );
+    }
 
     return (
         <div className="dashboard_root relative">

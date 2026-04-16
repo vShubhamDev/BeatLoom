@@ -448,10 +448,10 @@ export const SignInPage = ({ className }) => {
         <div className="absolute top-0 left-0 right-0 h-1/3 bg-gradient-to-b from-black to-transparent" />
       </div>
 
-      <div className="relative z-10 flex flex-col flex-1">
-        <div className="flex flex-1 flex-col lg:flex-row ">
-          <div className="flex-1 flex flex-col justify-center items-center">
-            <div className="w-full mt-[150px] max-w-sm">
+      <div className="relative z-10 flex flex-col flex-1 px-6 sm:px-10">
+        <div className="flex flex-1 flex-col lg:flex-row">
+          <div className="flex-1 flex flex-col justify-center items-center w-full">
+            <div className="w-full mt-24 mb-12 lg:mt-[150px] max-w-sm pb-10">
               <AnimatePresence mode="wait">
                 {step === "email" ? (
                   <motion.div
@@ -840,10 +840,10 @@ export const SignUpPage = ({ className }) => {
         <div className="absolute top-0 left-0 right-0 h-1/3 bg-gradient-to-b from-black to-transparent" />
       </div>
 
-      <div className="relative z-10 flex flex-col flex-1">
-        <div className="flex flex-1 flex-col lg:flex-row ">
-          <div className="flex-1 flex flex-col justify-center items-center">
-            <div className="w-full mt-[150px] max-w-sm">
+      <div className="relative z-10 flex flex-col flex-1 px-6 sm:px-10">
+        <div className="flex flex-1 flex-col lg:flex-row">
+          <div className="flex-1 flex flex-col justify-center items-center w-full">
+            <div className="w-full mt-24 mb-12 lg:mt-[150px] max-w-sm pb-10">
               <AnimatePresence mode="wait">
                 {step === "register" ? (
                   <motion.div
