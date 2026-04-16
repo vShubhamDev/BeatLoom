@@ -13,6 +13,7 @@ server/uploads/
 *.wav
 *.m4a
 *.webm
+graphify-out/
 
 # Next.js build output
 client/.next/

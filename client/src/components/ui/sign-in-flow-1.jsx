@@ -306,6 +306,84 @@ export const SignInPage = ({ className }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const handleGoogleCallback = async (response) => {
+    try {
+      setIsLoading(true);
+      setError("");
+      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const res = await fetch(`${apiUrl}/api/auth/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: response.credential }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Google login failed");
+
+      localStorage.setItem("token", data.accessToken || "");
+      
+      setReverseCanvasVisible(true);
+      setTimeout(() => setInitialCanvasVisible(false), 50);
+      setTimeout(() => {
+        setStep("success");
+        setTimeout(() => window.location.href = "/dashboard", 1000);
+      }, 1500);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const initGoogle = async (retryCount = 0) => {
+      try {
+        const { getGoogleClientId, getApiUrl } = await import("../../lib/config.js");
+        let clientId = getGoogleClientId();
+        
+        if (!clientId) {
+          try {
+            const apiUrl = getApiUrl();
+            const res = await fetch(`${apiUrl}/api/auth/config`);
+            if (res.ok) {
+              const data = await res.json();
+              clientId = data.googleClientId;
+            }
+          } catch (err) {}
+        }
+
+        const googleScriptLoaded = typeof window !== "undefined" && !!window.google;
+
+        if (googleScriptLoaded && clientId) {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleGoogleCallback,
+          });
+
+          const btnContainer = document.getElementById("google-signin-btn");
+          if (btnContainer) {
+            window.google.accounts.id.renderButton(btnContainer, {
+              type: "standard",
+              theme: "filled_black",
+              size: "large",
+              text: "continue_with",
+              shape: "pill",
+              width: btnContainer.offsetWidth || 350,
+            });
+          }
+        } else if (retryCount < 10) {
+          setTimeout(() => initGoogle(retryCount + 1), 500);
+        }
+      } catch (err) {
+        console.error("Google init error:", err);
+      }
+    };
+
+    if (step === "email") {
+      initGoogle();
+    }
+  }, [step]);
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!email || !password) return;
@@ -491,10 +569,14 @@ export const SignInPage = ({ className }) => {
                         </button>
                       </div>
 
-                      <button className="backdrop-blur-[2px] w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full py-3 px-4 transition-colors">
-                        <span className="text-lg">G</span>
-                        <span>Continue with Google</span>
-                      </button>
+                      <div id="google-signin-btn" className="w-full min-h-[44px] flex justify-center items-center overflow-hidden rounded-full transition-all duration-300 hover:opacity-90">
+                        {/* Google button will render here */}
+                        <button className="backdrop-blur-[2px] w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full py-3 px-4 transition-colors">
+                          <span className="text-lg">G</span>
+                          <span>Continue with Google</span>
+                        </button>
+                      </div>
+
 
                       <div className="flex items-center gap-4">
                         <div className="h-px bg-white/10 flex-1" />

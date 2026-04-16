@@ -107,3 +107,11 @@ export const resetPassword = async (req, res) => {
 export const getMe = async (req, res) => {
   res.status(200).json({ success: true, user: req.user });
 };
+
+export const getAuthConfig = async (req, res) => {
+  res.status(200).json({
+    success: true,
+    googleClientId: process.env.GOOGLE_CLIENT_ID || ""
+  });
+};
+
