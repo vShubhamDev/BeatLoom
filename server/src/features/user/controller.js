@@ -104,6 +104,30 @@ export const resetPassword = async (req, res) => {
   }
 };
 
+export const requestOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+    await userService.requestOTP(email);
+    res.status(200).json({ success: true, message: 'OTP sent to your email' });
+  } catch (err) {
+    logger.error(`Request OTP error: ${err.message}`);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
+export const loginWithOTP = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    const { user, accessToken, refreshToken } = await userService.loginWithOTP(email, otp);
+    
+    setAuthCookies(res, accessToken, refreshToken);
+    res.status(200).json({ success: true, user, accessToken, refreshToken });
+  } catch (err) {
+    logger.error(`OTP Login error: ${err.message}`);
+    res.status(401).json({ success: false, message: err.message });
+  }
+};
+
 export const getMe = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.status(200).json({ success: true, user: req.user });

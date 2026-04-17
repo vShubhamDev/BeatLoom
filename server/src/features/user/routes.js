@@ -14,6 +14,8 @@ const authLimit = rateLimit({
 
 router.post('/register', authLimit, userController.register);
 router.post('/login', authLimit, userController.login);
+router.post('/request-otp', authLimit, userController.requestOTP);
+router.post('/login-otp', authLimit, userController.loginWithOTP);
 router.post('/google', authLimit, userController.googleAuth);
 router.get('/config', userController.getAuthConfig);
 router.post('/refresh', userController.refreshToken);

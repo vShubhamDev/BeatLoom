@@ -82,34 +82,40 @@ export const leaveRoom = ({ socketId, participantId }) => {
       .filter(source => source.type === "local" && source.cloudinaryId)
       .map(source => source.cloudinaryId);
       
-    // Identify tracked YouTube-B2 objects
-    const b2Objects = room.audioSources
-      .filter(source => source.type === "youtube-b2" && source.b2ObjectKey)
-      .map(source => source.b2ObjectKey);
+    if (cloudinaryIds.length > 0) {
+      console.log(`[Room ${roomId}] Scheduling cleanup for ${cloudinaryIds.length} Cloudinary audios in 30 minutes`);
       
-    if (cloudinaryIds.length > 0 || b2Objects.length > 0) {
-      console.log(`[Room ${roomId}] Scheduling cleanup for ${cloudinaryIds.length} Cloudinary audios and ${b2Objects.length} B2 objects in 30 minutes`);
-      
+      const localSources = room.audioSources.filter(source => source.type === "local" && source.cloudinaryId);
+
       // Schedule cleanup for 30 minutes later matching user request (30 min of 1 hr)
       setTimeout(async () => {
         try {
-          if (cloudinaryIds.length > 0) {
+          const Track = (await import("../../models/Track.js")).default;
+          const Playlist = (await import("../../models/Playlist.js")).default;
+
+          if (localSources.length > 0) {
             const { v2: cloudinary } = await import("cloudinary");
             console.log(`[Room ${roomId}] Executing scheduled Cloudinary cleanup...`);
-            for (const publicId of cloudinaryIds) {
-              // Audio files uploaded to cloudinary via auto are flagged as 'video' resource_type
-              await cloudinary.uploader.destroy(publicId, { resource_type: "video" }).catch(() => {});
+            
+            for (const source of localSources) {
+              const track = await Track.findOne({ url: source.url, roomId });
+              let shouldDelete = true;
+              
+              if (track) {
+                const inPlaylist = await Playlist.exists({ "tracks.trackId": track._id });
+                if (inPlaylist) {
+                  shouldDelete = false;
+                  console.log(`[Room ${roomId}] Skipping cleanup for ${source.cloudinaryId} (Saved in Playlist)`);
+                } else {
+                  await Track.findByIdAndDelete(track._id);
+                }
+              }
+              
+              if (shouldDelete) {
+                await cloudinary.uploader.destroy(source.cloudinaryId, { resource_type: "video" }).catch(() => {});
+              }
             }
             console.log(`[Room ${roomId}] Completed Cloudinary cleanup.`);
-          }
-
-          if (b2Objects.length > 0) {
-            const { deleteFromB2 } = await import("../../config/b2.js");
-            console.log(`[Room ${roomId}] Executing scheduled B2 cleanup...`);
-            for (const key of b2Objects) {
-              await deleteFromB2(key).catch(() => {});
-            }
-            console.log(`[Room ${roomId}] Completed B2 cleanup.`);
           }
         } catch (err) {
           console.error(`[Room ${roomId}] Cleanup failed: ${err.message}`);
@@ -180,6 +186,7 @@ export const hasPermission = (room, participantId, action) => {
   const permission = room.permissions?.[action] || 'admin';
   return permission === 'everyone';
 };
+
 
 // CHANGE: Update room permissions (host only)
 export const updatePermissions = ({ room, permissions }) => {

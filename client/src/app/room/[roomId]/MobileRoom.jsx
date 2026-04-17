@@ -90,7 +90,12 @@ export default function MobileRoom({
     handleUploadClick,
     handlePlaylistClick,
     playlists = [],
-    isLoadingPlaylists = false
+    isLoadingPlaylists = false,
+    publicPlaylists = [],
+    isLoadingPublicPlaylists = false,
+    handlePlayPublicPlaylist,
+    selectedPlaylist,
+    setSelectedPlaylist
 }) {
 
     const [activeTab, setActiveTab] = useState("Home");
@@ -360,17 +365,51 @@ export default function MobileRoom({
                             transition={{ type: "spring", stiffness: 300, damping: 25 }}
                             className="px-4 space-y-8 min-h-full origin-top"
                         >
-                            <h1 className="text-3xl font-black tracking-tight mb-2">Listen Now</h1>
-                            <MyLibrary
-                                tracks={audioSources}
-                                currentTrackId={playbackState.audioSource}
-                                isPlaying={isPlaying}
-                                onTrackClick={(track) => {
-                                    const idx = audioSources.findIndex(s => s.url === track.url);
-                                    if (idx !== -1) playQueue(idx);
-                                }}
-                                onPlayPause={togglePlayback}
-                            />
+                            <h1 className="text-3xl font-black tracking-tight mb-2">Welcome back</h1>
+                            
+                            {/* Horizontal scroll for public playlists */}
+                            <div className="relative w-full overflow-hidden">
+                                <div className="flex overflow-x-auto pb-6 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar gap-4">
+                                    {isLoadingPublicPlaylists ? (
+                                        <div className="flex gap-4">
+                                            {[1, 2, 3].map(i => (
+                                                <div key={i} className="w-[140px] h-[180px] shrink-0 bg-white/5 rounded-[2rem] animate-pulse" />
+                                            ))}
+                                        </div>
+                                    ) : publicPlaylists && publicPlaylists.length > 0 ? (
+                                        publicPlaylists.map((playlist, idx) => (
+                                            <div
+                                                key={playlist._id}
+                                                onClick={() => setSelectedPlaylist && setSelectedPlaylist(playlist)}
+                                                className="group relative shrink-0 w-[140px] flex flex-col items-start justify-end p-4 rounded-[2rem] bg-white/5 border border-white/5 aspect-[4/5] active:scale-95 transition-all overflow-hidden snap-start cursor-pointer hover:bg-white/10"
+                                            >
+                                                {playlist.thumbnail ? (
+                                                    <img
+                                                        src={playlist.thumbnail}
+                                                        alt={playlist.name}
+                                                        className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity duration-500"
+                                                    />
+                                                ) : (
+                                                    <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/20 to-black/80" />
+                                                )}
+                                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                                                <div className="relative z-10 w-full">
+                                                    <div className="bg-[#1ed760] text-black w-10 h-10 rounded-full flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(30,215,96,0.4)] transition-all duration-300">
+                                                        <Plus size={20} className="stroke-black stroke-[3px]" />
+                                                    </div>
+                                                    <h3 className="font-bold text-white text-sm leading-tight drop-shadow-md line-clamp-2 mb-1">{playlist.name}</h3>
+                                                    <p className="text-[10px] text-white/60 font-medium uppercase tracking-wider">{playlist.tracks?.length || 0} Tracks</p>
+                                                </div>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="w-full p-8 rounded-[2.5rem] bg-white/5 border border-white/5 text-center flex flex-col items-center">
+                                            <ListMusic size={32} className="text-white/20 mb-3" />
+                                            <p className="text-sm font-bold text-white/40">No public playlists found</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
 
                             <div className="space-y-4">
                                 <h2 className="text-xl font-bold tracking-tight">Synchronized Queue</h2>
@@ -756,7 +795,6 @@ export default function MobileRoom({
                 </div>
             </div>
 
-            {/* Native App Bottom Navigation */}
             <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#0a0a0c]/80 backdrop-blur-[30px] border-t border-white/5 h-[80px] pb-safe flex justify-around items-center px-2">
                 <NavButton tab="Home" name="Home" icon={Home} activeTab={activeTab} setActiveTab={setActiveTab} />
                 <NavButton tab="Search" name="Search" icon={Search} activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -764,6 +802,81 @@ export default function MobileRoom({
                 <NavButton tab="Live Chat" name="Live" icon={MessageCircle} activeTab={activeTab} setActiveTab={setActiveTab} hasUnread={hasUnreadChat} />
                 <NavButton tab="Members" name="Room" icon={Users} activeTab={activeTab} setActiveTab={setActiveTab} />
             </div>
+
+            {/* Playlist Preview Modal */}
+            <AnimatePresence>
+                {selectedPlaylist && (
+                    <motion.div 
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm"
+                        onClick={() => setSelectedPlaylist(null)}
+                    >
+                        <motion.div
+                            initial={{ y: "100%" }}
+                            animate={{ y: 0 }}
+                            exit={{ y: "100%" }}
+                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full sm:w-full sm:max-w-md bg-[#121212] rounded-t-[2rem] sm:rounded-[2rem] overflow-hidden flex flex-col max-h-[85vh] border border-white/10 shadow-2xl"
+                        >
+                            {/* Header Image */}
+                            <div className="relative h-48 sm:h-56 shrink-0 w-full">
+                                {selectedPlaylist.thumbnail ? (
+                                    <img src={selectedPlaylist.thumbnail} alt={selectedPlaylist.name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-[#1ed760]/20 to-black/80" />
+                                )}
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#121212] to-transparent" />
+                                <div className="absolute top-4 right-4">
+                                    <button onClick={() => setSelectedPlaylist(null)} className="p-2 bg-black/40 backdrop-blur-md rounded-full text-white/70 hover:text-white transition">
+                                        <X size={20} />
+                                    </button>
+                                </div>
+                                <div className="absolute bottom-4 left-6 right-6">
+                                    <h2 className="text-2xl font-black text-white leading-tight drop-shadow-lg mb-1">{selectedPlaylist.name}</h2>
+                                    <p className="text-white/60 text-sm font-medium">{selectedPlaylist.tracks?.length || 0} Tracks</p>
+                                </div>
+                            </div>
+                            
+                            {/* Tracks List */}
+                            <div className="flex-1 overflow-y-auto px-2 py-2">
+                                {selectedPlaylist.tracks && selectedPlaylist.tracks.length > 0 ? (
+                                    selectedPlaylist.tracks.map((t, i) => {
+                                        const trackData = t.trackId;
+                                        return (
+                                            <div key={i} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/5 transition-colors">
+                                                <div className="w-8 flex justify-center text-white/40 font-medium text-sm">{i + 1}</div>
+                                                {trackData?.thumbnail ? (
+                                                    <img src={trackData.thumbnail} className="w-10 h-10 rounded object-cover" />
+                                                ) : (
+                                                    <div className="w-10 h-10 rounded bg-white/10 flex items-center justify-center"><Music size={16} className="text-white/40"/></div>
+                                                )}
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-white font-medium text-sm truncate">{trackData?.title || 'Unknown Track'}</p>
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                ) : (
+                                    <div className="p-8 text-center text-white/40 font-medium">No tracks available</div>
+                                )}
+                            </div>
+                            
+                            {/* Action Bar */}
+                            <div className="p-4 bg-[#121212] border-t border-white/5 shrink-0 pb-safe">
+                                <button 
+                                    onClick={() => handlePlayPublicPlaylist(selectedPlaylist._id)}
+                                    className="w-full py-4 rounded-2xl bg-[#1ed760] text-black font-bold text-lg active:scale-[0.98] transition-transform shadow-[0_0_20px_rgba(30,215,96,0.3)]"
+                                >
+                                    Add to Queue
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <style jsx global>{`
                 *::-webkit-scrollbar { display: none !important; }

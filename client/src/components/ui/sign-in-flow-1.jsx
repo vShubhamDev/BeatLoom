@@ -396,6 +396,20 @@ export const SignInPage = ({ className }) => {
 
     try {
       const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      
+      if (loginMethod === "otp") {
+        const res = await fetch(`${apiUrl}/api/auth/request-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to send OTP");
+        
+        setStep("code");
+        return;
+      }
+
       const res = await fetch(`${apiUrl}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -442,17 +456,42 @@ export const SignInPage = ({ className }) => {
       if (index === 5 && value) {
         const isComplete = newCode.every(digit => digit.length === 1);
         if (isComplete) {
-          setReverseCanvasVisible(true);
-
-          setTimeout(() => {
-            setInitialCanvasVisible(false);
-          }, 50);
-
-          setTimeout(() => {
-            setStep("success");
-          }, 2000);
+          const otpCode = newCode.join("");
+          verifyOTP(otpCode);
         }
       }
+    }
+  };
+
+  const verifyOTP = async (otpCode) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const res = await fetch(`${apiUrl}/api/auth/login-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, otp: otpCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Invalid OTP");
+
+      localStorage.setItem("token", data.accessToken || "");
+
+      setReverseCanvasVisible(true);
+      setTimeout(() => setInitialCanvasVisible(false), 50);
+      setTimeout(() => {
+        setStep("success");
+        setTimeout(() => window.location.href = "/dashboard", 1000);
+      }, 1500);
+    } catch (err) {
+      setError(err.message);
+      // Reset code on failure
+      setCode(["", "", "", "", "", ""]);
+      codeInputRefs.current[0]?.focus();
+    } finally {
+      setIsLoading(false);
     }
   };
 

@@ -2,6 +2,8 @@ import User from '../../models/User.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
+import { sendOTPEmail, sendResetEmail } from '../../utils/mail.js';
+import bcrypt from 'bcryptjs';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'beatloom_access_secret_123';
 const REFRESH_SECRET = process.env.REFRESH_SECRET || 'beatloom_refresh_secret_123';
@@ -159,7 +161,53 @@ export const requestPasswordReset = async (email) => {
   await user.save();
 
   console.log(`Password reset token for ${email}: ${resetToken}`);
+  await sendResetEmail(email, resetToken);
   return resetToken; 
+};
+
+export const requestOTP = async (email) => {
+  const user = await User.findOne({ email });
+  if (!user) throw new Error('No account found with this email');
+
+  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const hashedOtp = await bcrypt.hash(otp, 10);
+  
+  user.otp = hashedOtp;
+  user.otpExpires = Date.now() + 5 * 60 * 1000; // 5 minutes
+  await user.save();
+
+  await sendOTPEmail(email, otp);
+};
+
+export const loginWithOTP = async (email, otp) => {
+  const user = await User.findOne({ email });
+  if (!user || !user.otp || !user.otpExpires) {
+    throw new Error('OTP not requested or invalid');
+  }
+
+  if (Date.now() > user.otpExpires) {
+    throw new Error('OTP has expired');
+  }
+
+  const isMatch = await bcrypt.compare(otp, user.otp);
+  if (!isMatch) {
+    throw new Error('Invalid OTP');
+  }
+
+  user.otp = undefined;
+  user.otpExpires = undefined;
+
+  const { accessToken, refreshToken } = generateTokens(user._id);
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + REFRESH_TOKEN_EXPIRY_DAYS);
+
+  user.refreshTokens.push({
+    token: hashToken(refreshToken),
+    expiresAt
+  });
+
+  await user.save();
+  return { user: formatUser(user), accessToken, refreshToken };
 };
 
 export const resetPassword = async (token, newPassword) => {

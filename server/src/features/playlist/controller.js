@@ -171,3 +171,53 @@ export const deletePlaylist = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+import { rooms } from '../room/state.js';
+import { ensureRoom } from '../room/service.js';
+import { getIo } from '../../socket/index.js';
+import { getRoomState } from '../../socket/handlers/room.handler.js';
+
+export const addPlaylistToRoom = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { roomId } = req.body;
+
+    if (!roomId) {
+      return res.status(400).json({ success: false, message: "roomId is required" });
+    }
+
+    const playlist = await Playlist.findById(id).populate('tracks.trackId');
+    if (!playlist) {
+      return res.status(404).json({ success: false, message: "Playlist not found" });
+    }
+
+    const room = ensureRoom(roomId);
+    
+    let addedCount = 0;
+    for (const pt of playlist.tracks) {
+      if (pt.trackId) {
+        const track = pt.trackId;
+        room.audioSources.push({
+          title: track.title,
+          url: track.url,
+          type: track.type,
+          videoId: track.videoId,
+          durationSeconds: track.duration,
+          cloudinaryId: track.cloudinaryId
+        });
+        addedCount++;
+      }
+    }
+
+    // Broadcast update
+    const io = getIo();
+    if (io && rooms[roomId]) {
+      io.to(roomId).emit("sync_state", getRoomState(rooms[roomId]));
+    }
+
+    res.status(200).json({ success: true, message: `Added ${addedCount} tracks to room` });
+  } catch (error) {
+    logger.error(`[ADD_PLAYLIST_TO_ROOM] ${error.message}`);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
