@@ -130,7 +130,6 @@ export default function DashboardPage() {
 
         const fetchMe = async () => {
             try {
-                // Fix import path to be relative
                 const { getApiUrl } = await import("../../../lib/config.js");
                 const apiUrl = getApiUrl();
                 const token = localStorage.getItem("token") || "";
@@ -142,10 +141,10 @@ export default function DashboardPage() {
                 if (response.ok) {
                     const data = await response.json();
                     setUser(data.user);
-                    // Antigravity: Use DB user ID to ensure different accounts are unique even on same browser
                     setClientId(data.user._id);
+                    // Fetch playlists once user is loaded
+                    fetchPlaylists(apiUrl, token);
                 } else {
-                    // Fallback to stored anonymous ID
                     let storedId = sessionStorage.getItem("beatloom_client_id");
                     if (!storedId) {
                         storedId = "client-" + Math.random().toString(36).substring(7);
@@ -155,7 +154,6 @@ export default function DashboardPage() {
                 }
             } catch (e) {
                 console.error("Auth check failed", e);
-                // Fallback to stored anonymous ID
                 let storedId = sessionStorage.getItem("beatloom_client_id");
                 if (!storedId) {
                     storedId = "client-" + Math.random().toString(36).substring(7);
@@ -167,6 +165,25 @@ export default function DashboardPage() {
                 setMounted(true);
             }
         };
+
+        const fetchPlaylists = async (apiUrl, token) => {
+            if (!token) return;
+            setIsLoadingPlaylists(true);
+            try {
+                const res = await fetch(`${apiUrl}/api/playlists`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    setPlaylists(data.playlists);
+                }
+            } catch (error) {
+                console.error("Failed to fetch playlists", error);
+            } finally {
+                setIsLoadingPlaylists(false);
+            }
+        };
+
         fetchMe();
     }, []);
 
@@ -183,6 +200,8 @@ export default function DashboardPage() {
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [uploadFeedback, setUploadFeedback] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
+    const [playlists, setPlaylists] = useState([]);
+    const [isLoadingPlaylists, setIsLoadingPlaylists] = useState(false);
     const isDraggingVolume = useRef(false);
     const [sliderVolume, setSliderVolume] = useState(0.7);
     const [hasUnreadChat, setHasUnreadChat] = useState(false);
@@ -418,7 +437,7 @@ export default function DashboardPage() {
         playlistInputRef.current?.click();
     };
 
-    const uploadLocalFiles = async (files) => {
+    const uploadLocalFiles = async (files, playlistName = null) => {
         const audioFiles = Array.from(files || []).filter((file) => file.type.startsWith("audio/"));
         if (!audioFiles.length) {
             setUploadFeedback("No audio files were selected.");
@@ -434,10 +453,15 @@ export default function DashboardPage() {
                 formData.append("audio", file);
             }
             formData.append("roomId", roomCode);
+            if (playlistName) {
+                formData.append("playlistName", playlistName);
+            }
 
             const socketUrl = getApiUrl();
+            const token = localStorage.getItem('token');
             const res = await fetch(`${socketUrl}/upload`, {
                 method: "POST",
+                headers: token ? { "Authorization": `Bearer ${token}` } : {},
                 body: formData
             });
             const data = await res.json();
@@ -447,7 +471,19 @@ export default function DashboardPage() {
             }
 
             const uploadedCount = Array.isArray(data.files) ? data.files.length : audioFiles.length;
-            setUploadFeedback(`${uploadedCount} track${uploadedCount > 1 ? "s" : ""} added to My Library.`);
+            setUploadFeedback(`${uploadedCount} track${uploadedCount > 1 ? "s" : ""} added to My Library${playlistName ? ` and playlist "${playlistName}"` : ""}.`);
+            
+            // Refresh playlists if one was created
+            if (playlistName) {
+                const apiUrl = getApiUrl();
+                const token = localStorage.getItem("token");
+                fetch(`${apiUrl}/api/playlists`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                }).then(r => r.json()).then(d => {
+                    if (d.success) setPlaylists(d.playlists);
+                });
+            }
+
             setCurrentView("Your Library");
             setActiveItem("Your Library");
         } catch (error) {
@@ -460,7 +496,15 @@ export default function DashboardPage() {
 
     const handlePlaylistChange = async (e) => {
         try {
-            await uploadLocalFiles(e.target.files);
+            const files = e.target.files;
+            if (!files.length) return;
+            
+            // Get folder name from the first file path
+            // webkitRelativePath usually looks like "FolderName/FileName.mp3"
+            const firstFilePath = files[0].webkitRelativePath;
+            const folderName = firstFilePath ? firstFilePath.split('/')[0] : "New Playlist";
+            
+            await uploadLocalFiles(files, folderName);
         } finally {
             e.target.value = null;
         }
@@ -598,6 +642,10 @@ export default function DashboardPage() {
                 isProfileOpen={isProfileOpen}
                 setIsProfileOpen={setIsProfileOpen}
                 setQrDataUrl={setQrDataUrl}
+                handleUploadClick={handleUploadClick}
+                handlePlaylistClick={handlePlaylistClick}
+                playlists={playlists}
+                isLoadingPlaylists={isLoadingPlaylists}
             />
 
         );
@@ -1606,7 +1654,10 @@ export default function DashboardPage() {
                                         <h2 className="text-3xl font-black text-white mb-2">Your Playlists</h2>
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
                                             {/* Create Playlist Card */}
-                                            <div className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden">
+                                            <div 
+                                                onClick={handleUploadClick}
+                                                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                            >
                                                 <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                                                     <Plus size={28} className="text-white/40 group-hover:text-[#1ed760]" />
                                                 </div>
@@ -1614,21 +1665,54 @@ export default function DashboardPage() {
                                             </div>
 
                                             {/* Import Playlist Card */}
-                                            <div className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden">
+                                            <div 
+                                                onClick={handlePlaylistClick}
+                                                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                            >
                                                 <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                                                     <FolderUp size={28} className="text-white/40 group-hover:text-[#1ed760]" />
                                                 </div>
                                                 <h3 className="text-base font-bold text-white pr-2">Import Playlist</h3>
                                             </div>
 
-                                            {/* Favorites Card */}
-                                            <div className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-gradient-to-br from-[#1ed760]/20 to-[#0e4b24]/40 border border-[#1ed760]/20 hover:border-[#1ed760]/40 transition-all cursor-pointer aspect-video overflow-hidden">
-                                                <div className="absolute top-4 right-4 text-[#1ed760]/20 group-hover:text-[#1ed760]/40 transition-colors">
-                                                    <ListMusic size={48} />
+                                            {/* Dynamic Playlists */}
+                                            {playlists.map((playlist) => (
+                                                <div 
+                                                    key={playlist._id}
+                                                    onClick={() => {
+                                                        // For now, just show the songs in this playlist in the console or a toast
+                                                        console.log("Playing playlist:", playlist.name);
+                                                        // Logic to load all tracks from playlist to room
+                                                    }}
+                                                    className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                >
+                                                    <div className="absolute top-4 right-4 text-white/10 group-hover:text-[#1ed760]/40 transition-colors">
+                                                        <ListMusic size={40} />
+                                                    </div>
+                                                    <div className="relative z-10">
+                                                        <h3 className="text-xl font-black text-white truncate max-w-full">{playlist.name}</h3>
+                                                        <p className="text-sm text-white/40 font-bold mt-1">{playlist.tracks?.length || 0} tracks</p>
+                                                    </div>
+                                                    
+                                                    {/* Hover Play Button */}
+                                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
+                                                        <div className="w-16 h-16 rounded-full bg-[#1ed760] flex items-center justify-center shadow-2xl scale-75 group-hover:scale-100 transition-all duration-500">
+                                                            <Play fill="black" size={32} className="ml-1" />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                                <h3 className="text-xl font-black text-white pr-2">My Favorites</h3>
-                                                <p className="text-sm text-white/60 mt-1">0 tracks</p>
-                                            </div>
+                                            ))}
+
+                                            {/* Favorites Card (Fallback/Static) */}
+                                            {!playlists.some(p => p.name === "My Favorites") && (
+                                                <div className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-gradient-to-br from-[#1ed760]/20 to-[#0e4b24]/40 border border-[#1ed760]/20 hover:border-[#1ed760]/40 transition-all cursor-pointer aspect-video overflow-hidden">
+                                                    <div className="absolute top-4 right-4 text-[#1ed760]/20 group-hover:text-[#1ed760]/40 transition-colors">
+                                                        <ListMusic size={48} />
+                                                    </div>
+                                                    <h3 className="text-xl font-black text-white pr-2">My Favorites</h3>
+                                                    <p className="text-sm text-white/40 font-bold mt-1">0 tracks</p>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 

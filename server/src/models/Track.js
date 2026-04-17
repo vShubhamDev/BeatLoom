@@ -6,6 +6,11 @@ const trackSchema = new mongoose.Schema({
     required: true,
     index: true,
   },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    index: true,
+  },
   title: {
     type: String,
     required: true,
@@ -13,6 +18,14 @@ const trackSchema = new mongoose.Schema({
   url: {
     type: String,
     required: true,
+  },
+  thumbnail: {
+    type: String,
+    default: '',
+  },
+  duration: {
+    type: Number, // In seconds
+    default: 0,
   },
   type: {
     type: String,

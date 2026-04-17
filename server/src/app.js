@@ -23,8 +23,11 @@ import { ensureRoom } from "./features/room/service.js";
 import { getIo } from "./socket/index.js";
 import { getRoomState } from "./socket/handlers/room.handler.js";
 import ytSearch from "yt-search";
-import Track from "./models/Track.js";
 import authRoutes from "./features/user/routes.js";
+import playlistRoutes from "./features/playlist/routes.js";
+import { protect } from "./middleware/auth.js";
+import Track from "./models/Track.js";
+import Playlist from "./models/Playlist.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -289,6 +292,7 @@ app.get('/api/search', async (req, res) => {
 
 // ─── Auth Routes ──────────────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
+app.use("/api/playlists", playlistRoutes);
 
 
 // ─── Helper: broadcast room update to all sockets in room ─────────────────
@@ -302,8 +306,31 @@ const broadcastUpdate = (roomId) => {
 // ──────────────────────────────────────────────────────────────────────────
 // POST /upload  — local file upload
 // ──────────────────────────────────────────────────────────────────────────
-app.post("/upload", upload.array("audio", 100), async (req, res) => {
-  const { roomId } = req.body;
+// Middleware to optionally attach user to request without blocking
+const optionalAuth = async (req, res, next) => {
+  let token = null;
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    token = req.headers.authorization.split(' ')[1];
+  } else if (req.cookies.accessToken) {
+    token = req.cookies.accessToken;
+  }
+
+  if (token) {
+    try {
+      const jwt = (await import('jsonwebtoken')).default;
+      const User = (await import('./models/User.js')).default;
+      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'beatloom_access_secret_123');
+      req.user = await User.findById(decoded.id);
+    } catch (err) {
+      // Ignore error for optional auth
+    }
+  }
+  next();
+};
+
+app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) => {
+  const { roomId, playlistName } = req.body;
+  const userId = req.user?._id;
   const files = Array.isArray(req.files) ? req.files : [];
 
   if (!files.length || !roomId) {
@@ -322,14 +349,52 @@ app.post("/upload", upload.array("audio", 100), async (req, res) => {
   broadcastUpdate(roomId);
 
   try {
-    await Track.insertMany(uploadedFiles.map((f) => ({
+    const trackDocs = uploadedFiles.map((f) => ({
       roomId,
+      userId,
       title: f.title,
       url: f.publicUrl,
       type: f.type,
-    })));
+    }));
+    
+    const savedTracks = await Track.insertMany(trackDocs);
+
+    // If playlistName is provided and user is logged in, create/update playlist
+    if (playlistName && userId) {
+      // Find existing playlist or create new one
+      let playlist = await Playlist.findOne({ owner: userId, name: playlistName.trim() });
+      
+      if (!playlist) {
+        playlist = new Playlist({
+          name: playlistName.trim(),
+          owner: userId,
+          tracks: [],
+          isPublic: false
+        });
+      }
+
+      for (const track of savedTracks) {
+        // Only add if not already in playlist
+        if (!playlist.tracks.some(t => t.trackId.toString() === track._id.toString())) {
+          playlist.tracks.push({
+            trackId: track._id,
+            order: playlist.tracks.length,
+            addedAt: new Date()
+          });
+          playlist.totalDuration = (playlist.totalDuration || 0) + (track.duration || 0);
+          
+          // Use first song's thumbnail for playlist if not set
+          if (!playlist.thumbnail && track.thumbnail) {
+            playlist.thumbnail = track.thumbnail;
+          }
+        }
+      }
+
+      await playlist.save();
+      logger.info(`[AUTO_PLAYLIST] Updated/Created playlist "${playlistName}" for user ${userId}`);
+    }
   } catch (error) {
-    logger.warn(`Track DB save skipped: ${error.message}`);
+    logger.warn(`Track/Playlist DB save failed: ${error.message}`);
   }
 
   res.status(200).json({

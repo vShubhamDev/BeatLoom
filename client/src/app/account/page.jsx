@@ -7,45 +7,37 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     ArrowLeft, Camera, User as UserIcon, Mail, Shield, Bell,
     CreditCard, Smartphone, LogOut, ChevronRight, Loader2, AlertCircle,
-    Lock, Key, Fingerprint, Users, Sparkles, CreditCard as CardIcon
+    Lock, Key, Fingerprint, Users, Sparkles, CreditCard as CardIcon, Link2
 } from "lucide-react";
 import PremiumLoader from "../../components/ui/PremiumLoader";
 import { getApiUrl } from "../../lib/config.js";
 
 const TABS = [
     { id: "general", icon: UserIcon, label: "General" },
+    { id: "connected", icon: Link2, label: "Connected" },
     { id: "security", icon: Shield, label: "Security" },
     { id: "notifications", icon: Bell, label: "Notifications" },
     { id: "billing", icon: CreditCard, label: "Billing" },
     { id: "devices", icon: Smartphone, label: "Devices" },
 ];
 
-/** @param {{ icon: React.ComponentType, label: string, active: boolean, onClick: () => void }} props */
-function AccountTab({ icon: Icon, label, active, onClick }) {
+/** @param {{ icon: React.ComponentType, label: string, active: boolean, onClick: () => void, id: string }} props */
+function AccountTab({ icon: Icon, label, active, onClick, id }) {
     return (
         <button
             onClick={onClick}
-            className={`flex items-center justify-between w-full p-4 rounded-[1.25rem] text-sm font-black transition-all duration-500 relative group overflow-hidden ${
+            className={`relative flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-2xl transition-all duration-500 group ${
                 active 
-                    ? "text-black" 
-                    : "text-white/40 hover:text-white"
+                    ? "bg-[#1ed760] text-black shadow-[0_10px_30px_rgba(30,215,96,0.3)]" 
+                    : "text-white/20 hover:text-white/40 hover:bg-white/5"
             }`}
-            aria-current={active ? "page" : undefined}
+            aria-label={label}
+            title={label}
         >
-            {active && (
-                <motion.div 
-                    layoutId="activeTabBg"
-                    className="absolute inset-0 bg-[#1ed760] shadow-[0_10px_30px_rgba(30,215,96,0.3)]"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                />
-            )}
-            <div className="flex items-center gap-3 relative z-10">
-                <Icon size={18} className={`${active ? "text-black" : "text-white/20"} transition-colors duration-500`} aria-hidden="true" />
-                <span className="tracking-tight">{label}</span>
-            </div>
-            {active && <ChevronRight size={14} className="text-black/40 relative z-10" aria-hidden="true" />}
-            {!active && (
-                <div className="absolute inset-0 bg-white/0 group-hover:bg-white/[0.03] transition-colors" />
+            {id === "connected" ? (
+                <span className={`font-black text-lg ${active ? "text-black" : "text-white/20 group-hover:text-white/40"}`}>G</span>
+            ) : (
+                <Icon size={24} className="transition-transform duration-500 group-active:scale-90" aria-hidden="true" />
             )}
         </button>
     );
@@ -77,7 +69,7 @@ function AccountContent() {
     const router = useRouter();
     const tabFromUrl = searchParams.get("tab");
     const [activeTab, setActiveTab] = useState(() => {
-        const validTabs = ["general", "security", "notifications", "billing", "devices"];
+        const validTabs = ["general", "connected", "security", "notifications", "billing", "devices"];
         return validTabs.includes(tabFromUrl) ? tabFromUrl : "general";
     });
     const [user, setUser] = useState(null);
@@ -270,17 +262,18 @@ function AccountContent() {
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.1 }}
-                        className="lg:col-span-3 order-1 lg:order-1"
+                        className="lg:col-span-12 order-1"
                         aria-label="Account settings navigation"
                     >
-                        <div className="sticky top-12">
-                            <div className="bg-white/[0.03] border border-white/10 rounded-[2.5rem] md:rounded-[3rem] p-3 backdrop-blur-3xl shadow-2xl relative overflow-hidden group">
-                                <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
-                                
-                                <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 no-scrollbar relative z-10">
+                        <div className="bg-white/[0.03] border border-white/10 rounded-[2.5rem] md:rounded-[3rem] p-4 backdrop-blur-3xl shadow-2xl relative overflow-hidden group mb-12">
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#1ed760]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+                            
+                            <div className="flex flex-wrap items-center justify-between gap-6 relative z-10 px-2">
+                                <div className="flex gap-2 md:gap-4 overflow-x-auto no-scrollbar py-2">
                                     {TABS.map(tab => (
                                         <AccountTab 
                                             key={tab.id}
+                                            id={tab.id}
                                             icon={tab.icon} 
                                             label={tab.label} 
                                             active={activeTab === tab.id}
@@ -289,22 +282,19 @@ function AccountContent() {
                                     ))}
                                 </div>
                                 
-                                <div className="hidden lg:block h-px bg-white/5 my-6 mx-6" />
-                                
                                 <button 
                                     onClick={handleSignOut}
-                                    className="flex items-center gap-3 w-full p-4 rounded-[1.5rem] text-sm font-black text-red-500/60 hover:text-red-400 hover:bg-red-500/10 transition-all group relative overflow-hidden"
+                                    className="flex items-center gap-3 px-6 py-4 rounded-2xl text-sm font-black text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-all group relative overflow-hidden"
                                 >
-                                    <div className="absolute inset-0 bg-red-500/0 group-hover:bg-red-500/5 transition-colors" />
                                     <LogOut size={18} className="group-hover:translate-x-1 transition-transform relative z-10" aria-hidden="true" />
-                                    <span className="relative z-10 tracking-tight">Sign Out</span>
+                                    <span className="relative z-10 tracking-tight uppercase">Sign Out</span>
                                 </button>
                             </div>
                         </div>
                     </motion.nav>
 
                     {/* Main Content */}
-                    <main className="lg:col-span-9 order-1 lg:order-2">
+                    <main className="lg:col-span-12 order-2">
                         <AnimatePresence mode="wait">
                             {activeTab === "general" ? (
                                 <motion.div
@@ -347,34 +337,34 @@ function AccountContent() {
                                                     <div className="space-y-4">
                                                         <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.4em] ml-2">Display Name</label>
                                                         <div className="relative group/input">
-                                                            <div className="absolute inset-0 bg-[#1ed760]/5 rounded-3xl blur-2xl opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
-                                                            <div className="relative flex items-center bg-black/40 border border-white/5 rounded-[1.75rem] focus-within:border-[#1ed760]/40 focus-within:bg-black/80 transition-all duration-500 h-20 px-8">
-                                                                <UserIcon size={20} className="text-white/20 mr-4" />
-                                                                <input 
-                                                                    type="text" 
-                                                                    value={formData.fullName}
-                                                                    onChange={(e) => handleInputChange("fullName", e.target.value)}
-                                                                    className="w-full bg-transparent text-lg font-black outline-none text-white placeholder:text-white/10"
-                                                                    placeholder="Your full name"
-                                                                />
-                                                            </div>
+                                                            <div className="absolute inset-0 bg-[#1ed760]/5 rounded-[1.5rem] md:rounded-3xl blur-2xl opacity-0 group-focus-within/input:opacity-100 transition-all duration-700" />
+                                                            <input 
+                                                                type="text"
+                                                                value={formData.fullName}
+                                                                onChange={(e) => {
+                                                                    setFormData({ ...formData, fullName: e.target.value });
+                                                                    setHasChanges(true);
+                                                                }}
+                                                                className="w-full bg-white/[0.03] border border-white/5 focus:border-[#1ed760]/40 rounded-[1.5rem] md:rounded-3xl p-4 md:p-6 outline-none transition-all duration-500 font-bold placeholder:text-white/10 group-focus-within/input:bg-black/40 group-focus-within/input:shadow-[0_0_30px_rgba(30,215,96,0.05)]"
+                                                                placeholder="Enter your name"
+                                                            />
                                                         </div>
                                                     </div>
 
                                                     <div className="space-y-4">
                                                         <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.4em] ml-2">Email Identity</label>
                                                         <div className="relative group/input">
-                                                            <div className="absolute inset-0 bg-blue-500/5 rounded-3xl blur-2xl opacity-0 group-focus-within/input:opacity-100 transition-opacity" />
-                                                            <div className="relative flex items-center bg-black/40 border border-white/5 rounded-[1.75rem] focus-within:border-blue-400/40 focus-within:bg-black/80 transition-all duration-500 h-20 px-8">
-                                                                <Mail size={20} className="text-white/20 mr-4" />
-                                                                <input 
-                                                                    type="email" 
-                                                                    value={formData.email}
-                                                                    onChange={(e) => handleInputChange("email", e.target.value)}
-                                                                    className="w-full bg-transparent text-lg font-black outline-none text-white placeholder:text-white/10"
-                                                                    placeholder="name@email.com"
-                                                                />
-                                                            </div>
+                                                            <div className="absolute inset-0 bg-blue-500/5 rounded-[1.5rem] md:rounded-3xl blur-2xl opacity-0 group-focus-within/input:opacity-100 transition-all duration-700" />
+                                                            <input 
+                                                                type="email"
+                                                                value={formData.email}
+                                                                onChange={(e) => {
+                                                                    setFormData({ ...formData, email: e.target.value });
+                                                                    setHasChanges(true);
+                                                                }}
+                                                                className="w-full bg-white/[0.03] border border-white/5 focus:border-[#1ed760]/40 rounded-[1.5rem] md:rounded-3xl p-4 md:p-6 outline-none transition-all duration-500 font-bold placeholder:text-white/10 group-focus-within/input:bg-black/40 group-focus-within/input:shadow-[0_0_30px_rgba(30,215,96,0.05)]"
+                                                                placeholder="name@email.com"
+                                                            />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -436,6 +426,40 @@ function AccountContent() {
                                 </motion.div>
                             ) : (
                                 <>
+                                    {activeTab === "connected" && (
+                                        <motion.div
+                                            key="connected"
+                                            initial={{ opacity: 0, y: 20 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -20 }}
+                                            className="bg-white/[0.02] backdrop-blur-3xl border border-white/10 rounded-[3rem] p-10 md:p-14 shadow-2xl relative overflow-hidden"
+                                        >
+                                            <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
+                                                <Link2 size={200} />
+                                            </div>
+                                            
+                                            <div className="relative z-10">
+                                                <h2 className="text-4xl font-black mb-10">Connected <span className="text-white/20">Accounts</span></h2>
+                                                
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                                    <div className="group/sec p-8 bg-black/40 border border-white/5 rounded-3xl hover:border-[#1ed760]/30 transition-all duration-500">
+                                                        <div className="flex items-center gap-6 mb-6">
+                                                            <div className="w-14 h-14 bg-white/5 rounded-2xl flex items-center justify-center group-hover/sec:bg-[#1ed760]/10 transition-colors">
+                                                                <span className="text-2xl font-black text-white/40 group-hover/sec:text-[#1ed760]">G</span>
+                                                            </div>
+                                                            <div>
+                                                                <h3 className="text-xl font-bold">Google Login</h3>
+                                                                <p className="text-white/20 text-xs">Primary sync method</p>
+                                                            </div>
+                                                        </div>
+                                                        <p className="text-white/40 text-sm leading-relaxed mb-8">Synchronize your audio library and preferences with your Google identity.</p>
+                                                        <button className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl text-sm font-black hover:bg-white hover:text-black transition-all">Link Account</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+
                                     {activeTab === "security" && (
                                         <motion.div
                                             key="security"

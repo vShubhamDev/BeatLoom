@@ -86,7 +86,11 @@ export default function MobileRoom({
     setIsQROpen,
     isProfileOpen,
     setIsProfileOpen,
-    setQrDataUrl
+    setQrDataUrl,
+    handleUploadClick,
+    handlePlaylistClick,
+    playlists = [],
+    isLoadingPlaylists = false
 }) {
 
     const [activeTab, setActiveTab] = useState("Home");
@@ -507,23 +511,49 @@ export default function MobileRoom({
                                     <h3 className="text-xl font-black text-white leading-tight">Liked<br />Songs</h3>
                                     <p className="text-xs font-bold text-white/70 mt-1">0 tracks</p>
                                 </div>
-                                <div className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all">
+                                <div 
+                                    onClick={handleUploadClick}
+                                    className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all cursor-pointer"
+                                >
                                     <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3 text-white/50">
                                         <Plus size={24} />
                                     </div>
                                     <h3 className="text-sm font-bold text-white/70">Add New</h3>
                                 </div>
+
+                                {/* User Playlists in Grid */}
+                                {playlists.map(playlist => (
+                                    <div 
+                                        key={playlist._id}
+                                        className="group relative flex flex-col items-start justify-end p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all overflow-hidden"
+                                    >
+                                        <div className="absolute top-3 right-3 text-[#1ed760]/20">
+                                            <ListMusic size={24} />
+                                        </div>
+                                        <h3 className="text-base font-bold text-white truncate w-full">{playlist.name}</h3>
+                                        <p className="text-[10px] font-bold text-white/40">{playlist.tracks?.length || 0} tracks</p>
+                                        
+                                        {/* Simple overlay for mobile active state */}
+                                        <div className="absolute inset-0 bg-[#1ed760]/10 opacity-0 active:opacity-100 transition-opacity" />
+                                    </div>
+                                ))}
                             </div>
 
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-lg font-bold text-white">Local Uploads</h2>
-                                    <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1ed760]/10 text-[#1ed760] font-bold text-[11px] uppercase tracking-wider active:bg-[#1ed760]/20 transition-all">
-                                        <Upload size={12} /> Upload
+                                    <button 
+                                        onClick={handlePlaylistClick}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1ed760]/10 text-[#1ed760] font-bold text-[11px] uppercase tracking-wider active:bg-[#1ed760]/20 transition-all"
+                                    >
+                                        <FolderUp size={12} /> Import
                                     </button>
                                 </div>
-                                <div className="text-center py-12 bg-white/5 rounded-3xl border border-dashed border-white/10 text-white/30 text-sm font-medium">
-                                    No local files synced.
+                                <div 
+                                    onClick={handleUploadClick}
+                                    className="text-center py-12 bg-white/5 rounded-3xl border border-dashed border-white/10 text-white/30 text-sm font-medium cursor-pointer hover:bg-white/[0.07] transition-colors"
+                                >
+                                    {audioSources.length === 0 ? "No local files synced. Tap to upload." : "Tap to add more tracks"}
                                 </div>
                             </div>
                         </motion.div>
