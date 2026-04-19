@@ -346,7 +346,12 @@ export const SignInPage = ({ className }) => {
       try {
         let clientId = getGoogleClientId();
         
-        // Fallback: fetch from server if not in env
+        // Check cache first for speed
+        if (!clientId && typeof window !== "undefined") {
+          clientId = localStorage.getItem("beatloom_google_client_id");
+        }
+        
+        // Fallback: fetch from server if not in env or cache
         if (!clientId) {
           try {
             const apiUrl = getApiUrl();
@@ -371,8 +376,6 @@ export const SignInPage = ({ className }) => {
 
           const btnContainer = document.getElementById("google-signin-btn");
           if (btnContainer) {
-            // We use a fixed width or calculate based on a non-hidden parent
-            // to avoid the 0-width bug when container is hidden.
             const containerWidth = btnContainer.parentElement?.offsetWidth || 350;
             
             window.google.accounts.id.renderButton(btnContainer, {
@@ -383,11 +386,19 @@ export const SignInPage = ({ className }) => {
               shape: "pill",
               width: Math.min(containerWidth, 400),
             });
+
+            // If we have a cached client ID, we might have already initialized.
+            // But we call renderButton anyway to ensure it's there.
             setGoogleLoaded(true);
+            
+            // Cache the client ID for subsequent instant loads
+            if (clientId && typeof window !== "undefined") {
+              localStorage.setItem("beatloom_google_client_id", clientId);
+            }
           }
-        } else if (retryCount < 15) {
-          // More aggressive retry at start, then slower
-          const delay = retryCount < 5 ? 200 : 1000;
+        } else if (retryCount < 20) {
+          // More aggressive retry for the first few attempts
+          const delay = retryCount < 10 ? 100 : 500;
           retryTimer = setTimeout(() => initGoogle(retryCount + 1), delay);
         }
       } catch (err) {
@@ -641,10 +652,10 @@ export const SignInPage = ({ className }) => {
                         />
                         
                         {!googleLoaded && (
-                          <div className="w-full animate-pulse">
-                            <button className="w-full flex items-center justify-center gap-2 bg-white/5 text-white/40 border border-white/10 rounded-full py-3 px-4 cursor-wait">
-                              <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
-                              <span>Loading Google Login...</span>
+                          <div className="w-full">
+                            <button className="w-full flex items-center justify-center gap-3 bg-white/5 text-white/60 border border-white/10 rounded-full py-2.5 px-4 cursor-default transition-all duration-300">
+                              <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+                              <span className="text-sm font-medium tracking-tight">Continue with Google</span>
                             </button>
                           </div>
                         )}

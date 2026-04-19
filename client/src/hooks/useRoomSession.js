@@ -443,6 +443,32 @@ export function useRoomSession({ roomId, clientId, username }) {
     setPendingYtSource(null);
   }, []);
 
+  // --- FIX: Client-side auto-next fallback ---
+  // Why: When a track ends locally, the client notifies the server to move to the next track.
+  // We use permission checks to ensure only authorized users (or host) trigger the transition to avoid race conditions.
+  useEffect(() => {
+    if (!audioPlayer) return;
+
+    audioPlayer.onEnd = (track) => {
+      console.log("[AudioPlayer] Track ended locally:", track);
+      
+      // We only want the host (or someone with skip permissions) to trigger the next track
+      // to avoid multiple clients all hitting the 'next' event at once.
+      const self = listeners.find(u => u.participantId === clientId || u.socketId === socket?.id);
+      const isHost = self?.isAdmin;
+      const canSkip = isHost || permissions?.skipControl === 'everyone';
+
+      if (canSkip && socket?.connected) {
+        console.log("[useRoomSession] Auto-triggering next track (Client Fallback)");
+        socket.emit("next_track", { roomId });
+      }
+    };
+
+    return () => {
+      audioPlayer.onEnd = null;
+    };
+  }, [audioPlayer, socket, roomId, listeners, clientId, permissions]);
+
   return {
     socket,
     isConnected,

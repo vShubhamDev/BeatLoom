@@ -154,9 +154,9 @@ export const Player = ({
           {/* Play/Pause */}
           <button
             onClick={handlePlayPause}
-            disabled={!currentTrack || !canControl}
+            disabled={!currentTrack || (!canControl && roomPermissions.pauseControl !== 'everyone')}
             className={`bg-white text-black rounded-full p-3.5 md:p-2 hover:scale-105 transition-transform duration-200 focus:outline-none relative shadow-lg ${
-              (!currentTrack || !canControl) && "opacity-50 cursor-not-allowed"
+              (!currentTrack || (!canControl && roomPermissions.pauseControl !== 'everyone')) && "opacity-50 cursor-not-allowed"
             }`}
             title="Play/Pause (Global Sync)"
           >

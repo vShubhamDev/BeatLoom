@@ -123,6 +123,9 @@ export const leaveRoom = ({ socketId, participantId }) => {
       }, 30 * 60 * 1000); // 30 minutes delay
     }
 
+    if (room.autoNextTimeout) {
+      clearTimeout(room.autoNextTimeout);
+    }
     delete rooms[roomId]; // Cleanup empty room
     return { roomId, wasDeleted: true };
   }

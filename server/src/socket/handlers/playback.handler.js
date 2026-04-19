@@ -53,22 +53,39 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
 
     // Broadcast precise "play" command to ALL clients in room
     io.to(roomId).emit("play", { ...playPayload, roomId });
+
+    // --- FIX: Auto-next logic on server side ---
+    // Why: To ensure the room moves to the next song even if clients drift or fail to signal.
+    const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
+    if (currentSource && currentSource.durationSeconds > 0) {
+        // Clear any existing auto-next timer
+        if (room.autoNextTimeout) {
+            clearTimeout(room.autoNextTimeout);
+            delete room.autoNextTimeout;
+        }
+
+        // Calculate when the song should end (duration + sync buffer)
+        const durationMs = currentSource.durationSeconds * 1000;
+        // startTime is in the future. We wait until that time + duration + small buffer.
+        const delayToNext = (playPayload.startTime - Date.now()) + durationMs + 1500; 
+
+        room.autoNextTimeout = setTimeout(() => {
+            const r = rooms[roomId];
+            // Only trigger if we are still in "playing" state and haven't manually changed the song
+            if (r && r.isPlaying && r.currentAudio === currentSource.url) {
+                logger.info(`[AUTO_NEXT] Track ended automatically in room=${roomId}. Moving to next...`);
+                triggerNextTrack(roomId);
+            }
+        }, delayToNext);
+    }
   };
 
-  // ── play (permission-based) ─────────────────────────────────────────────
-  // CHANGE: Now checks playControl permission instead of just host
-  socket.on("play", ({ roomId, currentAudio, position }, ack) => {
+  /**
+   * Initiate play sequence: Phase 1 of synchronization.
+   */
+  const initiatePlay = (roomId, currentAudio, position = 0) => {
     const room = rooms[roomId];
-    if (!room) {
-      if (ack) ack({ success: false, message: "Room not found" });
-      return;
-    }
-
-    // CHANGE: Check playControl permission - host always allowed
-    if (!checkPermission(room, 'playControl')) {
-      if (ack) ack({ success: false, message: "You don't have permission to play" });
-      return;
-    }
+    if (!room) return;
 
     // Cancel any in-flight pending play
     if (room.pendingPlay?.timeout) {
@@ -79,11 +96,10 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     room.pendingPlay = {
       audioSource: currentAudio ?? room.currentAudio,
       position: position ?? 0,
-      loadedClients: new Set(), // will be filled by "audio_source_loaded"
+      loadedClients: new Set(),
       timeout: null,
     };
 
-    // Broadcast load request to all sockets in the room
     const currentSource = room.audioSources.find(s => s.url === room.pendingPlay.audioSource);
     io.to(roomId).emit("load_audio_source", {
       audioSource: room.pendingPlay.audioSource,
@@ -91,19 +107,70 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
       position: room.pendingPlay.position,
     });
 
-    // Phase 2: Safety timeout — play even if some clients don't respond
+    // Phase 2: Safety timeout
     room.pendingPlay.timeout = setTimeout(() => {
       const liveRoom = rooms[roomId];
       if (liveRoom?.pendingPlay) {
-        const loaded = liveRoom.pendingPlay.loadedClients.size;
-        const total = liveRoom.users.length;
-        logger.warn(`[LOAD_TIMEOUT] room=${roomId} only ${loaded}/${total} clients ready — forcing play`);
+        logger.warn(`[LOAD_TIMEOUT] room=${roomId} forcing play after timeout`);
         executePlay(liveRoom, roomId);
       }
     }, LOAD_WAIT_TIMEOUT_MS);
+  };
 
-    logger.info(`[LOAD_START] room=${roomId} waiting for ${room.users.length} clients to load...`);
-    if (ack) ack({ success: true, message: "Loading audio on all devices..." });
+  /**
+   * Logic to determine and play the next track.
+   */
+  const triggerNextTrack = (roomId) => {
+    const room = rooms[roomId];
+    if (!room) return;
+
+    const currentIdx = room.audioSources.findIndex(s => s.url === room.currentAudio);
+    let nextIdx = -1;
+
+    if (room.isShuffle && room.audioSources.length > 1) {
+        // Random pick excluding current
+        do {
+            nextIdx = Math.floor(Math.random() * room.audioSources.length);
+        } while (nextIdx === currentIdx);
+    } else {
+        nextIdx = currentIdx + 1;
+        // If we hit the end, check if we should repeat the list
+        if (nextIdx >= room.audioSources.length) {
+            nextIdx = room.isRepeat ? 0 : -1;
+        }
+    }
+
+    if (nextIdx >= 0 && nextIdx < room.audioSources.length) {
+        const nextSource = room.audioSources[nextIdx];
+        initiatePlay(roomId, nextSource.url, 0);
+    } else {
+        // No more tracks to play
+        const payload = roomService.pause({ room });
+        io.to(roomId).emit("pause", { ...payload, roomId });
+        
+        // Clear auto-next timer if any
+        if (room.autoNextTimeout) {
+            clearTimeout(room.autoNextTimeout);
+            delete room.autoNextTimeout;
+        }
+    }
+  };
+
+  // ── play (permission-based) ─────────────────────────────────────────────
+  socket.on("play", ({ roomId, currentAudio, position }, ack) => {
+    const room = rooms[roomId];
+    if (!room) {
+      if (ack) ack({ success: false, message: "Room not found" });
+      return;
+    }
+
+    if (!checkPermission(room, 'playControl')) {
+      if (ack) ack({ success: false, message: "No permission" });
+      return;
+    }
+
+    initiatePlay(roomId, currentAudio, position);
+    if (ack) ack({ success: true });
   });
 
   // ── audio_source_loaded (client signals it is ready) ────────────────────
@@ -115,11 +182,7 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const loaded = room.pendingPlay.loadedClients.size;
     const total = room.users.length;
 
-    logger.info(`[LOADED] room=${roomId} socket=${socket.id} (${loaded}/${total})`);
-
-    // Phase 3: All clients ready → execute immediately
     if (loaded >= total) {
-      logger.info(`[ALL_LOADED] room=${roomId} — starting synchronized playback`);
       executePlay(room, roomId);
     }
   });
@@ -162,13 +225,16 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    // CHANGE: Everyone can pause - no permission check needed
-    // hasPermission already returns true for pause action
-
-    // Cancel any pending play
+    // Clear any pending play
     if (room.pendingPlay?.timeout) {
       clearTimeout(room.pendingPlay.timeout);
       delete room.pendingPlay;
+    }
+
+    // --- FIX: Clear auto-next timer on pause ---
+    if (room.autoNextTimeout) {
+      clearTimeout(room.autoNextTimeout);
+      delete room.autoNextTimeout;
     }
 
     const payload = roomService.pause({ room });
@@ -208,19 +274,13 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    // CHANGE: Check skipControl permission - host always allowed
     if (!checkPermission(room, 'skipControl')) {
-      if (ack) ack({ success: false, message: "You don't have permission to skip" });
+      if (ack) ack({ success: false, message: "No permission" });
       return;
     }
 
-    const currentIdx = room.audioSources.findIndex(s => s.url === room.currentAudio);
-    const nextIdx = currentIdx + 1;
-
-    if (nextIdx < room.audioSources.length) {
-      const nextSource = room.audioSources[nextIdx];
-      socket.emit("play", { roomId, currentAudio: nextSource.url, position: 0 });
-    }
+    // Use triggerNextTrack instead of manualIdx to handle shuffle/repeat
+    triggerNextTrack(roomId);
 
     if (ack) ack({ success: true });
   });
@@ -231,9 +291,8 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const room = rooms[roomId];
     if (!room) return;
 
-    // CHANGE: Check skipControl permission - host always allowed
     if (!checkPermission(room, 'skipControl')) {
-      if (ack) ack({ success: false, message: "You don't have permission to skip" });
+      if (ack) ack({ success: false, message: "No permission" });
       return;
     }
 
@@ -241,7 +300,8 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     const prevIdx = Math.max(0, currentIdx - 1);
 
     if (prevIdx >= 0 && room.audioSources[prevIdx]) {
-      socket.emit("play", { roomId, currentAudio: room.audioSources[prevIdx].url, position: 0 });
+      const prevSource = room.audioSources[prevIdx];
+      initiatePlay(roomId, prevSource.url, 0);
     }
 
     if (ack) ack({ success: true });

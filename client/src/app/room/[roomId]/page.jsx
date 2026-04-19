@@ -423,6 +423,13 @@ export default function DashboardPage() {
                 const now = Date.now() + effectiveOffset;
                 const elapsedSincePlay = (now - playbackState.serverTimeToExecute) / 1000;
                 let currentPos = (playbackState.trackPositionSeconds || 0) + elapsedSincePlay;
+                
+                // --- FIX: Cap at duration to avoid 7000s issue ---
+                const duration = currentTrack?.durationSeconds || 0;
+                if (duration > 0 && currentPos > duration) {
+                    currentPos = duration;
+                }
+                
                 if (currentPos < 0) currentPos = 0;
                 setUiPosition(currentPos);
             } else {
