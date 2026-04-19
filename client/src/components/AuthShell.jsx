@@ -64,7 +64,7 @@ export default function AuthShell({
     return (
         <main className="relative min-h-screen overflow-hidden bg-[#050505] px-5 py-14 md:py-24 text-white">
             <div className="pointer-events-none absolute inset-0 opacity-30">
-                <div className="absolute left-[-6rem] top-16 h-72 w-72 rounded-full bg-[#D94A38]/10 blur-3xl"></div>
+                <div className="absolute left-[-6rem] top-16 h-72 w-72 rounded-full bg-[#1ed760]/10 blur-3xl"></div>
                 <div className="absolute right-[-8rem] top-10 h-96 w-96 rounded-full bg-[#E8E3D9]/6 blur-3xl"></div>
                 <div
                     className="absolute inset-0 opacity-20"
@@ -82,7 +82,7 @@ export default function AuthShell({
                             href="/"
                             className="mb-8 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-[#E8E3D9]/70 transition-colors hover:text-[#E8E3D9]"
                         >
-                            <span className="text-[#D94A38]">←</span>
+                            <span className="text-[#1ed760]">←</span>
                             Back to Home
                         </Link>
 
@@ -100,15 +100,15 @@ export default function AuthShell({
 
                         <div className="mt-10 space-y-4 text-white/70">
                             <div className="flex items-center gap-3">
-                                <span className="h-2 w-2 rounded-full bg-[#D94A38]"></span>
+                                <span className="h-2 w-2 rounded-full bg-[#1ed760]"></span>
                                 Shared rooms built for fast, low-friction entry
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="h-2 w-2 rounded-full bg-[#D94A38]"></span>
+                                <span className="h-2 w-2 rounded-full bg-[#1ed760]"></span>
                                 A clean account flow that matches BeatLoom&apos;s premium feel
                             </div>
                             <div className="flex items-center gap-3">
-                                <span className="h-2 w-2 rounded-full bg-[#D94A38]"></span>
+                                <span className="h-2 w-2 rounded-full bg-[#1ed760]"></span>
                                 Simple forms now, ready for backend integration later
                             </div>
                         </div>
@@ -133,13 +133,13 @@ export default function AuthShell({
                                             type={field.type}
                                             name={field.name}
                                             placeholder={field.placeholder}
-                                            className="w-full rounded-2xl border border-white/8 bg-[#171717] px-5 py-4 text-white placeholder:text-white/30 focus:border-[#D94A38]/40 focus:outline-none"
+                                            className="w-full rounded-2xl border border-white/8 bg-[#171717] px-5 py-4 text-white placeholder:text-white/30 focus:border-[#1ed760]/40 focus:outline-none"
                                         />
                                     </div>
                                 ))}
 
                                 {errorMessage ? (
-                                    <div className="rounded-2xl border border-[#D94A38]/30 bg-[#D94A38]/10 px-4 py-3 text-sm text-[#FFD7D1]">
+                                    <div className="rounded-2xl border border-[#1ed760]/30 bg-[#1ed760]/10 px-4 py-3 text-sm text-[#FFD7D1]">
                                         {errorMessage}
                                     </div>
                                 ) : null}
@@ -157,7 +157,7 @@ export default function AuthShell({
                                 <span>{alternateLabel}</span>
                                 <Link
                                     href={alternateHref}
-                                    className="font-semibold uppercase tracking-[0.14em] text-[#D94A38] transition-colors hover:text-[#F0DFC0]"
+                                    className="font-semibold uppercase tracking-[0.14em] text-[#1ed760] transition-colors hover:text-[#F0DFC0]"
                                 >
                                     {alternateCta}
                                 </Link>

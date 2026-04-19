@@ -62,8 +62,8 @@ export default function FAQ() {
                     </div>
 
                     <h2 className="text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-[#EAE5D9] font-shrikhand">
-                        Everything you <span className="text-[#D94A38] italic">need to</span><br />
-                        <span className="text-[#D94A38] italic">know.</span>
+                        Everything you <span className="text-[#1ed760] italic">need to</span><br />
+                        <span className="text-[#1ed760] italic">know.</span>
                     </h2>
                 </div>
 
@@ -80,7 +80,7 @@ export default function FAQ() {
                   ${isFirst ? 'md:col-span-2' : 'col-span-1'}
                   rounded-2xl border transition-all duration-300 cursor-pointer overflow-hidden
                   ${isOpen
-                                        ? 'border-[#D94A38]/50 bg-[#1A1514]'
+                                        ? 'border-[#1ed760]/50 bg-[#1A1514]'
                                         : 'border-white/10 bg-[#161616] hover:border-white/20 hover:bg-[#1A1A1A]'
                                     }
                 `}
@@ -89,7 +89,7 @@ export default function FAQ() {
                                 <div className="p-6 md:p-8">
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="flex gap-4 md:gap-6">
-                                            <span className={`text-sm font-mono mt-1 ${isOpen ? 'text-[#D94A38]' : 'text-white/40'}`}>
+                                            <span className={`text-sm font-mono mt-1 ${isOpen ? 'text-[#1ed760]' : 'text-white/40'}`}>
                                                 {faq.id}
                                             </span>
                                             <h3 className={`text-xl md:text-2xl font-bold italic ${isOpen ? 'text-white' : 'text-[#EAE5D9]'}`}>
@@ -98,7 +98,7 @@ export default function FAQ() {
                                         </div>
 
                                         <button
-                                            className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${isOpen ? 'bg-[#D94A38] text-white' : 'border border-white/20 text-white/60'
+                                            className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${isOpen ? 'bg-[#1ed760] text-black' : 'border border-white/20 text-white/60'
                                                 }`}
                                         >
                                             {isOpen ? <Minus size={14} /> : <Plus size={14} />}

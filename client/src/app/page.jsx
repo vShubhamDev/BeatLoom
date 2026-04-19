@@ -21,7 +21,7 @@ export default function Home() {
           background: #000000;
         }
         ::-webkit-scrollbar-thumb {
-          background: #D94A38;
+          background: #1ed760;
           border-radius: 10px;
         }
         ::-webkit-scrollbar-thumb:hover {

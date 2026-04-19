@@ -14,6 +14,7 @@ server/uploads/
 *.m4a
 *.webm
 graphify-out/
+document/
 
 # Next.js build output
 client/.next/

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 
 import * as THREE from "three";
+import { getGoogleClientId, getApiUrl } from "../../lib/config.js";
 
 export const CanvasRevealEffect = ({
   animationSpeed = 10,
@@ -312,7 +313,7 @@ export const SignInPage = ({ className }) => {
     try {
       setIsLoading(true);
       setError("");
-      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/auth/google`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -337,12 +338,15 @@ export const SignInPage = ({ className }) => {
     }
   };
 
+  // ─── Google Identity Services Initialization ──────────────────────────────
   useEffect(() => {
+    let retryTimer;
+    
     const initGoogle = async (retryCount = 0) => {
       try {
-        const { getGoogleClientId, getApiUrl } = await import("../../lib/config.js");
         let clientId = getGoogleClientId();
         
+        // Fallback: fetch from server if not in env
         if (!clientId) {
           try {
             const apiUrl = getApiUrl();
@@ -351,7 +355,9 @@ export const SignInPage = ({ className }) => {
               const data = await res.json();
               clientId = data.googleClientId;
             }
-          } catch (err) {}
+          } catch (err) {
+            console.warn("Could not fetch Google Client ID from server");
+          }
         }
 
         const googleScriptLoaded = typeof window !== "undefined" && !!window.google;
@@ -360,42 +366,54 @@ export const SignInPage = ({ className }) => {
           window.google.accounts.id.initialize({
             client_id: clientId,
             callback: handleGoogleCallback,
+            auto_select: false, // Don't auto-sign in, let user click
           });
 
           const btnContainer = document.getElementById("google-signin-btn");
           if (btnContainer) {
+            // We use a fixed width or calculate based on a non-hidden parent
+            // to avoid the 0-width bug when container is hidden.
+            const containerWidth = btnContainer.parentElement?.offsetWidth || 350;
+            
             window.google.accounts.id.renderButton(btnContainer, {
               type: "standard",
               theme: "filled_black",
               size: "large",
               text: "continue_with",
               shape: "pill",
-              width: btnContainer.offsetWidth || 350,
+              width: Math.min(containerWidth, 400),
             });
             setGoogleLoaded(true);
           }
-
-        } else if (retryCount < 10) {
-          setTimeout(() => initGoogle(retryCount + 1), 500);
+        } else if (retryCount < 15) {
+          // More aggressive retry at start, then slower
+          const delay = retryCount < 5 ? 200 : 1000;
+          retryTimer = setTimeout(() => initGoogle(retryCount + 1), delay);
         }
       } catch (err) {
         console.error("Google init error:", err);
       }
     };
 
+    // Initialize as soon as we are on the email step (initial state)
     if (step === "email") {
       initGoogle();
     }
+
+    return () => {
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [step]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !password) return;
+    if (!email) return;
+    if (loginMethod === "password" && !password) return;
     setError("");
     setIsLoading(true);
 
     try {
-      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const apiUrl = getApiUrl();
       
       if (loginMethod === "otp") {
         const res = await fetch(`${apiUrl}/api/auth/request-otp`, {
@@ -467,7 +485,7 @@ export const SignInPage = ({ className }) => {
     setIsLoading(true);
     setError("");
     try {
-      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const apiUrl = getApiUrl();
       const res = await fetch(`${apiUrl}/api/auth/login-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -509,7 +527,7 @@ export const SignInPage = ({ className }) => {
     setError("");
 
     try {
-      const apiUrl = (await import("../../lib/config.js")).getApiUrl();
+      const apiUrl = getApiUrl();
       await fetch(`${apiUrl}/api/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -612,16 +630,25 @@ export const SignInPage = ({ className }) => {
                         </button>
                       </div>
 
-                      <div id="google-signin-btn" className={cn("w-full min-h-[44px] flex justify-center items-center overflow-hidden rounded-full transition-all duration-300", !googleLoaded && "hidden")}>
-                        {/* Real Google button renders here */}
+                      {/* Google Sign-in Button Container */}
+                      <div className="relative w-full">
+                        <div 
+                          id="google-signin-btn" 
+                          className={cn(
+                            "w-full flex justify-center items-center transition-opacity duration-500", 
+                            googleLoaded ? "opacity-100 h-auto py-1" : "opacity-0 h-0 overflow-hidden"
+                          )}
+                        />
+                        
+                        {!googleLoaded && (
+                          <div className="w-full animate-pulse">
+                            <button className="w-full flex items-center justify-center gap-2 bg-white/5 text-white/40 border border-white/10 rounded-full py-3 px-4 cursor-wait">
+                              <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
+                              <span>Loading Google Login...</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
-
-                      {!googleLoaded && (
-                        <button className="backdrop-blur-[2px] w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full py-3 px-4 transition-colors opacity-50 cursor-not-allowed">
-                          <span className="text-lg">G</span>
-                          <span>Continue with Google</span>
-                        </button>
-                      )}
 
 
 

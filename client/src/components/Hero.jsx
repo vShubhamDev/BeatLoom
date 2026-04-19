@@ -19,7 +19,7 @@ export default function Hero() {
                     href="#about"
                     className="relative h-14 w-7 overflow-hidden rounded-full border border-white/20 flex justify-center p-2 hover:border-white/40 transition-colors pointer-events-auto"
                 >
-                    <div className="w-1.5 h-2.5 bg-[#D94A38] rounded-full animate-scroll-mouse"></div>
+                    <div className="w-1.5 h-2.5 bg-[#1ed760] rounded-full animate-scroll-mouse"></div>
                 </a>
             </div>
         </section>

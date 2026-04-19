@@ -166,26 +166,29 @@ export const requestPasswordReset = async (email) => {
 };
 
 export const requestOTP = async (email) => {
-  const user = await User.findOne({ email });
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user) throw new Error('No account found with this email');
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const hashedOtp = await bcrypt.hash(otp, 10);
   
   user.otp = hashedOtp;
-  user.otpExpires = Date.now() + 5 * 60 * 1000; // 5 minutes
+  user.otpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
   await user.save();
 
-  await sendOTPEmail(email, otp);
+  console.log(`[AUTH] OTP for ${normalizedEmail}: ${otp}`);
+  await sendOTPEmail(normalizedEmail, otp);
 };
 
 export const loginWithOTP = async (email, otp) => {
-  const user = await User.findOne({ email });
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user || !user.otp || !user.otpExpires) {
     throw new Error('OTP not requested or invalid');
   }
 
-  if (Date.now() > user.otpExpires) {
+  if (new Date() > user.otpExpires) {
     throw new Error('OTP has expired');
   }
 
