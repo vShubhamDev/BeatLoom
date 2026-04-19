@@ -145,6 +145,20 @@ export const updateProfile = async (req, res) => {
   }
 };
 
+export const updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('New password must be at least 6 characters long');
+    }
+    await userService.updatePassword(req.user.id, currentPassword, newPassword);
+    res.status(200).json({ success: true, message: 'Password updated successfully' });
+  } catch (err) {
+    logger.error(`Update password error: ${err.message}`);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 export const getAuthConfig = async (req, res) => {
   res.status(200).json({
     success: true,

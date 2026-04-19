@@ -17,7 +17,6 @@ const TABS = [
     { id: "security", icon: Shield, label: "Security" },
     { id: "notifications", icon: Bell, label: "Notifications" },
     { id: "billing", icon: CreditCard, label: "Billing" },
-    { id: "devices", icon: Smartphone, label: "Devices" },
 ];
 
 function ErrorState({ message }) {
@@ -45,7 +44,7 @@ function AccountContent() {
     const router = useRouter();
     const tabFromUrl = searchParams.get("tab");
     const [activeTab, setActiveTab] = useState(() => {
-        const validTabs = ["general", "security", "notifications", "billing", "devices"];
+        const validTabs = ["general", "security", "notifications", "billing"];
         return validTabs.includes(tabFromUrl) ? tabFromUrl : "general";
     });
     const [user, setUser] = useState(null);
@@ -55,6 +54,10 @@ function AccountContent() {
     const [error, setError] = useState(null);
     const [hasChanges, setHasChanges] = useState(false);
     const [saveMessage, setSaveMessage] = useState("");
+
+    const [passwordData, setPasswordData] = useState({ currentPassword: "", newPassword: "" });
+    const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+    const [passwordMessage, setPasswordMessage] = useState("");
 
     const handleBack = () => {
         const sessionId = localStorage.getItem("sessionId");
@@ -144,6 +147,15 @@ function AccountContent() {
         }
     }, [saveMessage]);
 
+    useEffect(() => {
+        if (passwordMessage) {
+            const timer = setTimeout(() => {
+                setPasswordMessage("");
+            }, 4000);
+            return () => clearTimeout(timer);
+        }
+    }, [passwordMessage]);
+
     const handleInputChange = (field, value) => {
         setFormData(prev => ({ ...prev, [field]: value }));
         setHasChanges(true);
@@ -185,6 +197,37 @@ function AccountContent() {
             setSaveMessage("Error: " + err.message);
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const handlePasswordUpdate = async () => {
+        if (!passwordData.currentPassword || !passwordData.newPassword) return;
+        setIsUpdatingPassword(true);
+        setPasswordMessage("");
+
+        try {
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token") || "";
+
+            const response = await fetch(`${apiUrl}/api/auth/update-password`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                credentials: "include",
+                body: JSON.stringify(passwordData)
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Failed to update password");
+
+            setPasswordMessage("Password updated successfully!");
+            setPasswordData({ currentPassword: "", newPassword: "" });
+        } catch (err) {
+            setPasswordMessage("Error: " + err.message);
+        } finally {
+            setIsUpdatingPassword(false);
         }
     };
 
@@ -413,23 +456,74 @@ function AccountContent() {
                                             Security <span className="text-white/20 font-normal">Protocols</span>
                                         </h2>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                            <div className="group/sec p-6 bg-black/40 border border-white/5 rounded-2xl hover:border-[#1ed760]/30 transition-all duration-300">
-                                                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center mb-5 group-hover/sec:bg-[#1ed760]/10 transition-colors">
-                                                    <Key size={24} className="text-white/40 group-hover/sec:text-[#1ed760]" />
+                                        <div className="grid grid-cols-1 gap-6">
+                                            <div className="group/sec p-6 sm:p-8 bg-black/40 border border-white/5 rounded-2xl hover:border-[#1ed760]/30 transition-all duration-300">
+                                                <div className="flex items-center gap-4 mb-6">
+                                                    <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center group-hover/sec:bg-[#1ed760]/10 transition-colors">
+                                                        <Key size={24} className="text-white/40 group-hover/sec:text-[#1ed760]" />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-lg font-bold">Authentication</h3>
+                                                        <p className="text-white/40 text-sm">Maintain account integrity by rotating your cryptographic access key.</p>
+                                                    </div>
                                                 </div>
-                                                <h3 className="text-lg font-bold mb-2">Authentication</h3>
-                                                <p className="text-white/40 text-sm leading-relaxed mb-6">Maintain account integrity by rotating your cryptographic access key.</p>
-                                                <button className="w-full py-3 bg-white/5 border border-white/10 rounded-xl text-sm font-bold hover:bg-white hover:text-black transition-all">Update Password</button>
-                                            </div>
 
-                                            <div className="group/sec p-6 bg-black/40 border border-white/5 rounded-2xl hover:border-blue-500/30 transition-all duration-300">
-                                                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center mb-5 group-hover/sec:bg-blue-500/10 transition-colors">
-                                                    <Fingerprint size={24} className="text-white/40 group-hover/sec:text-blue-400" />
+                                                <div className="space-y-4 max-w-md">
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">Current Password</label>
+                                                        <div className="relative group/input">
+                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                                <Lock size={18} />
+                                                            </div>
+                                                            <input
+                                                                type="password"
+                                                                value={passwordData.currentPassword}
+                                                                onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                                placeholder="••••••••"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">New Password</label>
+                                                        <div className="relative group/input">
+                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                                <Key size={18} />
+                                                            </div>
+                                                            <input
+                                                                type="password"
+                                                                value={passwordData.newPassword}
+                                                                onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
+                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                                placeholder="••••••••"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="pt-4 flex items-center justify-between">
+                                                        <AnimatePresence>
+                                                            {passwordMessage && (
+                                                                <motion.p
+                                                                    initial={{ opacity: 0, x: -10 }}
+                                                                    animate={{ opacity: 1, x: 0 }}
+                                                                    exit={{ opacity: 0, x: -10 }}
+                                                                    className={`text-xs font-bold ${passwordMessage.includes("Error") ? "text-red-400" : "text-[#1ed760]"}`}
+                                                                >
+                                                                    {passwordMessage}
+                                                                </motion.p>
+                                                            )}
+                                                        </AnimatePresence>
+                                                        <button
+                                                            onClick={handlePasswordUpdate}
+                                                            disabled={!passwordData.currentPassword || !passwordData.newPassword || isUpdatingPassword}
+                                                            className="bg-white text-black px-6 py-2.5 rounded-full text-sm font-bold hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100 transition-all flex items-center gap-2 ml-auto"
+                                                        >
+                                                            {isUpdatingPassword && <Loader2 size={16} className="animate-spin" />}
+                                                            Update Password
+                                                        </button>
+                                                    </div>
                                                 </div>
-                                                <h3 className="text-lg font-bold mb-2">Multi-Factor Auth</h3>
-                                                <p className="text-white/40 text-sm leading-relaxed mb-6">Dual-layer biometric or device-based validation for your session.</p>
-                                                <button className="w-full py-3 bg-white/5 border border-white/10 rounded-xl text-sm font-bold hover:bg-white hover:text-black transition-all">Configure 2FA</button>
                                             </div>
                                         </div>
                                     </div>
@@ -522,41 +616,7 @@ function AccountContent() {
                                 </motion.div>
                             )}
 
-                            {activeTab === "devices" && (
-                                <motion.div
-                                    key="devices"
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -10 }}
-                                    transition={{ duration: 0.3 }}
-                                    className="bg-[#0f0f12] border border-white/10 rounded-[2rem] p-8 sm:p-10 shadow-2xl overflow-hidden relative"
-                                >
-                                    <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none">
-                                        <Smartphone size={200} />
-                                    </div>
 
-                                    <div className="relative z-10">
-                                        <h2 className="text-3xl font-black mb-8">Active <span className="text-white/20 font-normal">Sessions</span></h2>
-
-                                        <div className="space-y-4">
-                                            <div className="flex items-center justify-between p-6 bg-black/40 border border-white/5 rounded-2xl hover:bg-black/60 transition-all group/dev">
-                                                <div className="flex items-center gap-5">
-                                                    <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center group-hover/dev:bg-[#1ed760]/10 transition-colors">
-                                                        <Smartphone className="text-white/40 group-hover/dev:text-[#1ed760]" size={24} />
-                                                    </div>
-                                                    <div>
-                                                        <h4 className="text-lg font-bold tracking-tight">Primary Interface</h4>
-                                                        <p className="text-xs text-white/40 font-medium mt-0.5">Last ping: Active now</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-3">
-                                                    <span className="text-[10px] font-bold uppercase bg-[#1ed760]/10 text-[#1ed760] border border-[#1ed760]/20 px-3 py-1 rounded-full">Authorized</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            )}
                         </AnimatePresence>
                     </main>
                 </div>
