@@ -32,7 +32,7 @@ const userSchema = new mongoose.Schema({
     unique: true,
     sparse: true,
   },
-  // Rotating Hashed Refresh Tokens
+  // Rotating Hashed Refresh Tokens 
   refreshTokens: [{
     token: String, // Hashed token
     createdAt: { type: Date, default: Date.now },

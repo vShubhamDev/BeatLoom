@@ -222,7 +222,13 @@ export default function DashboardPage() {
     const [isLoadingPlaylists, setIsLoadingPlaylists] = useState(false);
     const [publicPlaylists, setPublicPlaylists] = useState([]);
     const [isLoadingPublicPlaylists, setIsLoadingPublicPlaylists] = useState(false);
-    const [selectedPlaylist, setSelectedPlaylist] = useState(null);
+    const [viewingPlaylist, setViewingPlaylist] = useState(null);
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [createModalFiles, setCreateModalFiles] = useState(null);
+    const [createPlaylistType, setCreatePlaylistType] = useState("create"); // "create" or "import"
+    const [newPlaylistName, setNewPlaylistName] = useState("");
+    const [newPlaylistPublic, setNewPlaylistPublic] = useState(false);
+
     const isDraggingVolume = useRef(false);
     const [sliderVolume, setSliderVolume] = useState(0.7);
     const [hasUnreadChat, setHasUnreadChat] = useState(false);
@@ -523,37 +529,28 @@ export default function DashboardPage() {
     };
 
     const handlePlaylistChange = async (e) => {
-        try {
-            const files = e.target.files;
-            if (!files.length) return;
+        const files = e.target.files;
+        if (!files.length) return;
 
-            // Get folder name from the first file path
-            // webkitRelativePath usually looks like "FolderName/FileName.mp3"
-            const firstFilePath = files[0].webkitRelativePath;
-            let folderName = firstFilePath ? firstFilePath.split('/')[0] : "";
-
-            if (!folderName) {
-                folderName = window.prompt("Enter a name for your new playlist:", "My Playlist");
-                if (!folderName) return; // User cancelled
-            }
-
-            await uploadLocalFiles(files, folderName);
-        } finally {
-            e.target.value = null;
-        }
+        const firstFilePath = files[0].webkitRelativePath;
+        let folderName = firstFilePath ? firstFilePath.split('/')[0] : "New Playlist";
+        
+        setNewPlaylistName(folderName);
+        setCreateModalFiles(files);
+        setCreatePlaylistType("import");
+        setIsCreateModalOpen(true);
+        e.target.value = null;
     };
 
     const handleFileChange = async (e) => {
-        try {
-            const files = e.target.files;
-            if (!files.length) return;
+        const files = e.target.files;
+        if (!files.length) return;
 
-            const folderName = window.prompt("Enter a playlist name to save these tracks (or leave blank to just add to room):", "New Tracks");
-
-            await uploadLocalFiles(files, folderName || null);
-        } finally {
-            e.target.value = null;
-        }
+        setNewPlaylistName("New Tracks");
+        setCreateModalFiles(files);
+        setCreatePlaylistType("create");
+        setIsCreateModalOpen(true);
+        e.target.value = null;
     };
 
     const handlePlayPublicPlaylist = async (playlistId) => {
@@ -572,6 +569,65 @@ export default function DashboardPage() {
             }
         } catch (error) {
             console.error("Failed to play public playlist", error);
+        }
+    };
+
+    const handleDeleteTrackFromPlaylist = async (playlistId, trackId) => {
+        try {
+            const socketUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${socketUrl}/api/playlists/${playlistId}/tracks/${trackId}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.success) {
+                setViewingPlaylist(data.playlist);
+                setPlaylists(prev => prev.map(p => p._id === playlistId ? data.playlist : p));
+            }
+        } catch (error) {
+            console.error("Failed to delete track", error);
+        }
+    };
+
+    const handleDeletePlaylist = async (playlistId) => {
+        if (!window.confirm("Are you sure you want to delete this playlist?")) return;
+        try {
+            const socketUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${socketUrl}/api/playlists/${playlistId}`, {
+                method: "DELETE",
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.success) {
+                setPlaylists(prev => prev.filter(p => p._id !== playlistId));
+                setViewingPlaylist(null);
+            }
+        } catch (error) {
+            console.error("Failed to delete playlist", error);
+        }
+    };
+
+    const handleTogglePlaylistPublic = async (playlistId, isPublic) => {
+        try {
+            const socketUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${socketUrl}/api/playlists/${playlistId}`, {
+                method: "PATCH",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ isPublic })
+            });
+            const data = await res.json();
+            if (data.success) {
+                setViewingPlaylist(data.playlist);
+                setPlaylists(prev => prev.map(p => p._id === playlistId ? data.playlist : p));
+            }
+        } catch (error) {
+            console.error("Failed to update playlist", error);
         }
     };
 
@@ -1750,104 +1806,182 @@ export default function DashboardPage() {
                                     animate={{ opacity: 1, scale: 1 }}
                                     className="h-full pb-20"
                                 >
-                                    <div className="mb-10">
-                                        <h2 className="text-3xl font-black text-white mb-2">Your Playlists</h2>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-                                            {/* Create Playlist Card */}
-                                            <div
-                                                onClick={handleUploadClick}
-                                                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                    {viewingPlaylist ? (
+                                        <div className="h-full">
+                                            <button 
+                                                onClick={() => setViewingPlaylist(null)}
+                                                className="flex items-center gap-2 text-white/40 hover:text-white transition-colors mb-6 group"
                                             >
-                                                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                                                    <Plus size={28} className="text-white/40 group-hover:text-[#1ed760]" />
-                                                </div>
-                                                <h3 className="text-base font-bold text-white pr-2">Create Playlist</h3>
-                                            </div>
+                                                <ChevronLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
+                                                <span className="font-bold text-sm uppercase tracking-widest">Back to Library</span>
+                                            </button>
 
-                                            {/* Import Playlist Card */}
-                                            <div
-                                                onClick={handlePlaylistClick}
-                                                className="group relative flex flex-col items-center justify-center p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
-                                            >
-                                                <div className="w-14 h-14 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                                                    <FolderUp size={28} className="text-white/40 group-hover:text-[#1ed760]" />
+                                            <div className="flex flex-col md:flex-row items-end gap-8 mb-12">
+                                                <div className="w-48 h-48 md:w-64 md:h-64 rounded-[2.5rem] bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center shadow-2xl relative overflow-hidden group/thumb">
+                                                    {viewingPlaylist.thumbnail ? (
+                                                        <img src={viewingPlaylist.thumbnail} className="w-full h-full object-cover transition-transform duration-700 group-hover/thumb:scale-110" alt="" />
+                                                    ) : (
+                                                        <ListMusic size={64} className="text-white/10" />
+                                                    )}
+                                                    <div className="absolute inset-0 bg-black/20 group-hover/thumb:bg-black/0 transition-colors" />
                                                 </div>
-                                                <h3 className="text-base font-bold text-white pr-2">Import Playlist</h3>
-                                            </div>
 
-                                            {/* Dynamic Playlists */}
-                                            {playlists.map((playlist) => (
-                                                <div
-                                                    key={playlist._id}
-                                                    onClick={() => {
-                                                        // For now, just show the songs in this playlist in the console or a toast
-                                                        console.log("Playing playlist:", playlist.name);
-                                                        // Logic to load all tracks from playlist to room
-                                                    }}
-                                                    className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
-                                                >
-                                                    <div className="absolute top-4 right-4 text-white/10 group-hover:text-[#1ed760]/40 transition-colors">
-                                                        <ListMusic size={40} />
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <span className="px-3 py-1 rounded-full bg-[#1ed760]/10 text-[#1ed760] text-[10px] font-black uppercase tracking-wider border border-[#1ed760]/20">Playlist</span>
+                                                        <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${viewingPlaylist.isPublic ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-white/5 text-white/40 border-white/10'}`}>
+                                                            {viewingPlaylist.isPublic ? 'Public' : 'Private'}
+                                                        </span>
                                                     </div>
-                                                    <div className="relative z-10">
-                                                        <h3 className="text-xl font-black text-white truncate max-w-full">{playlist.name}</h3>
-                                                        <p className="text-sm text-white/40 font-bold mt-1">{playlist.tracks?.length || 0} tracks</p>
+                                                    <h1 className="text-5xl md:text-7xl font-black text-white tracking-tighter mb-4">{viewingPlaylist.name}</h1>
+                                                    <div className="flex items-center gap-4 text-white/60 font-bold text-sm">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center">
+                                                                <Music size={12} />
+                                                            </div>
+                                                            {viewingPlaylist.tracks?.length || 0} tracks
+                                                        </div>
+                                                        <span className="w-1 h-1 rounded-full bg-white/20" />
+                                                        <p className="opacity-60">{viewingPlaylist.description || "No description provided"}</p>
                                                     </div>
 
-                                                    {/* Hover Play Button */}
-                                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                                                        <div className="w-16 h-16 rounded-full bg-[#1ed760] flex items-center justify-center shadow-2xl scale-75 group-hover:scale-100 transition-all duration-500">
-                                                            <Play fill="black" size={32} className="ml-1" />
+                                                    <div className="flex items-center gap-4 mt-8">
+                                                        <motion.button 
+                                                            whileHover={{ scale: 1.05 }}
+                                                            whileTap={{ scale: 0.95 }}
+                                                            onClick={() => handlePlayPublicPlaylist(viewingPlaylist._id)}
+                                                            className="flex items-center gap-3 px-8 py-4 rounded-full bg-[#1ed760] text-black font-black text-sm shadow-[0_0_30px_rgba(30,215,96,0.3)]"
+                                                        >
+                                                            <Play fill="black" size={20} />
+                                                            Add to Room
+                                                        </motion.button>
+                                                        
+                                                        <motion.button 
+                                                            whileHover={{ scale: 1.1 }}
+                                                            whileTap={{ scale: 0.9 }}
+                                                            onClick={() => handleTogglePlaylistPublic(viewingPlaylist._id, !viewingPlaylist.isPublic)}
+                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all"
+                                                            title={viewingPlaylist.isPublic ? "Make Private" : "Make Public"}
+                                                        >
+                                                            {viewingPlaylist.isPublic ? <Volume2 size={20} /> : <VolumeX size={20} />}
+                                                        </motion.button>
+
+                                                        <motion.button 
+                                                            whileHover={{ scale: 1.1 }}
+                                                            whileTap={{ scale: 0.9 }}
+                                                            onClick={() => handleDeletePlaylist(viewingPlaylist._id)}
+                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-red-500/60 hover:text-red-500 transition-all"
+                                                            title="Delete Playlist"
+                                                        >
+                                                            <X size={20} />
+                                                        </motion.button>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-2 pb-32">
+                                                <div className="grid grid-cols-[48px_1fr_100px] gap-4 px-6 py-3 border-b border-white/5 text-[11px] font-black uppercase tracking-widest text-white/20">
+                                                    <span>#</span>
+                                                    <span>Title</span>
+                                                    <span className="text-right">Action</span>
+                                                </div>
+                                                
+                                                {viewingPlaylist.tracks?.map((pt, idx) => (
+                                                    <div key={pt._id || idx} className="grid grid-cols-[48px_1fr_100px] gap-4 items-center px-6 py-4 rounded-2xl hover:bg-white/5 group transition-all">
+                                                        <span className="text-sm font-bold text-white/20 group-hover:text-[#1ed760]/60">{idx + 1}</span>
+                                                        <div className="flex items-center gap-4 min-w-0">
+                                                            <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
+                                                                {pt.trackId?.type === "youtube" ? <Youtube size={16} className="text-red-500" /> : <Music size={16} className="text-white/40" />}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-sm font-bold text-white truncate">{pt.trackId?.title || "Unknown Track"}</p>
+                                                                <p className="text-[11px] font-bold text-white/20 uppercase tracking-wider">{pt.trackId?.type || "Upload"}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex justify-end">
+                                                            <button 
+                                                                onClick={() => handleDeleteTrackFromPlaylist(viewingPlaylist._id, pt.trackId?._id)}
+                                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                                                            >
+                                                                <X size={14} />
+                                                            </button>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                ))}
 
-                                            {/* Favorites Card (Fallback/Static) */}
-                                            {!playlists.some(p => p.name === "My Favorites") && (
-                                                <div className="group relative flex flex-col items-start justify-end p-8 rounded-2xl bg-gradient-to-br from-[#1ed760]/20 to-[#0e4b24]/40 border border-[#1ed760]/20 hover:border-[#1ed760]/40 transition-all cursor-pointer aspect-video overflow-hidden">
-                                                    <div className="absolute top-4 right-4 text-[#1ed760]/20 group-hover:text-[#1ed760]/40 transition-colors">
-                                                        <ListMusic size={48} />
+                                                {(!viewingPlaylist.tracks || viewingPlaylist.tracks.length === 0) && (
+                                                    <div className="py-20 text-center">
+                                                        <p className="text-white/20 font-bold tracking-widest uppercase text-xs">This playlist is empty</p>
                                                     </div>
-                                                    <h3 className="text-xl font-black text-white pr-2">My Favorites</h3>
-                                                    <p className="text-sm text-white/40 font-bold mt-1">0 tracks</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-12">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <h2 className="text-2xl font-bold text-white">Cloud Tracks</h2>
-                                                <p className="text-white/40 mt-1">Tracks available in this room session</p>
+                                                )}
                                             </div>
-                                            <button
-                                                onClick={handleUploadClick}
-                                                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-white/5 text-white/70 font-bold text-sm border border-white/10 hover:bg-white/10 transition-all"
-                                            >
-                                                <Upload size={16} />
-                                                Upload
-                                            </button>
                                         </div>
+                                    ) : (
+                                        <div className="h-full">
+                                            <div className="mb-10">
+                                                <h2 className="text-3xl font-black text-white mb-2">Your Playlists</h2>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                                                    {/* Create Playlist Card */}
+                                                    <div
+                                                        onClick={() => {
+                                                            setCreatePlaylistType("create");
+                                                            setNewPlaylistName("");
+                                                            setIsCreateModalOpen(true);
+                                                        }}
+                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                    >
+                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500 border border-white/5">
+                                                            <Plus size={32} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                        </div>
+                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">Create Playlist</h3>
+                                                    </div>
 
-                                        <MyLibrary
-                                            tracks={audioSources}
-                                            currentTrackId={playbackState.audioSource}
-                                            isPlaying={isPlaying}
-                                            onTrackClick={(track) => {
-                                                const idx = audioSources.findIndex(s => s.url === track.url);
-                                                if (idx !== -1) playQueue(idx);
-                                            }}
-                                            onPlayPause={togglePlayback}
-                                        />
-                                    </div>
+                                                    {/* Import Playlist Card */}
+                                                    <div
+                                                        onClick={handlePlaylistClick}
+                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                    >
+                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500 border border-white/5">
+                                                            <FolderUp size={32} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                        </div>
+                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">Import Playlist</h3>
+                                                    </div>
 
-                                    {audioSources.length === 0 && (
-                                        <div className="mt-12 flex flex-col items-center justify-center py-16 text-center bg-white/[0.02] rounded-3xl border border-dashed border-white/10">
-                                            <div className="text-4xl mb-4 opacity-20">🎵</div>
-                                            <h3 className="text-white/40 font-semibold text-lg mb-1">No session tracks yet</h3>
-                                            <p className="text-white/20 text-sm">Upload music or search YouTube to get started</p>
+                                                    {/* Dynamic Playlists */}
+                                                    {playlists.map((playlist) => (
+                                                        <div
+                                                            key={playlist._id}
+                                                            onClick={() => setViewingPlaylist(playlist)}
+                                                            className="group relative flex flex-col items-start justify-end p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                        >
+                                                            {playlist.thumbnail ? (
+                                                                <img src={playlist.thumbnail} className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-40 group-hover:scale-110 transition-all duration-700" alt="" />
+                                                            ) : (
+                                                                <div className="absolute top-8 right-8 text-white/5 group-hover:text-[#1ed760]/10 transition-colors">
+                                                                    <ListMusic size={80} />
+                                                                </div>
+                                                            )}
+                                                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                                                            
+                                                            <div className="relative z-10 w-full">
+                                                                <div className="flex items-center gap-2 mb-2">
+                                                                    <span className={`w-2 h-2 rounded-full ${playlist.isPublic ? 'bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.5)]' : 'bg-white/20'}`} />
+                                                                    <span className="text-[10px] font-black uppercase tracking-widest text-white/40 group-hover:text-white/60">{playlist.isPublic ? 'Public' : 'Private'}</span>
+                                                                </div>
+                                                                <h3 className="text-2xl font-black text-white truncate max-w-full drop-shadow-lg">{playlist.name}</h3>
+                                                                <p className="text-xs text-white/40 font-bold mt-1 uppercase tracking-widest group-hover:text-[#1ed760] transition-colors">{playlist.tracks?.length || 0} tracks</p>
+                                                            </div>
+
+                                                            {/* Hover Play Button */}
+                                                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 scale-75 group-hover:scale-100">
+                                                                <div className="w-16 h-16 rounded-full bg-[#1ed760] flex items-center justify-center shadow-[0_0_40px_rgba(30,215,96,0.4)]">
+                                                                    <Play fill="black" size={24} className="ml-1" />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
                                         </div>
                                     )}
                                 </motion.div>

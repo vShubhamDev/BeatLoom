@@ -154,6 +154,31 @@ export const addTrackToPlaylist = async (req, res) => {
   }
 };
 
+export const removeTrackFromPlaylist = async (req, res) => {
+  try {
+    const { id, trackId } = req.params;
+    const userId = req.user.id;
+
+    const playlist = await Playlist.findOne({ _id: id, owner: userId });
+    if (!playlist) {
+      return res.status(404).json({ success: false, message: "Playlist not found or unauthorized" });
+    }
+
+    // Filter out the track
+    playlist.tracks = playlist.tracks.filter(t => t.trackId.toString() !== trackId);
+    
+    // Recalculate duration if possible, or just save
+    // For now, let's just save and the next fetch will have the updated list
+    await playlist.save();
+    
+    const updated = await Playlist.findById(id).populate('tracks.trackId');
+    res.status(200).json({ success: true, playlist: updated });
+  } catch (error) {
+    logger.error(`[REMOVE_TRACK_FROM_PLAYLIST] ${error.message}`);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const deletePlaylist = async (req, res) => {
   try {
     const { id } = req.params;

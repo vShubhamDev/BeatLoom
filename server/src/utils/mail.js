@@ -15,6 +15,11 @@ const transporter = nodemailer.createTransport({
  * @param {string} otp 
  */
 export const sendOTPEmail = async (email, otp) => {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    logger.warn(`Email credentials missing. Skipping OTP email to ${email}. OTP: ${otp}`);
+    return;
+  }
+
   try {
     const mailOptions = {
       from: `"BeatLoom" <${process.env.EMAIL_USER}>`,
@@ -36,7 +41,8 @@ export const sendOTPEmail = async (email, otp) => {
     logger.info(`OTP sent to ${email}`);
   } catch (error) {
     logger.error(`Error sending OTP email: ${error.message}`);
-    throw new Error('Failed to send OTP email');
+    // Instead of failing the entire request, just log it so dev flow works
+    // throw new Error('Failed to send OTP email');
   }
 };
 
@@ -46,6 +52,11 @@ export const sendOTPEmail = async (email, otp) => {
  * @param {string} token 
  */
 export const sendResetEmail = async (email, token) => {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    logger.warn(`Email credentials missing. Skipping reset email to ${email}. Token: ${token}`);
+    return;
+  }
+
   try {
     const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:3000'}/reset-password/${token}`;
     
@@ -72,6 +83,7 @@ export const sendResetEmail = async (email, token) => {
     logger.info(`Reset email sent to ${email}`);
   } catch (error) {
     logger.error(`Error sending reset email: ${error.message}`);
-    throw new Error('Failed to send reset email');
+    // Instead of failing the entire request, just log it
+    // throw new Error('Failed to send reset email');
   }
 };

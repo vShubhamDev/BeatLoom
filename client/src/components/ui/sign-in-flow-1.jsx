@@ -346,9 +346,14 @@ export const SignInPage = ({ className }) => {
       try {
         let clientId = getGoogleClientId();
         
-        // Check cache first for speed
+        // Check cache first for speed, but only if it's a valid-looking ID
         if (!clientId && typeof window !== "undefined") {
-          clientId = localStorage.getItem("beatloom_google_client_id");
+          const cached = localStorage.getItem("beatloom_google_client_id");
+          if (cached && cached.endsWith(".apps.googleusercontent.com")) {
+            clientId = cached;
+          } else if (cached) {
+            localStorage.removeItem("beatloom_google_client_id");
+          }
         }
         
         // Fallback: fetch from server if not in env or cache
@@ -366,35 +371,33 @@ export const SignInPage = ({ className }) => {
         }
 
         const googleScriptLoaded = typeof window !== "undefined" && !!window.google;
+        const btnContainer = document.getElementById("google-signin-btn");
 
-        if (googleScriptLoaded && clientId) {
+        if (googleScriptLoaded && clientId && btnContainer) {
           window.google.accounts.id.initialize({
             client_id: clientId,
             callback: handleGoogleCallback,
             auto_select: false, // Don't auto-sign in, let user click
           });
 
-          const btnContainer = document.getElementById("google-signin-btn");
-          if (btnContainer) {
-            const containerWidth = btnContainer.parentElement?.offsetWidth || 350;
-            
-            window.google.accounts.id.renderButton(btnContainer, {
-              type: "standard",
-              theme: "filled_black",
-              size: "large",
-              text: "continue_with",
-              shape: "pill",
-              width: Math.min(containerWidth, 400),
-            });
+          const containerWidth = btnContainer.parentElement?.offsetWidth || 350;
+          
+          window.google.accounts.id.renderButton(btnContainer, {
+            type: "standard",
+            theme: "filled_black",
+            size: "large",
+            text: "continue_with",
+            shape: "pill",
+            width: Math.min(containerWidth, 400),
+          });
 
-            // If we have a cached client ID, we might have already initialized.
-            // But we call renderButton anyway to ensure it's there.
-            setGoogleLoaded(true);
-            
-            // Cache the client ID for subsequent instant loads
-            if (clientId && typeof window !== "undefined") {
-              localStorage.setItem("beatloom_google_client_id", clientId);
-            }
+          // If we have a cached client ID, we might have already initialized.
+          // But we call renderButton anyway to ensure it's there.
+          setGoogleLoaded(true);
+          
+          // Cache the client ID for subsequent instant loads
+          if (clientId && typeof window !== "undefined") {
+            localStorage.setItem("beatloom_google_client_id", clientId);
           }
         } else if (retryCount < 20) {
           // More aggressive retry for the first few attempts
@@ -642,23 +645,8 @@ export const SignInPage = ({ className }) => {
                       </div>
 
                       {/* Google Sign-in Button Container */}
-                      <div className="relative w-full">
-                        <div 
-                          id="google-signin-btn" 
-                          className={cn(
-                            "w-full flex justify-center items-center transition-opacity duration-500", 
-                            googleLoaded ? "opacity-100 h-auto py-1" : "opacity-0 h-0 overflow-hidden"
-                          )}
-                        />
-                        
-                        {!googleLoaded && (
-                          <div className="w-full">
-                            <button className="w-full flex items-center justify-center gap-3 bg-white/5 text-white/60 border border-white/10 rounded-full py-2.5 px-4 cursor-default transition-all duration-300">
-                              <div className="w-4 h-4 rounded-full border-2 border-white/20 border-t-white animate-spin" />
-                              <span className="text-sm font-medium tracking-tight">Continue with Google</span>
-                            </button>
-                          </div>
-                        )}
+                      <div className="relative w-full flex justify-center min-h-[44px]">
+                        <div id="google-signin-btn" className="w-full flex justify-center items-center" />
                       </div>
 
 
@@ -823,6 +811,23 @@ export const SignInPage = ({ className }) => {
                                   value={digit}
                                   onChange={e => handleCodeChange(i, e.target.value)}
                                   onKeyDown={e => handleKeyDown(i, e)}
+                                  onPaste={(e) => {
+                                    e.preventDefault();
+                                    const pastedData = e.clipboardData.getData("text").replace(/[^0-9]/g, "").slice(0, 6).split("");
+                                    if (pastedData.length > 0) {
+                                      const newCode = [...code];
+                                      pastedData.forEach((char, index) => {
+                                        if (index < 6) newCode[index] = char;
+                                      });
+                                      setCode(newCode);
+                                      const nextEmptyIndex = newCode.findIndex(val => val === "");
+                                      const focusIndex = nextEmptyIndex !== -1 ? nextEmptyIndex : 5;
+                                      codeInputRefs.current[focusIndex]?.focus();
+                                      if (newCode.every(d => d !== "")) {
+                                        verifyOTP(newCode.join(""));
+                                      }
+                                    }
+                                  }}
                                   className="w-8 text-center text-xl bg-transparent text-white border-none focus:outline-none focus:ring-0 appearance-none"
                                   style={{ caretColor: 'transparent' }}
                                 />
@@ -844,6 +849,24 @@ export const SignInPage = ({ className }) => {
                         className="text-white/50 hover:text-white/70 transition-colors cursor-pointer text-sm"
                         whileHover={{ scale: 1.02 }}
                         transition={{ duration: 0.2 }}
+                        onClick={async () => {
+                          setIsLoading(true);
+                          setError("");
+                          try {
+                            const apiUrl = getApiUrl();
+                            const res = await fetch(`${apiUrl}/api/auth/request-otp`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ email }),
+                            });
+                            const data = await res.json();
+                            if (!res.ok) throw new Error(data.message || "Failed to resend OTP");
+                          } catch (err) {
+                            setError(err.message);
+                          } finally {
+                            setIsLoading(false);
+                          }
+                        }}
                       >
                         Resend code
                       </motion.p>
@@ -860,6 +883,7 @@ export const SignInPage = ({ className }) => {
                         Back
                       </motion.button>
                       <motion.button
+                        onClick={() => verifyOTP(code.join(""))}
                         className={`flex-1 rounded-full font-medium py-3 border transition-all duration-300 ${code.every(d => d !== "")
                             ? "bg-white text-black border-transparent hover:bg-white/90 cursor-pointer"
                             : "bg-[#111] text-white/50 border-white/10 cursor-not-allowed"
@@ -984,25 +1008,23 @@ export const SignUpPage = ({ className }) => {
         }
 
         const googleScriptLoaded = typeof window !== "undefined" && !!window.google;
+        const btnContainer = document.getElementById("google-register-btn");
 
-        if (googleScriptLoaded && clientId) {
+        if (googleScriptLoaded && clientId && btnContainer) {
           window.google.accounts.id.initialize({
             client_id: clientId,
             callback: handleGoogleCallback,
           });
 
-          const btnContainer = document.getElementById("google-register-btn");
-          if (btnContainer) {
-            window.google.accounts.id.renderButton(btnContainer, {
-              type: "standard",
-              theme: "filled_black",
-              size: "large",
-              text: "continue_with",
-              shape: "pill",
-              width: btnContainer.offsetWidth || 350,
-            });
-            setGoogleLoaded(true);
-          }
+          window.google.accounts.id.renderButton(btnContainer, {
+            type: "standard",
+            theme: "filled_black",
+            size: "large",
+            text: "continue_with",
+            shape: "pill",
+            width: btnContainer.offsetWidth || 350,
+          });
+          setGoogleLoaded(true);
         } else if (retryCount < 10) {
           setTimeout(() => initGoogle(retryCount + 1), 500);
         }
@@ -1108,16 +1130,9 @@ export const SignUpPage = ({ className }) => {
                     </div>
 
                     <div className="space-y-4">
-                      <div id="google-register-btn" className={cn("w-full min-h-[44px] flex justify-center items-center overflow-hidden rounded-full transition-all duration-300", !googleLoaded && "hidden")}>
-                        {/* Real Google button renders here */}
+                      <div className="relative w-full flex justify-center min-h-[44px]">
+                        <div id="google-register-btn" className="w-full flex justify-center items-center" />
                       </div>
-
-                      {!googleLoaded && (
-                        <button className="backdrop-blur-[2px] w-full flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-full py-3 px-4 transition-colors opacity-50 cursor-not-allowed">
-                          <span className="text-lg">G</span>
-                          <span>Continue with Google</span>
-                        </button>
-                      )}
 
 
                       <div className="flex items-center gap-4">

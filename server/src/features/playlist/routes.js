@@ -7,6 +7,7 @@ import {
   updatePlaylist, 
   deletePlaylist,
   addTrackToPlaylist,
+  removeTrackFromPlaylist,
   addPlaylistToRoom
 } from './controller.js';
 import { protect } from '../../middleware/auth.js';
@@ -20,6 +21,7 @@ router.get('/:id', protect, getPlaylistById);
 router.patch('/:id', protect, updatePlaylist);
 router.delete('/:id', protect, deletePlaylist);
 router.post('/:id/tracks', protect, addTrackToPlaylist);
+router.delete('/:id/tracks/:trackId', protect, removeTrackFromPlaylist);
 router.post('/:id/add_to_room', addPlaylistToRoom);
 
 export default router;
