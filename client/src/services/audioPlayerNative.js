@@ -5,6 +5,8 @@
  */
 
 import { getApiUrl } from '../lib/config';
+import { epochNow } from '../lib/ntpSync';
+import { audioContextManager } from '../lib/audioContextManager';
 
 class AudioPlayer {
   constructor() {
@@ -98,7 +100,7 @@ class AudioPlayer {
       if (this.audio && this.currentTrack?.audioUrl === track.audioUrl) {
         console.log('[AudioPlayer] Same track, handling update from', startTime);
 
-        const now = Date.now() + this.timeOffset;
+        const now = epochNow() + this.timeOffset;
 
         // Clear any existing wait timer
         if (this._startTimer) {
@@ -126,10 +128,9 @@ class AudioPlayer {
           }
         };
 
-
         if (serverTimeToExecute > now) {
           const delay = serverTimeToExecute - now;
-          console.log(`[AudioPlayer] Scheduling resume in ${delay}ms`);
+          console.log(`[AudioPlayer] Scheduling resume in ${delay.toFixed(1)}ms`);
           this._startTimer = setTimeout(executeAction, delay);
         } else {
           executeAction();
@@ -157,7 +158,7 @@ class AudioPlayer {
         }
 
         const startPlayback = () => {
-          const now = Date.now() + this.timeOffset;
+          const now = epochNow() + this.timeOffset;
           let effectiveStartPos = startTime;
           let delay = 0;
 
@@ -419,36 +420,62 @@ class AudioPlayer {
       // Skip correction if the audio is still loading/buffering
       if (this.audio.readyState < 3) return; 
 
-      const now = Date.now() + this.timeOffset;
-      const elapsedServerMs = now - this.serverStartTime;
+      const serverNow = epochNow() + this.timeOffset;
+      const elapsedServerMs = serverNow - this.serverStartTime;
       const expectedPos = this.initialPosition + (elapsedServerMs / 1000);
 
+      // actualPos comes from the audio hardware clock
       const actualPos = this.audio.currentTime;
-      const drift = actualPos - expectedPos; // positive if we are ahead, negative if behind
+      const drift = actualPos - expectedPos; // positive if we are ahead (fast), negative if behind (slow)
       const absDrift = Math.abs(drift);
 
-      // DRIFT CORRECTION STRATEGY
-      if (absDrift > 2.5) { 
-        // 1. HARD SEEK: For large drifts (> 2.5s), snap immediately
-        console.warn(`[AudioPlayer] Large drift detected: ${(drift * 1000).toFixed(0)}ms. Hard seeking...`);
+      /**
+       * DRIFT CORRECTION STRATEGY
+       * 
+       * Audio drift happens because hardware oscillators (crystal clocks) on different 
+       * devices run at slightly different speeds. 
+       * - A 'fast' device will have actualPos > expectedPos (drift > 0).
+       * - A 'slow' device will have actualPos < expectedPos (drift < 0).
+       */
+
+      // Tier 1: Dead Zone (< 30ms)
+      // Imperceptible drift. We do nothing to maintain stability and avoid "flutter".
+      if (absDrift < 0.030) {
+        if (this.audio.playbackRate !== 1.0) {
+          console.log('[Drift] Back to normal speed (drift within deadzone)');
+          this.audio.playbackRate = 1.0;
+        }
+      } 
+      // Tier 2: Soft Correction (30ms - 500ms)
+      // Adjust playback rate slightly to gently bring the device back into sync.
+      // The user will not hear this pitch shift, but it will align the devices over a few seconds.
+      else if (absDrift < 0.500) {
+        // DRIFT CALCULATION EXPLANATION:
+        // If drift > 0: ACTUAL POS > EXPECTED POS.
+        // This device is FIRST (ahead of the group). We slow down to wait.
+        // If drift < 0: ACTUAL POS < EXPECTED POS.
+        // This device is SLOW (lagging behind the group). We speed up to catch up.
+        
+        const targetRate = drift > 0 ? 0.985 : 1.015;
+        
+        if (Math.abs(this.audio.playbackRate - targetRate) > 0.001) {
+          const stateLabel = drift > 0 ? "FIRST (ahead)" : "SLOW (lagging)";
+          console.log(`[Drift] Device is ${stateLabel}. Adjusting playbackRate to ${targetRate} (Drift: ${(drift * 1000).toFixed(1)}ms)`);
+          this.audio.playbackRate = targetRate;
+        }
+      } 
+      // Tier 3: Hard Seek (> 500ms)
+      // Significant drift (e.g., after a network spike or device sleep).
+      // Perform a hard seek to the correct position.
+      else {
+        console.log(`[Drift] Hard seek required. Large drift detected: ${(drift * 1000).toFixed(1)}ms`);
         this.audio.currentTime = expectedPos;
         this.audio.playbackRate = 1.0;
-      } else if (absDrift > 0.1) {
-        // 2. SOFT CORRECTION: For small drifts (> 100ms), adjust playback rate
-        // If we are behind (drift is negative), speed up. If ahead (drift positive), slow down.
-        const newRate = drift < 0 ? 1.05 : 0.95;
-        if (this.audio.playbackRate !== newRate) {
-          console.log(`[AudioPlayer] Soft drift correction: ${(drift * 1000).toFixed(0)}ms. Setting rate to ${newRate}`);
-          this.audio.playbackRate = newRate;
-        }
-      } else if (this.audio.playbackRate !== 1.0) {
-        // 3. IN SYNC: Close enough (< 100ms), return to normal speed
-        console.log(`[AudioPlayer] Sync restored. Returning to 1.0x speed.`);
-        this.audio.playbackRate = 1.0;
       }
-    }, 1500); // Check every 1.5 seconds
+    }, 1500); // Check every 1.5 seconds for steady stability
   }
 
+  
 
   stopDriftCorrection() {
     if (this.driftCheckInterval) {

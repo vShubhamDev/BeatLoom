@@ -13,7 +13,8 @@ import {
   NTP_CONSTANTS,
   calculateOffsetEstimate,
   resetProbeState,
-  getProbeStats
+  getProbeStats,
+  epochNow
 } from './ntpSync';
 import { audioContextManager } from './audioContextManager';
 import { getApiUrl } from './config';
@@ -74,6 +75,10 @@ const initialState = {
   playbackRate: 1.0,
   isPlaying: false,
   currentAudioUrl: null,
+
+  // Connection metadata
+  lastMessageReceivedTime: 0,
+  didRestoreNudge: false,
 };
 
 export const useSyncStore = create((set, get) => ({
@@ -105,12 +110,24 @@ export const useSyncStore = create((set, get) => ({
   },
 
   /**
-   * Apply manual nudge adjustment
+   * Apply manual nudge adjustment.
+   * If playing, we restart playback immediately to apply the new timing offset.
    */
   nudge: (amountMs) => {
     set((state) => ({
       nudgeOffsetMs: state.nudgeOffsetMs + amountMs,
     }));
+
+    const state = get();
+    if (state.isPlaying && state.currentAudioUrl) {
+      console.log(`[Sync] Nudge applied (${amountMs}ms), restarting for instant alignment`);
+      get().schedulePlayback({
+        startTime: epochNow() + get().getEffectiveOffset(), // Start NOW with new nudge
+        position: get().getCurrentPosition(),
+        audioUrl: state.currentAudioUrl,
+        volume: state.gainNode?.gain.value || 1.0
+      });
+    }
   },
 
   /**
@@ -294,6 +311,41 @@ export const useSyncStore = create((set, get) => ({
     // Stop any existing playback
     get().stopPlayback();
 
+    // Time calculations
+    const offset = get().getEffectiveOffset();
+    const serverNow = epochNow() + offset;
+    
+    // Calculate raw wait time in seconds
+    let delaySec = (startTime - serverNow) / 1000;
+    let offsetSec = position / 1000;
+
+    // Local Retry Logic (from Beatsync):
+    // If the scheduled time has already passed or is too close (missed deadline),
+    // reschedule locally with a small buffer to ensure smooth startup.
+    const SCHEDULING_BUFFER_SEC = 0.050; // 50ms buffer
+    if (delaySec < SCHEDULING_BUFFER_SEC) {
+      const missedByMs = (SCHEDULING_BUFFER_SEC - delaySec) * 1000;
+      // If we missed by more than 50ms, we are genuinely late.
+      // Reschedule in the future (e.g. 200ms from now) and skip the track forward accordingly.
+      const retryDelayMs = Math.min(missedByMs + 200, 2000);
+      const retryDelaySec = retryDelayMs / 1000;
+      
+      const elapsedSinceTargetSec = (serverNow - startTime) / 1000;
+      const trackPositionAtRetry = offsetSec + elapsedSinceTargetSec + retryDelaySec;
+
+      console.warn(
+        `[WebAudio] Missed deadline by ${missedByMs.toFixed(0)}ms, rescheduling in ${retryDelayMs.toFixed(0)}ms at track position ${trackPositionAtRetry.toFixed(2)}s`
+      );
+      
+      // Update parameters for the actual start
+      delaySec = retryDelaySec;
+      offsetSec = trackPositionAtRetry;
+    }
+
+    // Clamp offset to buffer duration
+    offsetSec = Math.min(offsetSec, buffer.duration - 0.1);
+    offsetSec = Math.max(0, offsetSec);
+
     // Create new source node (one-shot)
     const sourceNode = ctx.createBufferSource();
     sourceNode.buffer = buffer;
@@ -306,31 +358,30 @@ export const useSyncStore = create((set, get) => ({
     sourceNode.connect(gainNode);
     gainNode.connect(ctx.destination);
 
-    // Time calculations
-    // CHANGE: offset is serverTime - localTime, so serverNow = local + offset
-    const effectiveOffset = get().getEffectiveOffset();
-    const serverNow = Date.now() + effectiveOffset;
-    // startTime is server timestamp, serverNow is current time in server clock
-    let delaySec = (startTime - serverNow) / 1000;
-    let offsetSec = position / 1000;
-
-    // Handle "late" starts - skip forward in audio
-    if (delaySec < 0) {
-      offsetSec += Math.abs(delaySec);
-      delaySec = 0;
+    // Schedule playback with output latency compensation
+    const outputLatencyMs = audioContextManager.getFilteredOutputLatencyMs();
+    const targetCtxTime = ctx.currentTime + Math.max(0, delaySec - (outputLatencyMs / 1000));
+    
+    try {
+      sourceNode.start(targetCtxTime, offsetSec);
+    } catch (e) {
+      console.error('[WebAudio] Failed to start source node:', e);
+      return;
     }
 
-    // Clamp offset to buffer duration
-    offsetSec = Math.min(offsetSec, buffer.duration - 0.1);
-    offsetSec = Math.max(0, offsetSec);
-
-    // Schedule playback
-    const targetCtxTime = ctx.currentTime + delaySec;
-    sourceNode.start(targetCtxTime, offsetSec);
-
-    // Handle end of track
+    // Handle end of track (Natural end detection from Beatsync)
     sourceNode.onended = () => {
-      set({ isPlaying: false, activeSourceNode: null });
+      const currentState = get();
+      if (currentState.activeSourceNode === sourceNode) {
+        // Calculate if it ended naturally or was stopped
+        const expectedEndTime = currentState.ctxStartTime + (buffer.duration - currentState.ctxStartOffset) / currentState.playbackRate;
+        const endedNaturally = Math.abs(ctx.currentTime - expectedEndTime) < 0.5;
+        
+        if (endedNaturally) {
+          console.log('[WebAudio] Track ended naturally');
+        }
+        set({ isPlaying: false, activeSourceNode: null });
+      }
     };
 
     set({
@@ -357,6 +408,7 @@ export const useSyncStore = create((set, get) => ({
     const state = get();
     if (state.activeSourceNode) {
       try {
+        state.activeSourceNode.onended = null; // Prevent recursion
         state.activeSourceNode.stop();
       } catch (e) {
         // May already be stopped
@@ -382,13 +434,20 @@ export const useSyncStore = create((set, get) => ({
     if (!state.activeSourceNode || !state.ctxStartTime) return 0;
 
     const ctx = audioContextManager.getContext();
-    if (ctx.currentTime < state.ctxStartTime) {
+    const ctxTime = ctx.currentTime;
+    
+    if (ctxTime < state.ctxStartTime) {
       // Scheduled but not started yet
       return state.ctxStartOffset * 1000;
     }
 
-    const elapsedSec = ctx.currentTime - state.ctxStartTime;
-    return (state.ctxStartOffset + (elapsedSec * state.playbackRate)) * 1000;
+    const elapsedSec = ctxTime - state.ctxStartTime;
+    // Account for playbackRate in position calculation
+    const positionSec = state.ctxStartOffset + (elapsedSec * state.playbackRate);
+    
+    // Clamp to buffer duration if available
+    const duration = state.activeSourceNode.buffer?.duration || Infinity;
+    return Math.min(positionSec, duration) * 1000;
   },
 
   /**
@@ -449,29 +508,71 @@ export const useSyncStore = create((set, get) => ({
   },
 
   /**
-   * Apply drift correction
+   * Correct minor drift using playbackRate adjustments or hard seeks for large jumps.
+   * 
+   * @param {number} drift - Positional drift in milliseconds (heardPos - targetPos)
+   * @param {number} expectedPosition - Current target position in ms
    */
-  correctDrift: (drift) => {
-    const DEAD_ZONE_MS = 30;
+  correctDrift: (drift, expectedPosition) => {
+    const DEAD_ZONE_MS = 30; // 30ms is the standard "inaudible" threshold for non-pro audio
+    const HARD_SEEK_THRESHOLD_MS = 500; // Anything over 500ms needs a hard jump
 
     if (Math.abs(drift) < DEAD_ZONE_MS) {
-      // In dead zone - reset to normal speed if needed
+      // In dead zone - reset to normal speed if needed.
       const state = get();
       if (state.playbackRate !== 1.0) {
+        console.log(`[Sync] Drift resolved (${drift.toFixed(0)}ms), resetting playbackRate to 1.0`);
         get().setPlaybackRate(1.0);
       }
       return;
     }
 
-    // Subtle rate adjustments
-    let rate = 1.0;
-    if (drift < -DEAD_ZONE_MS) {
-      rate = 1.015; // Speed up slightly
-    } else if (drift > DEAD_ZONE_MS) {
-      rate = 0.985; // Slow down slightly
+    if (Math.abs(drift) > HARD_SEEK_THRESHOLD_MS) {
+      // Large desync detected. Playback rate adjustment won't be enough.
+      console.warn(`[Sync] Large drift (${drift.toFixed(0)}ms), performing hard seek to catch up`);
+      
+      const state = get();
+      if (!state.currentAudioUrl) return;
+
+      // Perform a hard seek by rescheduling playback at the expected position immediately
+      get().schedulePlayback({
+        startTime: epochNow() + get().getEffectiveOffset(), // Start NOW
+        position: expectedPosition,
+        audioUrl: state.currentAudioUrl,
+        volume: state.gainNode?.gain.value || 1.0
+      });
+      return;
     }
 
-    get().setPlaybackRate(rate);
+    // Proportional playback rate adjustment:
+    // This allows devices to "catch up" or "wait" without audible gaps.
+    
+    const state = get();
+    let targetRate = 1.0;
+
+    if (drift < 0) {
+      /**
+       * DRIFT < 0: ONE DEVICE IS SLOW (Lagging behind cluster time).
+       * We need to speed up slightly (catch up).
+       */
+      targetRate = 1.015; 
+      if (state.playbackRate !== targetRate) {
+        console.log(`[Sync] Device is SLOW (${drift.toFixed(0)}ms), speeding up to 1.015`);
+      }
+    } else {
+      /**
+       * DRIFT > 0: ONE DEVICE IS FIRST (Ahead of cluster time).
+       * We need to slow down slightly (wait for others).
+       */
+      targetRate = 0.985;
+      if (state.playbackRate !== targetRate) {
+        console.log(`[Sync] Device is FIRST (${drift.toFixed(0)}ms), slowing down to 0.985`);
+      }
+    }
+
+    if (state.playbackRate !== targetRate) {
+      get().setPlaybackRate(targetRate);
+    }
   },
 
   // ═══════════════════════════════════════════════════════════════════

@@ -142,26 +142,32 @@ export function WebAudioEngine({
     if (!activeSourceNode || !playbackState.serverTimeToExecute || !useWebAudio) return;
 
     const effectiveOffset  = getEffectiveOffset();
-    const serverNow        = Date.now() + effectiveOffset;
+    const serverNow        = epochNow() + effectiveOffset;
     const expectedPosition = Math.max(
       0,
       serverNow - playbackState.serverTimeToExecute + playbackState.trackPositionSeconds * 1000
     );
 
-    const { drift, strategy } = calculateDrift(expectedPosition);
-    onDriftUpdate?.({ drift, strategy });
+    const actualPosition = getCurrentPosition();
+    const outputLatencyMs = audioContextManager.getFilteredOutputLatencyMs();
+    
+    // The "heard" position is actual buffer position minus output latency.
+    // This is the most accurate estimation of what the user is actually hearing.
+    const heardPosition = actualPosition - outputLatencyMs;
+    const drift = heardPosition - expectedPosition;
 
-    if (strategy === "hard_seek") {
-      console.log(`[WebAudio] Hard seek: drift=${drift.toFixed(0)}ms`);
-      schedulePlayback({
-        startTime: Date.now() + effectiveOffset,
-        position: expectedPosition,
-        audioUrl: playbackState.audioSource,
-        volume: globalVolume,
-      });
-    } else if (strategy === "playback_rate") {
-      correctDrift(drift);
-    }
+    /**
+     * DRIFT STATUS EXPLANATION (Requirement):
+     * - If drift > 0: heardPosition > expectedPosition. 
+     *   ONE DEVICE IS FIRST (Ahead of the group).
+     * - If drift < 0: heardPosition < expectedPosition. 
+     *   ONE DEVICE IS SLOW (Lagging behind the group).
+     */
+
+    onDriftUpdate?.({ drift, expectedPosition });
+
+    // delegate correction logic to the store
+    correctDrift(drift, expectedPosition);
   }, [
     activeSourceNode,
     playbackState,
@@ -204,8 +210,9 @@ export function WebAudioEngine({
     if (playbackState.type === "playing") {
       const effectiveOffset   = getEffectiveOffset();
       // Convert server time to local time: local = server - offset
-      const executeTimeLocal  = (playbackState.serverTimeToExecute || Date.now()) - effectiveOffset;
-      const delayMs           = executeTimeLocal - Date.now();
+      const now = epochNow();
+      const executeTimeLocal  = (playbackState.serverTimeToExecute || now) - effectiveOffset;
+      const delayMs           = executeTimeLocal - now;
 
       // CHANGE: Helper to play when audio is ready (handles readyState)
       const playWhenReady = (targetTime) => {

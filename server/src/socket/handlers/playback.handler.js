@@ -76,10 +76,11 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
 
     logger.info(`[AUTO_NEXT_SCHEDULE] room=${roomId} delay=${delayToNext}ms duration=${durationSeconds}s`);
 
+    const scheduledUrl = currentSource?.url || room.currentAudio;
     room.autoNextTimeout = setTimeout(() => {
         const r = rooms[roomId];
         // Only trigger if we are still in "playing" state and haven't manually changed the song
-        if (r && r.isPlaying && r.currentAudio === currentSource?.url) {
+        if (r && r.isPlaying && r.currentAudio === scheduledUrl) {
             logger.info(`[AUTO_NEXT] Track ended automatically in room=${roomId}. Moving to next...`);
             triggerNextTrack(roomId);
         }

@@ -60,11 +60,12 @@ export const getProbeStats = () => ({
 
 /**
  * Get current time (epoch milliseconds)
- * Uses performance.now() when available for sub-ms precision
+ * Uses performance.now() and timeOrigin for sub-millisecond precision
+ * matching the high-precision implementation in BeatSync.
  */
 export const epochNow = () => {
-  if (typeof performance !== 'undefined' && performance.now) {
-    return Math.round(performance.timeOrigin + performance.now());
+  if (typeof performance !== 'undefined' && performance.now && performance.timeOrigin) {
+    return performance.timeOrigin + performance.now();
   }
   return Date.now();
 };
