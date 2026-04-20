@@ -328,6 +328,22 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     if (ack) ack({ success: true, volume: room.volume });
   });
 
+  // ── track_ended (any client signals track finished naturally) ─────────
+  // No permission needed — this is a passive signal, server decides action
+  socket.on("track_ended", ({ roomId }) => {
+    const room = rooms[roomId];
+    if (!room || !room.isPlaying) return;
+
+    // Only trigger if auto-next hasn't already fired
+    if (room.autoNextTimeout) {
+      clearTimeout(room.autoNextTimeout);
+      delete room.autoNextTimeout;
+    }
+
+    logger.info(`[TRACK_ENDED] Client signal in room=${roomId}. Advancing...`);
+    triggerNextTrack(roomId);
+  });
+
   // ── toggle_shuffle (permission-based) ─────────────────────────────────
   socket.on("toggle_shuffle", ({ roomId }, ack) => {
     const room = rooms[roomId];

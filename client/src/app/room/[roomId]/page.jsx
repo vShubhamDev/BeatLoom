@@ -1900,8 +1900,13 @@ export default function DashboardPage() {
                                                         </div>
                                                         <div className="flex justify-end">
                                                             <button 
-                                                                onClick={() => handleDeleteTrackFromPlaylist(viewingPlaylist._id, pt.trackId?._id)}
-                                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all"
+                                                                onClick={() => {
+                                                                    if (pt.trackId?._id) {
+                                                                        handleDeleteTrackFromPlaylist(viewingPlaylist._id, pt.trackId._id);
+                                                                    }
+                                                                }}
+                                                                disabled={!pt.trackId?._id}
+                                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all disabled:opacity-0 disabled:pointer-events-none"
                                                             >
                                                                 <X size={14} />
                                                             </button>
@@ -2248,6 +2253,91 @@ export default function DashboardPage() {
                                 >
                                     ADD ALL TO ROOM QUEUE
                                 </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Create Playlist/Import Modal */}
+            <AnimatePresence>
+                {isCreateModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl"
+                        onClick={() => setIsCreateModalOpen(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md bg-[#121212] border border-white/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden"
+                        >
+                            <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
+                                <ListMusic size={120} />
+                            </div>
+
+                            <div className="relative z-10">
+                                <h2 className="text-3xl font-black text-white mb-2">
+                                    {createPlaylistType === "import" ? "Import Playlist" : "Create Playlist"}
+                                </h2>
+                                <p className="text-white/40 text-sm mb-8 font-medium">
+                                    {createPlaylistType === "import" 
+                                        ? "Review settings for your imported tracks" 
+                                        : "Give your new playlist a name and privacy settings"}
+                                </p>
+
+                                <div className="space-y-6">
+                                    <div>
+                                        <label className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-3 block ml-1">Playlist Name</label>
+                                        <input
+                                            type="text"
+                                            value={newPlaylistName}
+                                            onChange={(e) => setNewPlaylistName(e.target.value)}
+                                            placeholder="Enter playlist name..."
+                                            className="w-full bg-white/5 border border-white/5 focus:border-[#1ed760]/40 rounded-2xl py-4 px-6 text-white text-sm font-bold outline-none transition-all placeholder:text-white/10"
+                                            autoFocus
+                                        />
+                                    </div>
+
+                                    <div className="flex items-center justify-between p-6 bg-white/5 border border-white/5 rounded-2xl">
+                                        <div>
+                                            <p className="text-sm font-bold text-white">Public Playlist</p>
+                                            <p className="text-[11px] text-white/30 font-medium mt-0.5">Allow others to find and play this</p>
+                                        </div>
+                                        <button 
+                                            role="switch"
+                                            aria-pressed={newPlaylistPublic}
+                                            onClick={() => setNewPlaylistPublic(!newPlaylistPublic)}
+                                            className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${newPlaylistPublic ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
+                                        >
+                                            <div className={`w-5 h-5 bg-[#1ed760] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${newPlaylistPublic ? 'translate-x-6' : 'translate-x-0'}`} />
+                                        </button>
+                                    </div>
+
+                                    <div className="flex gap-4 pt-4">
+                                        <button
+                                            onClick={() => setIsCreateModalOpen(false)}
+                                            className="flex-1 py-4 rounded-2xl bg-white/5 text-white/60 font-black text-sm hover:bg-white/10 hover:text-white transition-all"
+                                        >
+                                            CANCEL
+                                        </button>
+                                        <button
+                                            disabled={!newPlaylistName || !createModalFiles}
+                                            onClick={() => {
+                                                uploadLocalFiles(createModalFiles, newPlaylistName);
+                                                setIsCreateModalOpen(false);
+                                            }}
+                                            className="flex-2 py-4 px-8 rounded-2xl bg-[#1ed760] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_10px_30px_rgba(30,215,96,0.2)] disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
+                                        >
+                                            {createPlaylistType === "import" ? "IMPORT NOW" : "CREATE & UPLOAD"}
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </motion.div>
                     </motion.div>

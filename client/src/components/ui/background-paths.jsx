@@ -1,9 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "./button";
-import { Disc2 } from "lucide-react";
+import { Disc2, Lock, Plus, X } from "lucide-react";
 import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 
 function FloatingPaths({ position }) {
     const paths = Array.from({ length: 36 }, (_, i) => ({
@@ -55,6 +58,42 @@ export function BackgroundPaths({
     actionLabel = "Discover Excellence"
 }) {
     const words = title.split(" ");
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [showJoinInput, setShowJoinInput] = useState(false);
+    const [roomCode, setRoomCode] = useState("");
+    const router = useRouter();
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        setIsLoggedIn(!!token);
+    }, []);
+
+    const handleJoin = (e) => {
+        e?.preventDefault();
+        if (!roomCode.trim()) {
+            toast.error("Enter a valid room code");
+            return;
+        }
+        router.push(`/room/${roomCode.trim()}`);
+    };
+
+    const handleCreateClick = () => {
+        if (isLoggedIn) {
+            router.push("/dashboard");
+        } else {
+            toast.error("Login required to create rooms", {
+                icon: '🔒',
+                style: {
+                    borderRadius: '12px',
+                    background: '#14120f',
+                    color: '#E8E3D9',
+                    border: '1px solid rgba(255,255,255,0.1)'
+                },
+            });
+            // Redirect to login page for guests
+            router.push("/login");
+        }
+    };
 
     return (
         <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-white dark:bg-[#050505]">
@@ -116,32 +155,88 @@ export function BackgroundPaths({
                         ))}
                     </h1>
 
-                    <div
-                        className="inline-block group relative bg-gradient-to-b from-black/10 to-white/10
-                        dark:from-white/10 dark:to-black/10 p-px rounded-2xl backdrop-blur-lg
-                        overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300"
-                    >
-                        <Link href="/dashboard">
-                            <Button
-                                variant="ghost"
-                                className="rounded-[1.15rem] px-6 py-4 sm:px-8 sm:py-6 text-base sm:text-lg font-semibold backdrop-blur-md
-                                bg-white/95 hover:bg-white/100 dark:bg-black/95 dark:hover:bg-black/100
-                                text-black dark:text-white transition-all duration-300
-                                group-hover:-translate-y-0.5 border border-black/10 dark:border-white/10
-                                hover:shadow-md dark:hover:shadow-neutral-800/50 flex gap-2 items-center"
-                            >
-                                <Disc2 className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:rotate-180 transition-all duration-500" />
-                                <span className="opacity-90 group-hover:opacity-100 transition-opacity">
-                                    {actionLabel}
-                                </span>
-                                <span
-                                    className="ml-2 opacity-70 group-hover:opacity-100 group-hover:translate-x-1.5
-                                    transition-all duration-300"
+                    <div className="flex flex-col items-center justify-center gap-6 mt-12 w-full max-w-lg mx-auto">
+                        <AnimatePresence mode="wait">
+                            {!showJoinInput ? (
+                                <motion.div
+                                    key="actions"
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                    className="flex flex-col sm:flex-row items-center gap-4 w-full justify-center"
                                 >
-                                    →
-                                </span>
-                            </Button>
-                        </Link>
+                                    <div
+                                        className="inline-block group relative bg-gradient-to-b from-white/10 to-black/10 p-px rounded-2xl backdrop-blur-lg
+                                        overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 w-full sm:w-auto"
+                                    >
+                                        <Button
+                                            onClick={() => setShowJoinInput(true)}
+                                            variant="ghost"
+                                            className="w-full rounded-[1.15rem] px-8 py-7 text-lg font-bold backdrop-blur-md
+                                            bg-white/95 hover:bg-white/100 dark:bg-black/95 dark:hover:bg-black/100
+                                            text-black dark:text-white transition-all duration-300
+                                            group-hover:-translate-y-0.5 border border-black/10 dark:border-white/10
+                                            hover:shadow-md dark:hover:shadow-neutral-800/50 flex gap-3 items-center"
+                                        >
+                                            <Disc2 className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:rotate-180 transition-all duration-500" />
+                                            {actionLabel}
+                                        </Button>
+                                    </div>
+
+                                    <div
+                                        className="inline-block group relative bg-gradient-to-b from-white/5 to-black/5 p-px rounded-2xl backdrop-blur-lg
+                                        overflow-hidden w-full sm:w-auto"
+                                    >
+                                        <Button
+                                            onClick={handleCreateClick}
+                                            variant="ghost"
+                                            className={`w-full rounded-[1.15rem] px-8 py-7 text-lg font-bold backdrop-blur-md transition-all duration-300 border flex gap-3 items-center ${
+                                                isLoggedIn 
+                                                ? "bg-white/5 hover:bg-white/10 text-white border-white/20" 
+                                                : "bg-white/5 hover:bg-white/10 text-white/40 border-white/10 cursor-pointer grayscale"
+                                            }`}
+                                        >
+                                            {isLoggedIn ? <Plus className="w-5 h-5" /> : <Lock className="w-4 h-4 opacity-50" />}
+                                            Create Room
+                                        </Button>
+                                    </div>
+                                </motion.div>
+                            ) : (
+                                <motion.div
+                                    key="input"
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.95 }}
+                                    className="flex flex-col sm:flex-row items-center gap-3 p-3 bg-black/40 border border-white/10 rounded-[2rem] backdrop-blur-2xl w-full"
+                                >
+                                    <div className="flex-1 relative w-full">
+                                        <input 
+                                            autoFocus
+                                            type="text"
+                                            placeholder="Room Code..."
+                                            value={roomCode}
+                                            onChange={(e) => setRoomCode(e.target.value)}
+                                            onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
+                                            className="w-full bg-transparent border-none outline-none px-6 py-3 text-white placeholder:text-white/20 font-bold text-xl"
+                                        />
+                                    </div>
+                                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                                        <button
+                                            onClick={() => setShowJoinInput(false)}
+                                            className="p-3 text-white/40 hover:text-white hover:bg-white/5 rounded-full transition-all"
+                                        >
+                                            <X size={20} />
+                                        </button>
+                                        <Button
+                                            onClick={handleJoin}
+                                            className="flex-1 sm:flex-none bg-[#1ed760] hover:bg-[#1db954] text-black font-black rounded-2xl px-8 py-6 text-sm uppercase tracking-widest shadow-[0_0_20px_rgba(30,215,96,0.3)]"
+                                        >
+                                            Join Now
+                                        </Button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </motion.div>
             </div>

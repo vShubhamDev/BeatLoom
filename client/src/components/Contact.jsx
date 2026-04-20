@@ -1,77 +1,131 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { toast } from "react-hot-toast";
 
 export default function Contact() {
+    const [submitting, setSubmitting] = useState(false);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        const data = Object.fromEntries(formData.entries());
+
+        if (!data.email || !data.message) {
+            toast.error("Please fill in all required fields.");
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            // Simulate API call
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            toast.success("Message sent! We'll get back to you soon.");
+            e.target.reset();
+        } catch (error) {
+            toast.error("Failed to send message. Please try again.");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     return (
-        <section id="contact" className="py-16 md:py-32 px-5 md:px-6 bg-[#14120f] relative flex flex-col items-center justify-center min-h-screen">
-            <div className="max-w-3xl mx-auto text-center relative z-10 w-full">
-                {/* Heading */}
-                <h2 className="font-shrikhand text-3xl sm:text-4xl md:text-6xl lg:text-7xl text-[#e8e3d9] leading-tight mb-6">
-                    Want to bring <span className="text-[#1ed760] italic">everyone</span> <br className="hidden md:block" />
-                    onto the same <span className="text-[#1ed760] italic">beat</span>?
-                </h2>
+        <section id="contact" className="relative bg-[#050505] px-6 py-24 md:py-32 lg:px-12">
+            <div className="mx-auto max-w-7xl">
+                <div className="grid gap-12 lg:grid-cols-2 lg:gap-24">
+                    <div className="max-w-xl">
+                        <div className="mb-6 inline-flex items-center rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.24em] text-[#E8E3D9]/70">
+                            Get in Touch
+                        </div>
+                        <h2 className="font-shrikhand text-4xl leading-none text-[#E8E3D9] md:text-5xl lg:text-7xl">
+                            Have questions? <br />
+                            <span className="text-[#1ed760]">Let&apos;s talk.</span>
+                        </h2>
+                        <p className="mt-8 text-lg leading-relaxed text-white/65 md:text-xl">
+                            Whether you&apos;re a creator, an engineer, or just a listener, we&apos;d love to hear
+                            from you. Tell us how you want to use shared audio, and we&apos;ll help you get started.
+                        </p>
 
-                {/* Subheading */}
-                <p className="text-white/70 text-lg md:text-xl max-w-2xl mx-auto mb-12 leading-relaxed font-light">
-                    Tell us how you want to use <em className="text-white/90 font-medium">shared audio</em>, whether it&apos;s for events, spaces, experiences, or community listening. We&apos;ll help shape a synchronized playback flow that fits the room.
-                </p>
-
-                {/* Form */}
-                <form className="w-full space-y-4 text-left">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input
-                            type="text"
-                            placeholder="Your name"
-                            className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#e6b93d]/50 transition-colors text-[15px]"
-                        />
-                        <div className="relative">
-                            <input
-                                type="email"
-                                placeholder="Your email"
-                                suppressHydrationWarning
-                                className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#1ed760]/50 transition-colors text-[15px] pr-12"
-                            />
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-teal-500">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect width="20" height="16" x="2" y="4" rx="2" />
-                                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                                </svg>
-                            </div>
+                        <div className="mt-12 space-y-6">
+                            {[
+                                { label: "Email", value: "hello@beatloom.com" },
+                                { label: "Support", value: "support@beatloom.com" },
+                            ].map((item) => (
+                                <div key={item.label} className="group cursor-pointer">
+                                    <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#1ed760]/60 transition-colors group-hover:text-[#1ed760]">
+                                        {item.label}
+                                    </div>
+                                    <div className="mt-1 text-xl font-medium text-[#E8E3D9]">
+                                        {item.value}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
-                    <textarea
-                        placeholder="Tell us about your room, event, or listening experience..."
-                        rows="5"
-                        className="w-full bg-[#1e1c1a] border border-white/5 rounded-xl px-4 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[#1ed760]/50 transition-colors resize-none text-[15px]"
-                    ></textarea>
 
-                    <button
-                        type="submit"
-                        className="w-full border-2 border-[#1ed760] text-[#1ed760] font-bold tracking-widest uppercase py-4 rounded-lg hover:bg-[#1ed760] hover:text-[#14120f] transition-all duration-300 mt-2"
-                    >
-                        Start the conversation
-                    </button>
-                </form>
-
-                {/* Footer Links */}
-                <div className="mt-24 flex flex-col items-center gap-6">
-                    <div className="flex gap-6">
-                        <a href="#" className="text-[#e8e3d9] hover:text-[#e6b93d] transition-colors">
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-                            </svg>
-                        </a>
-                        <a href="#" className="text-[#e8e3d9] hover:text-[#e6b93d] transition-colors">
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                            </svg>
-                        </a>
+                    <div className="rounded-3xl border border-white/10 bg-[#14120f]/50 p-8 backdrop-blur-sm md:p-12">
+                        <form className="space-y-6" onSubmit={handleSubmit}>
+                            <div className="grid gap-6 md:grid-cols-2">
+                                <div>
+                                    <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/40">
+                                        Name
+                                    </label>
+                                    <input
+                                        name="name"
+                                        type="text"
+                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                        placeholder="Your name"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/40">
+                                        Email
+                                    </label>
+                                    <input
+                                        name="email"
+                                        type="email"
+                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                        placeholder="hello@example.com"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-white/40">
+                                    Message
+                                </label>
+                                <textarea
+                                    name="message"
+                                    rows={4}
+                                    className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                    placeholder="What's on your mind?"
+                                    required
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="group relative mt-4 inline-flex items-center gap-3 rounded-full bg-[#1ed760] px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#050505] transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {submitting ? "Sending..." : "Send Message"}
+                                <span className="text-xl transition-transform group-hover:translate-x-1">
+                                    →
+                                </span>
+                            </button>
+                        </form>
                     </div>
-                    <div className="text-gray-500 text-sm">
-                        <a href="/privacy-policy" className="hover:text-white underline decoration-gray-500 underline-offset-4">Privacy Policy</a>
-                        <span className="mx-2">|</span>
-                        <a href="/cookie-policy" className="hover:text-white underline decoration-gray-500 underline-offset-4">Cookie Policy</a>
+                </div>
+
+                {/* Footer Links (Simplified) */}
+                <div className="mt-24 flex flex-col items-center justify-between border-t border-white/5 pt-12 md:flex-row">
+                    <div className="text-sm text-white/40">
+                        &copy; {new Date().getFullYear()} BeatLoom. All rights reserved.
+                    </div>
+                    <div className="mt-6 flex gap-8 text-xs font-bold uppercase tracking-widest text-white/40 md:mt-0">
+                        <a href="/privacy-policy" className="transition-colors hover:text-[#1ed760]">Privacy</a>
+                        <a href="/cookie-policy" className="transition-colors hover:text-[#1ed760]">Cookies</a>
+                        <a href="#" className="transition-colors hover:text-[#1ed760]">Twitter</a>
+                        <a href="#" className="transition-colors hover:text-[#1ed760]">Instagram</a>
                     </div>
                 </div>
             </div>

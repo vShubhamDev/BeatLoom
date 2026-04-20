@@ -37,12 +37,11 @@ export const sendOTPEmail = async (email, otp) => {
       `,
     };
 
-    await transporter.sendMail(mailOptions);
-    logger.info(`OTP sent to ${email}`);
+    const info = await transporter.sendMail(mailOptions);
+    logger.info(`[MAIL] Sent OTP email to ${email} (info: ${info.messageId})`);
   } catch (error) {
-    logger.error(`Error sending OTP email: ${error.message}`);
-    // Instead of failing the entire request, just log it so dev flow works
-    // throw new Error('Failed to send OTP email');
+    logger.error(`[MAIL_ERROR] Failed to send OTP email to ${email}: ${error.message}`);
+    throw error;
   }
 };
 
@@ -79,11 +78,10 @@ export const sendResetEmail = async (email, token) => {
       `,
     };
 
-    await transporter.sendMail(mailOptions);
-    logger.info(`Reset email sent to ${email}`);
+    const info = await transporter.sendMail(mailOptions);
+    logger.info(`[MAIL] Sent reset email to ${email} (info: ${info.messageId})`);
   } catch (error) {
-    logger.error(`Error sending reset email: ${error.message}`);
-    // Instead of failing the entire request, just log it
-    // throw new Error('Failed to send reset email');
+    logger.error(`[MAIL_ERROR] Failed to send reset email to ${email}: ${error.message}`);
+    throw error;
   }
 };

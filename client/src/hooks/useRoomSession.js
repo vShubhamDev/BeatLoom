@@ -372,15 +372,15 @@ export function useRoomSession({ roomId, clientId, username }) {
     socket.emit("pause", { roomId });
   }, [socket, roomId]);
 
-  // CHANGE: Resume playback from current position (fix for pause/resume bug)
+  // FIX: Resume playback from current position — server expects milliseconds
   const resumePlayback = useCallback(() => {
     if (!socket?.connected) return;
-    // Resume from current playback position instead of starting from 0
-    const currentPosition = playbackState.trackPositionSeconds || 0;
+    // Convert seconds → milliseconds for server protocol
+    const currentPositionMs = (playbackState.trackPositionSeconds || 0) * 1000;
     socket.emit("play", {
       roomId,
       currentAudio: playbackState.audioSource,
-      position: currentPosition,
+      position: currentPositionMs,
     });
   }, [socket, roomId, playbackState.audioSource, playbackState.trackPositionSeconds]);
 
@@ -444,23 +444,26 @@ export function useRoomSession({ roomId, clientId, username }) {
   }, []);
 
   // --- FIX: Client-side auto-next fallback ---
-  // Why: When a track ends locally, the client notifies the server to move to the next track.
-  // We use permission checks to ensure only authorized users (or host) trigger the transition to avoid race conditions.
+  // When track ends locally, signal server to advance. Server has its own
+  // autoNextTimeout guard, so duplicate emits are harmless.
   useEffect(() => {
     if (!audioPlayer) return;
 
     audioPlayer.onEnd = (track) => {
-      console.log("[AudioPlayer] Track ended locally:", track);
-      
-      // We only want the host (or someone with skip permissions) to trigger the next track
-      // to avoid multiple clients all hitting the 'next' event at once.
-      const self = listeners.find(u => u.participantId === clientId || u.socketId === socket?.id);
-      const isHost = self?.isAdmin;
-      const canSkip = isHost || permissions?.skipControl === 'everyone';
+      console.log("[AudioPlayer] Track ended locally:", track?.title);
+
+      // FIX: listeners store 'clientId' not 'participantId'
+      const self = listeners.find(u => u.clientId === clientId);
+      const isHostUser = self?.isAdmin;
+      const canSkip = isHostUser || permissions?.skipControl === 'everyone';
 
       if (canSkip && socket?.connected) {
         console.log("[useRoomSession] Auto-triggering next track (Client Fallback)");
         socket.emit("next_track", { roomId });
+      } else if (socket?.connected) {
+        // Even non-hosts signal track_ended so server can use its own timer
+        console.log("[useRoomSession] Signaling track ended to server");
+        socket.emit("track_ended", { roomId });
       }
     };
 

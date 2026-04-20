@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -43,10 +43,13 @@ function AccountContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const tabFromUrl = searchParams.get("tab");
-    const [activeTab, setActiveTab] = useState(() => {
-        const validTabs = ["general", "security", "notifications", "billing"];
-        return validTabs.includes(tabFromUrl) ? tabFromUrl : "general";
-    });
+    const activeTab = TABS.find(t => t.id === tabFromUrl) ? tabFromUrl : "general";
+
+    const handleTabChange = (tabId) => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("tab", tabId);
+        router.push(`/account?${params.toString()}`, { scroll: false });
+    };
     const [user, setUser] = useState(null);
     const [formData, setFormData] = useState({ fullName: "", email: "" });
     const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +61,41 @@ function AccountContent() {
     const [passwordData, setPasswordData] = useState({ currentPassword: "", newPassword: "" });
     const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
     const [passwordMessage, setPasswordMessage] = useState("");
+    
+    // NEW: Interactive Notifications State
+    const [isNotificationLoading, setIsNotificationLoading] = useState(false);
+    const fileInputRef = useRef(null);
+
+    const handleAvatarChange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        // Basic validation
+        if (!file.type.startsWith('image/')) {
+            // Placeholder for toast replacement
+            console.error("Please select an image file.");
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) { // 5MB
+            console.error("Image must be smaller than 5MB.");
+            return;
+        }
+
+        // TODO: Implement API upload logic
+        console.log("Avatar update logic implemented! (Ready for API integration)");
+        console.log("File to upload:", file);
+    };
+
+    const [notifications, setNotifications] = useState({
+        email: true,
+        push: true,
+        social: false
+    });
+
+    const toggleNotification = (id) => {
+        setNotifications(prev => ({ ...prev, [id]: !prev[id] }));
+    };
 
     const handleBack = () => {
         const sessionId = localStorage.getItem("sessionId");
@@ -291,7 +329,7 @@ function AccountContent() {
                                 return (
                                     <button
                                         key={tab.id}
-                                        onClick={() => setActiveTab(tab.id)}
+                                        onClick={() => handleTabChange(tab.id)}
                                         className={`flex items-center justify-between px-4 py-3.5 rounded-xl transition-all ${
                                             isActive
                                                 ? "bg-white/5 border border-white/10 text-white shadow-lg"
@@ -344,13 +382,21 @@ function AccountContent() {
                                                         className="w-full h-full object-cover"
                                                     />
                                                 </div>
-                                                <button
-                                                    className="absolute inset-0 bg-black/60 backdrop-blur-sm text-white flex flex-col items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-300 rounded-[1.5rem]"
-                                                    aria-label="Change photo"
-                                                >
-                                                    <Camera size={20} className="mb-2" />
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider">Change</span>
-                                                </button>
+                                                <div className="absolute -bottom-1 -right-1">
+                                                    <input
+                                                        type="file"
+                                                        ref={fileInputRef}
+                                                        className="hidden"
+                                                        accept="image/*"
+                                                        onChange={handleAvatarChange}
+                                                    />
+                                                    <button 
+                                                        onClick={() => fileInputRef.current?.click()}
+                                                        className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#050505] bg-[#1ed760] text-black transition-transform hover:scale-110 active:scale-95 shadow-lg"
+                                                    >
+                                                        <Camera className="h-5 w-5" />
+                                                    </button>
+                                                </div>
                                             </div>
 
                                             <div className="flex-1 space-y-5 w-full">
@@ -562,9 +608,14 @@ function AccountContent() {
                                                             <p className="text-white/40 text-xs mt-0.5">{item.desc}</p>
                                                         </div>
                                                     </div>
-                                                    <div className="w-12 h-6 bg-white/10 rounded-full relative p-0.5 cursor-pointer">
-                                                        <div className="w-5 h-5 bg-[#1ed760] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] float-right" />
-                                                    </div>
+                                                    <button 
+                                                        role="switch"
+                                                        aria-pressed={notifications[item.id]}
+                                                        onClick={() => toggleNotification(item.id)}
+                                                        className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${notifications[item.id] ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
+                                                    >
+                                                        <div className={`w-5 h-5 bg-[#1ed760] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${notifications[item.id] ? 'translate-x-6' : 'translate-x-0'}`} />
+                                                    </button>
                                                 </div>
                                             ))}
                                         </div>

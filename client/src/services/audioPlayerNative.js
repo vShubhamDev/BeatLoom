@@ -99,13 +99,15 @@ class AudioPlayer {
         console.log('[AudioPlayer] Same track, handling update from', startTime);
 
         const now = Date.now() + this.timeOffset;
-        // Adjust for NTP using this.timeOffset
 
         // Clear any existing wait timer
         if (this._startTimer) {
           clearTimeout(this._startTimer);
           this._startTimer = null;
         }
+
+        // Reset playback rate from any drift correction
+        this.audio.playbackRate = 1.0;
 
         const executeAction = () => {
           this.audio.currentTime = startTime;
@@ -224,8 +226,12 @@ class AudioPlayer {
 
 
         this.audio.onended = () => {
+          console.log('[AudioPlayer] Track ended naturally');
           this.isPlaying = false;
           this.stopProgressTracking();
+          this.stopDriftCorrection();
+          // Reset playback rate
+          if (this.audio) this.audio.playbackRate = 1.0;
           if (this.onEnd) this.onEnd(this.currentTrack);
         };
 
@@ -342,6 +348,11 @@ class AudioPlayer {
     this.stopProgressTracking();
     this.stopDriftCorrection();
 
+    // Clear any scheduled start timer
+    if (this._startTimer) {
+      clearTimeout(this._startTimer);
+      this._startTimer = null;
+    }
 
     if (this.audio) {
       this.audio.pause();
@@ -354,6 +365,8 @@ class AudioPlayer {
     this.currentTrack = null;
     this.duration = 0;
     this.currentTime = 0;
+    this.serverStartTime = 0;
+    this.initialPosition = 0;
   }
 
   setVolume(volume) {

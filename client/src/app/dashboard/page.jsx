@@ -8,20 +8,16 @@ import PremiumLoader from "../../components/ui/PremiumLoader";
 export default function DashboardRedirect() {
     const router = useRouter();
 
-    // Antigravity: Showing RoomSetupModal every time as requested
-    const [isRejoining, setIsRejoining] = React.useState(false);
+    const [isRejoining, setIsRejoining] = React.useState(true);
 
-    // Effect removed to ensure Join/Create room UI appears every time
-    /*
     React.useEffect(() => {
-        const lastSession = localStorage.getItem("sessionId");
-        if (lastSession) {
-            router.push("/room/" + lastSession);
+        const token = localStorage.getItem("token");
+        if (!token) {
+            router.push("/login");
         } else {
             setIsRejoining(false);
         }
     }, [router]);
-    */
 
     if (isRejoining) {
         return <PremiumLoader fullScreen />;

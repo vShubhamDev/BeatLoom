@@ -139,7 +139,7 @@ export default function AuthShell({
                                 ))}
 
                                 {errorMessage ? (
-                                    <div className="rounded-2xl border border-[#1ed760]/30 bg-[#1ed760]/10 px-4 py-3 text-sm text-[#FFD7D1]">
+                                    <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
                                         {errorMessage}
                                     </div>
                                 ) : null}

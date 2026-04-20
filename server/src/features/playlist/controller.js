@@ -164,11 +164,18 @@ export const removeTrackFromPlaylist = async (req, res) => {
       return res.status(404).json({ success: false, message: "Playlist not found or unauthorized" });
     }
 
+    // Find the track being removed to get its duration
+    const trackToRemove = playlist.tracks.find(t => t.trackId.toString() === trackId);
+    if (trackToRemove) {
+      const trackData = await Track.findById(trackId);
+      if (trackData) {
+        playlist.totalDuration = Math.max(0, (playlist.totalDuration || 0) - (trackData.duration || 0));
+      }
+    }
+
     // Filter out the track
     playlist.tracks = playlist.tracks.filter(t => t.trackId.toString() !== trackId);
     
-    // Recalculate duration if possible, or just save
-    // For now, let's just save and the next fetch will have the updated list
     await playlist.save();
     
     const updated = await Playlist.findById(id).populate('tracks.trackId');

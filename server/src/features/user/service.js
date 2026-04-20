@@ -28,11 +28,12 @@ export const generateTokens = (userId) => {
 };
 
 export const register = async ({ fullName, email, password }) => {
-  const existingUser = await User.findOne({ email });
+  const normalizedEmail = email.trim().toLowerCase();
+  const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) throw new Error('User with this email already exists');
 
   const username = fullName.toLowerCase().replace(/\s+/g, '') + Math.floor(Math.random() * 1000);
-  const user = new User({ fullName, email, password, username });
+  const user = new User({ fullName, email: normalizedEmail, password, username });
   
   const { accessToken, refreshToken } = generateTokens(user._id);
   const expiresAt = new Date();
@@ -48,7 +49,8 @@ export const register = async ({ fullName, email, password }) => {
 };
 
 export const login = async ({ email, password }) => {
-  const user = await User.findOne({ email });
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user || !(await user.comparePassword(password))) {
     throw new Error('Invalid email or password');
   }
@@ -152,7 +154,8 @@ export const logout = async (userId, refreshToken) => {
 };
 
 export const requestPasswordReset = async (email) => {
-  const user = await User.findOne({ email });
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user) throw new Error('User not found');
 
   const resetToken = crypto.randomBytes(32).toString('hex');
@@ -160,8 +163,7 @@ export const requestPasswordReset = async (email) => {
   user.resetPasswordExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
   await user.save();
 
-  console.log(`Password reset token for ${email}: ${resetToken}`);
-  await sendResetEmail(email, resetToken);
+  await sendResetEmail(normalizedEmail, resetToken);
   return resetToken; 
 };
 
@@ -177,7 +179,6 @@ export const requestOTP = async (email) => {
   user.otpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
   await user.save();
 
-  console.log(`[AUTH] OTP for ${normalizedEmail}: ${otp}`);
   await sendOTPEmail(normalizedEmail, otp);
 };
 
@@ -232,10 +233,13 @@ export const updateProfile = async (userId, { fullName, email }) => {
   const user = await User.findById(userId);
   if (!user) throw new Error('User not found');
 
-  if (email && email !== user.email) {
-    const existing = await User.findOne({ email });
-    if (existing) throw new Error('Email already taken');
-    user.email = email;
+  if (email) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail !== user.email) {
+      const existing = await User.findOne({ email: normalizedEmail });
+      if (existing) throw new Error('Email already taken');
+      user.email = normalizedEmail;
+    }
   }
 
   if (fullName) user.fullName = fullName;
