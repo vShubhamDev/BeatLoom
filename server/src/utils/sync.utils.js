@@ -28,5 +28,5 @@ export const getCorrectionStrategy = (drift, thresholds) => {
 export const calculateCurrentPosition = (isPlaying, startTime, basePosition) => {
   if (!isPlaying || !startTime) return basePosition;
   const elapsed = Date.now() - startTime;
-  return basePosition + elapsed;
+  return basePosition + (elapsed > 0 ? elapsed : 0);
 };

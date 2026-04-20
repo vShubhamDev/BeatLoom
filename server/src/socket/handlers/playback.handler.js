@@ -57,32 +57,33 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     // --- FIX: Auto-next logic on server side ---
     // Why: To ensure the room moves to the next song even if clients drift or fail to signal.
     const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
-    // FIX: Ensure duration is a valid number > 0
-    if (currentSource && typeof currentSource.durationSeconds === 'number' && currentSource.durationSeconds > 0) {
-        // Clear any existing auto-next timer
-        if (room.autoNextTimeout) {
-            clearTimeout(room.autoNextTimeout);
-            delete room.autoNextTimeout;
-        }
-
-        // Calculate when the song should end (duration + sync buffer)
-        const durationMs = currentSource.durationSeconds * 1000;
-        // startTime is in the future. We wait until that time + duration + small buffer.
-        // Also subtract current position if we are resuming/seeking
-        const remainingMs = durationMs - playPayload.position;
-        const delayToNext = Math.max(0, (playPayload.startTime - Date.now()) + remainingMs + 2000); 
-
-        logger.info(`[AUTO_NEXT_SCHEDULE] room=${roomId} delay=${delayToNext}ms`);
-
-        room.autoNextTimeout = setTimeout(() => {
-            const r = rooms[roomId];
-            // Only trigger if we are still in "playing" state and haven't manually changed the song
-            if (r && r.isPlaying && r.currentAudio === currentSource.url) {
-                logger.info(`[AUTO_NEXT] Track ended automatically in room=${roomId}. Moving to next...`);
-                triggerNextTrack(roomId);
-            }
-        }, delayToNext);
+    
+    // Clear any existing auto-next timer
+    if (room.autoNextTimeout) {
+        clearTimeout(room.autoNextTimeout);
+        delete room.autoNextTimeout;
     }
+
+    // FIX: Use a default duration if missing so auto-next still has a chance to work (e.g., 5 mins)
+    const durationSeconds = (currentSource && typeof currentSource.durationSeconds === 'number' && currentSource.durationSeconds > 0)
+        ? currentSource.durationSeconds
+        : 300; // 5 minute fallback
+
+    const durationMs = durationSeconds * 1000;
+    // startTime is in the future. We wait until that time + duration + small buffer.
+    const remainingMs = durationMs - playPayload.position;
+    const delayToNext = Math.max(0, (playPayload.startTime - Date.now()) + remainingMs + 1500); 
+
+    logger.info(`[AUTO_NEXT_SCHEDULE] room=${roomId} delay=${delayToNext}ms duration=${durationSeconds}s`);
+
+    room.autoNextTimeout = setTimeout(() => {
+        const r = rooms[roomId];
+        // Only trigger if we are still in "playing" state and haven't manually changed the song
+        if (r && r.isPlaying && r.currentAudio === currentSource?.url) {
+            logger.info(`[AUTO_NEXT] Track ended automatically in room=${roomId}. Moving to next...`);
+            triggerNextTrack(roomId);
+        }
+    }, delayToNext);
   };
 
   /**
@@ -127,16 +128,18 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
    */
   const triggerNextTrack = (roomId) => {
     const room = rooms[roomId];
-    if (!room) return;
+    if (!room || room.audioSources.length === 0) return;
 
     const currentIdx = room.audioSources.findIndex(s => s.url === room.currentAudio);
     let nextIdx = -1;
 
     if (room.isShuffle && room.audioSources.length > 1) {
-        // Random pick excluding current
+        // Random pick excluding current to feel like "shuffle"
+        let attempts = 0;
         do {
             nextIdx = Math.floor(Math.random() * room.audioSources.length);
-        } while (nextIdx === currentIdx);
+            attempts++;
+        } while (nextIdx === currentIdx && attempts < 10);
     } else {
         nextIdx = currentIdx + 1;
         // If we hit the end, check if we should repeat the list
@@ -147,10 +150,13 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
 
     if (nextIdx >= 0 && nextIdx < room.audioSources.length) {
         const nextSource = room.audioSources[nextIdx];
+        logger.info(`[NEXT_TRACK] room=${roomId} advancing to idx=${nextIdx} url=${nextSource.url}`);
         initiatePlay(roomId, nextSource.url, 0);
     } else {
         // No more tracks to play
+        logger.info(`[NEXT_TRACK] room=${roomId} reached end of queue. Stopping.`);
         const payload = roomService.pause({ room });
+        room.currentPosition = 0; // Reset to start of last track or keep at end
         io.to(roomId).emit("pause", { ...payload, roomId });
         
         // Clear auto-next timer if any
@@ -158,6 +164,9 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
             clearTimeout(room.autoNextTimeout);
             delete room.autoNextTimeout;
         }
+
+        // Sync final state to everyone
+        io.to(roomId).emit("sync_state", roomService.getRoomStateWithPermissions(room));
     }
   };
 

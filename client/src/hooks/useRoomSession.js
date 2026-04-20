@@ -162,7 +162,7 @@ export function useRoomSession({ roomId, clientId, username }) {
         type: state.isPlaying ? "playing" : "paused",
         audioSource: currentAudio || prev.audioSource || "",
         isDownloading: currentSource?.isDownloading || false,
-        trackPositionSeconds: state.currentPosition || 0,
+        trackPositionSeconds: typeof state.currentPosition === 'number' ? state.currentPosition / 1000 : prev.trackPositionSeconds,
         serverTimeToExecute: state.startTime || 0,
       }));
 
