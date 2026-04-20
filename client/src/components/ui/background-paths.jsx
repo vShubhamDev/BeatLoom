@@ -70,11 +70,12 @@ export function BackgroundPaths({
 
     const handleJoin = (e) => {
         e?.preventDefault();
-        if (!roomCode.trim()) {
+        const trimmedCode = roomCode.trim();
+        if (!trimmedCode) {
             toast.error("Enter a valid room code");
             return;
         }
-        router.push(`/room/${roomCode.trim()}`);
+        router.push(`/room/${encodeURIComponent(trimmedCode)}`);
     };
 
     const handleCreateClick = () => {

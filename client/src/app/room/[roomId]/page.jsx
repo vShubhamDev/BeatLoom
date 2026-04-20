@@ -223,6 +223,7 @@ export default function DashboardPage() {
     const [publicPlaylists, setPublicPlaylists] = useState([]);
     const [isLoadingPublicPlaylists, setIsLoadingPublicPlaylists] = useState(false);
     const [viewingPlaylist, setViewingPlaylist] = useState(null);
+    const [selectedPlaylist, setSelectedPlaylist] = useState(null);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [createModalFiles, setCreateModalFiles] = useState(null);
     const [createPlaylistType, setCreatePlaylistType] = useState("create"); // "create" or "import"
@@ -293,6 +294,7 @@ export default function DashboardPage() {
         toggleRepeat,
         nextTrack,
         prevTrack,
+        seekTo,
         // CHANGE: Added permissions from server
         permissions,
         updatePermissions,
@@ -706,70 +708,6 @@ export default function DashboardPage() {
 
     if (isCheckingAuth) return <PremiumLoader fullScreen />;
 
-    if (isMobile) {
-        return (
-            <MobileRoom
-                roomCode={roomCode}
-                clientId={clientId}
-                user={user}
-                audioSources={audioSources}
-                playbackState={playbackState}
-                listeners={listeners}
-                messages={messages}
-                sendMessage={sendMessage}
-                ntpStats={ntpStats}
-                playQueue={playQueue}
-                togglePlayback={togglePlayback}
-                isPlaying={isPlaying}
-                currentTrack={currentTrack}
-                uiPosition={uiPosition}
-                permissions={permissions}
-                launchReaction={launchReaction}
-                globalVolume={globalVolume}
-                updateGlobalVolume={updateGlobalVolume}
-                ytInput={ytInput}
-                setYtInput={setYtInput}
-                handleYouTubeSearch={handleYouTubeSearch}
-                handleYouTubeAdd={handleYouTubeAdd}
-                uploading={uploading}
-                isSearching={isSearching}
-                searchResults={searchResults}
-                isHost={isHost}
-                roomPermissions={roomPermissions}
-                emojis={emojis}
-                canControlPlay={canControlPlay}
-                nextTrack={nextTrack}
-                prevTrack={prevTrack}
-                toggleShuffle={toggleShuffle}
-                toggleRepeat={toggleRepeat}
-                updatePermissions={updatePermissions}
-                mounted={mounted}
-                qrDataUrl={qrDataUrl}
-                handleCopyQR={handleCopyQR}
-                sliderVolume={sliderVolume}
-                setSliderVolume={setSliderVolume}
-                isDraggingVolume={isDraggingVolume}
-                hasUnreadChat={hasUnreadChat}
-                isQROpen={isQROpen}
-                setIsQROpen={setIsQROpen}
-                isProfileOpen={isProfileOpen}
-                setIsProfileOpen={setIsProfileOpen}
-                setQrDataUrl={setQrDataUrl}
-                handleUploadClick={handleUploadClick}
-                handlePlaylistClick={handlePlaylistClick}
-                playlists={playlists}
-                isLoadingPlaylists={isLoadingPlaylists}
-                publicPlaylists={publicPlaylists}
-                isLoadingPublicPlaylists={isLoadingPublicPlaylists}
-                handlePlayPublicPlaylist={handlePlayPublicPlaylist}
-                selectedPlaylist={selectedPlaylist}
-                setSelectedPlaylist={setSelectedPlaylist}
-            />
-
-        );
-    }
-
-
     return (
         <div className="dashboard_root relative">
             <BackgroundOrbs />
@@ -803,6 +741,67 @@ export default function DashboardPage() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {isMobile ? (
+                <MobileRoom
+                    roomCode={roomCode}
+                    clientId={clientId}
+                    user={user}
+                    audioSources={audioSources}
+                    playbackState={playbackState}
+                    listeners={listeners}
+                    messages={messages}
+                    sendMessage={sendMessage}
+                    ntpStats={ntpStats}
+                    playQueue={playQueue}
+                    togglePlayback={togglePlayback}
+                    isPlaying={isPlaying}
+                    currentTrack={currentTrack}
+                    uiPosition={uiPosition}
+                    permissions={permissions}
+                    launchReaction={launchReaction}
+                    globalVolume={globalVolume}
+                    updateGlobalVolume={updateGlobalVolume}
+                    ytInput={ytInput}
+                    setYtInput={setYtInput}
+                    handleYouTubeSearch={handleYouTubeSearch}
+                    handleYouTubeAdd={handleYouTubeAdd}
+                    uploading={uploading}
+                    isSearching={isSearching}
+                    searchResults={searchResults}
+                    isHost={isHost}
+                    roomPermissions={roomPermissions}
+                    emojis={emojis}
+                    canControlPlay={canControlPlay}
+                    nextTrack={nextTrack}
+                    prevTrack={prevTrack}
+                    toggleShuffle={toggleShuffle}
+                    toggleRepeat={toggleRepeat}
+                    updatePermissions={updatePermissions}
+                    mounted={mounted}
+                    qrDataUrl={qrDataUrl}
+                    handleCopyQR={handleCopyQR}
+                    sliderVolume={sliderVolume}
+                    setSliderVolume={setSliderVolume}
+                    isDraggingVolume={isDraggingVolume}
+                    hasUnreadChat={hasUnreadChat}
+                    isQROpen={isQROpen}
+                    setIsQROpen={setIsQROpen}
+                    isProfileOpen={isProfileOpen}
+                    setIsProfileOpen={setIsProfileOpen}
+                    setQrDataUrl={setQrDataUrl}
+                    handleUploadClick={handleUploadClick}
+                    handlePlaylistClick={handlePlaylistClick}
+                    playlists={playlists}
+                    isLoadingPlaylists={isLoadingPlaylists}
+                    publicPlaylists={publicPlaylists}
+                    isLoadingPublicPlaylists={isLoadingPublicPlaylists}
+                    handlePlayPublicPlaylist={handlePlayPublicPlaylist}
+                    selectedPlaylist={selectedPlaylist}
+                    setSelectedPlaylist={setSelectedPlaylist}
+                />
+            ) : (
+                <>
 
             {/* Floating Emoji Reactions Overlay */}
             <div className="fixed inset-0 pointer-events-none z-[999] overflow-hidden">
@@ -847,6 +846,9 @@ export default function DashboardPage() {
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.9, y: 20 }}
                             onClick={(e) => e.stopPropagation()}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Share Room"
                             className="text-center p-6 md:p-12 rounded-4xl md:rounded-[3.5rem] border border-white/10 bg-[#09090b]/80 shadow-2xl w-[90%] max-w-sm flex flex-col items-center"
                         >
                             <h2 className="flex items-center justify-center gap-2 text-xl font-bold text-white mb-4">
@@ -2060,11 +2062,7 @@ export default function DashboardPage() {
                             onPrevious={() => prevTrack()} // Use synced prevTrack
                             onShuffleToggle={toggleShuffle}
                             onRepeatToggle={toggleRepeat}
-                            onSeek={(time) => {
-                                if (socket) {
-                                    socket.emit("seek", { roomId: roomCode, position: time * 1000 });
-                                }
-                            }}
+                            onSeek={(time) => seekTo(time)}
                             onVolumeChange={(val) => updateGlobalVolume(val)}
                         />
                     </div>
@@ -2151,6 +2149,8 @@ export default function DashboardPage() {
                     </div>
                 </div>
             </motion.footer>
+                </>
+            )}
 
             <input
                 type="file"
@@ -2176,6 +2176,9 @@ export default function DashboardPage() {
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
                             transition={{ type: "spring", damping: 25, stiffness: 300 }}
                             onClick={(e) => e.stopPropagation()}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="playlist-preview-title"
                             className="w-full max-w-2xl bg-[#121212] rounded-[2.5rem] overflow-hidden flex flex-col max-h-[85vh] border border-white/10 shadow-[0_0_100px_rgba(0,0,0,0.5)]"
                         >
                             {/* Header Image */}
@@ -2187,7 +2190,11 @@ export default function DashboardPage() {
                                 )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-[#121212]/40 to-transparent" />
                                 <div className="absolute top-6 right-6">
-                                    <button onClick={() => setSelectedPlaylist(null)} className="p-3 bg-black/40 backdrop-blur-xl rounded-full text-white/70 hover:text-white hover:scale-110 transition-all border border-white/5">
+                                    <button 
+                                        onClick={() => setSelectedPlaylist(null)} 
+                                        aria-label="Close preview"
+                                        className="p-3 bg-black/40 backdrop-blur-xl rounded-full text-white/70 hover:text-white hover:scale-110 transition-all border border-white/5"
+                                    >
                                         <X size={20} />
                                     </button>
                                 </div>
@@ -2199,7 +2206,7 @@ export default function DashboardPage() {
                                         <span className="text-white/40 text-[12px] font-bold">•</span>
                                         <span className="text-white/60 text-[12px] font-bold uppercase tracking-wider">{selectedPlaylist.tracks?.length || 0} Tracks</span>
                                     </div>
-                                    <h2 className="text-4xl font-black text-white leading-tight drop-shadow-2xl">{selectedPlaylist.name}</h2>
+                                    <h2 id="playlist-preview-title" className="text-4xl font-black text-white leading-tight drop-shadow-2xl">{selectedPlaylist.name}</h2>
                                 </div>
                             </div>
 
@@ -2275,6 +2282,9 @@ export default function DashboardPage() {
                             exit={{ scale: 0.9, opacity: 0, y: 20 }}
                             transition={{ type: "spring", damping: 25, stiffness: 300 }}
                             onClick={(e) => e.stopPropagation()}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="create-playlist-title"
                             className="w-full max-w-md bg-[#121212] border border-white/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
@@ -2282,7 +2292,7 @@ export default function DashboardPage() {
                             </div>
 
                             <div className="relative z-10">
-                                <h2 className="text-3xl font-black text-white mb-2">
+                                <h2 id="create-playlist-title" className="text-3xl font-black text-white mb-2">
                                     {createPlaylistType === "import" ? "Import Playlist" : "Create Playlist"}
                                 </h2>
                                 <p className="text-white/40 text-sm mb-8 font-medium">
@@ -2311,9 +2321,9 @@ export default function DashboardPage() {
                                         </div>
                                         <button 
                                             role="switch"
-                                            aria-pressed={newPlaylistPublic}
+                                            aria-checked={newPlaylistPublic}
                                             onClick={() => setNewPlaylistPublic(!newPlaylistPublic)}
-                                            className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${newPlaylistPublic ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
+                                            className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#1ed760] focus-visible:ring-offset-2 focus-visible:ring-offset-black outline-none ${newPlaylistPublic ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
                                         >
                                             <div className={`w-5 h-5 bg-[#1ed760] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${newPlaylistPublic ? 'translate-x-6' : 'translate-x-0'}`} />
                                         </button>
@@ -2327,7 +2337,7 @@ export default function DashboardPage() {
                                             CANCEL
                                         </button>
                                         <button
-                                            disabled={!newPlaylistName || !createModalFiles}
+                                            disabled={!newPlaylistName || (createPlaylistType === "import" && !createModalFiles)}
                                             onClick={() => {
                                                 uploadLocalFiles(createModalFiles, newPlaylistName);
                                                 setIsCreateModalOpen(false);
@@ -2343,6 +2353,8 @@ export default function DashboardPage() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+
 
         </div>
     );

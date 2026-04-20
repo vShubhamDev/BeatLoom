@@ -93,8 +93,43 @@ function AccountContent() {
         social: false
     });
 
-    const toggleNotification = (id) => {
+    const toggleNotification = async (id) => {
+        // Optimistic update
+        const previousState = { ...notifications };
         setNotifications(prev => ({ ...prev, [id]: !prev[id] }));
+        setIsNotificationLoading(true);
+        
+        // TODO: Implement API persistence layer (PUT /api/auth/settings/notifications)
+        // Payload expected: { [id]: boolean }
+        // Success: Keep state
+        // Failure: Revert state using previousState and show error toast
+        
+        try {
+            // Simulated delay for UI feedback
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // Example implementation:
+            // const apiUrl = getApiUrl();
+            // const token = localStorage.getItem("token") || "";
+            // const response = await fetch(`${apiUrl}/api/auth/settings/notifications`, {
+            //     method: "PUT",
+            //     headers: { 
+            //         "Content-Type": "application/json",
+            //         "Authorization": `Bearer ${token}` 
+            //     },
+            //     body: JSON.stringify({ [id]: !previousState[id] })
+            // });
+            // if (!response.ok) throw new Error("Persistence failed");
+            
+            console.log(`Notification ${id} updated to ${!previousState[id]}`);
+        } catch (err) {
+            console.error("Failed to persist notification settings:", err);
+            // Revert state on failure
+            setNotifications(previousState);
+            // TODO: showToast("Failed to save preference", "error");
+        } finally {
+            setIsNotificationLoading(false);
+        }
     };
 
     const handleBack = () => {
@@ -389,6 +424,7 @@ function AccountContent() {
                                                         className="hidden"
                                                         accept="image/*"
                                                         onChange={handleAvatarChange}
+                                                        aria-label="Upload profile photo"
                                                     />
                                                     <button 
                                                         onClick={() => fileInputRef.current?.click()}
@@ -610,7 +646,7 @@ function AccountContent() {
                                                     </div>
                                                     <button 
                                                         role="switch"
-                                                        aria-pressed={notifications[item.id]}
+                                                        aria-checked={notifications[item.id]}
                                                         onClick={() => toggleNotification(item.id)}
                                                         className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${notifications[item.id] ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
                                                     >

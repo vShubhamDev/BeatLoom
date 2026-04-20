@@ -386,9 +386,11 @@ export function useRoomSession({ roomId, clientId, username }) {
 
   // ── seekTo ───────────────────────────────────────────────────────────────
   const seekTo = useCallback(
-    (position) => {
+    (positionSeconds) => {
       if (!socket?.connected) return;
-      socket.emit("seek", { roomId, position });
+      // Convert seconds → milliseconds for server protocol
+      const positionMs = positionSeconds * 1000;
+      socket.emit("seek", { roomId, position: positionMs });
     },
     [socket, roomId]
   );
@@ -463,7 +465,7 @@ export function useRoomSession({ roomId, clientId, username }) {
       } else if (socket?.connected) {
         // Even non-hosts signal track_ended so server can use its own timer
         console.log("[useRoomSession] Signaling track ended to server");
-        socket.emit("track_ended", { roomId });
+        socket.emit("track_ended", { roomId, url: track?.url });
       }
     };
 

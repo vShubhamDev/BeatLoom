@@ -57,7 +57,8 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     // --- FIX: Auto-next logic on server side ---
     // Why: To ensure the room moves to the next song even if clients drift or fail to signal.
     const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
-    if (currentSource && currentSource.durationSeconds > 0) {
+    // FIX: Ensure duration is a valid number > 0
+    if (currentSource && typeof currentSource.durationSeconds === 'number' && currentSource.durationSeconds > 0) {
         // Clear any existing auto-next timer
         if (room.autoNextTimeout) {
             clearTimeout(room.autoNextTimeout);
@@ -67,7 +68,11 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
         // Calculate when the song should end (duration + sync buffer)
         const durationMs = currentSource.durationSeconds * 1000;
         // startTime is in the future. We wait until that time + duration + small buffer.
-        const delayToNext = (playPayload.startTime - Date.now()) + durationMs + 1500; 
+        // Also subtract current position if we are resuming/seeking
+        const remainingMs = durationMs - playPayload.position;
+        const delayToNext = Math.max(0, (playPayload.startTime - Date.now()) + remainingMs + 2000); 
+
+        logger.info(`[AUTO_NEXT_SCHEDULE] room=${roomId} delay=${delayToNext}ms`);
 
         room.autoNextTimeout = setTimeout(() => {
             const r = rooms[roomId];
@@ -257,9 +262,10 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     }
 
     if (room.isPlaying) {
-      // Re-issue play at new position (triggers all-devices-loaded flow)
-      room.currentPosition = position;
-      socket.emit("play", { roomId, currentAudio: room.currentAudio, position });
+      // FIX: Use initiatePlay to trigger room-wide synchronization flow
+      // socket.emit only sends to the requester, which causes desync.
+      logger.info(`[SEEK_PLAYING] room=${roomId} to position=${position}`);
+      initiatePlay(roomId, room.currentAudio, position);
     } else {
       room.currentPosition = position;
       io.to(roomId).emit("seek", { roomId, position, isPlaying: false });
@@ -330,9 +336,13 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
 
   // ── track_ended (any client signals track finished naturally) ─────────
   // No permission needed — this is a passive signal, server decides action
-  socket.on("track_ended", ({ roomId }) => {
+  socket.on("track_ended", ({ roomId, url }) => {
     const room = rooms[roomId];
     if (!room || !room.isPlaying) return;
+
+    // FIX: Only process if the ended track is actually the current one
+    // This prevents multiple clients triggering skip for the same track
+    if (url && room.currentAudio !== url) return;
 
     // Only trigger if auto-next hasn't already fired
     if (room.autoNextTimeout) {

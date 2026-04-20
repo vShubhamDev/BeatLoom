@@ -207,7 +207,16 @@ export const getRoomStateWithPermissions = (room) => {
   // If playing, interpolate the logical position based on time elapsed since startTime
   if (room.isPlaying && room.startTime) {
     const elapsed = Date.now() - room.startTime;
-    currentPosition = room.currentPosition + elapsed;
+    const interpolated = room.currentPosition + (elapsed > 0 ? elapsed : 0);
+    
+    // FIX: Cap the interpolated position to the track duration if known
+    const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
+    if (currentSource && typeof currentSource.durationSeconds === 'number' && currentSource.durationSeconds > 0) {
+      const durationMs = currentSource.durationSeconds * 1000;
+      currentPosition = Math.min(interpolated, durationMs);
+    } else {
+      currentPosition = interpolated;
+    }
   }
 
   return {
