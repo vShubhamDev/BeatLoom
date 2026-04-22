@@ -32,6 +32,17 @@ const trackSchema = new mongoose.Schema({
     enum: ['local', 'youtube', 'youtube-proxy'],
     required: true,
   },
+  // Fix: Added videoId and cloudinaryId fields to Track schema for playlist management
+  videoId: {
+    type: String,
+    default: null,
+    index: true,
+  },
+  cloudinaryId: {
+    type: String,
+    default: null,
+    index: true,
+  },
   addedAt: {
     type: Date,
     default: Date.now,

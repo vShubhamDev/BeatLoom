@@ -20,6 +20,7 @@ report/
 # Next.js build output
 client/.next/
 client/out/
+.planning/
 
 # Random / temp files
 client/file.jpe

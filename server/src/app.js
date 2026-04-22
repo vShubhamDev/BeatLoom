@@ -356,6 +356,10 @@ app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) =
       title: f.title,
       url: f.publicUrl,
       type: f.type,
+      // Fix: Added cloudinaryId, thumbnail, and duration to Track doc
+      cloudinaryId: f.cloudinaryId,
+      thumbnail: f.thumbnail || '',
+      duration: f.duration || 0,
     }));
     
     const savedTracks = await Track.insertMany(trackDocs);
@@ -442,7 +446,15 @@ app.post("/youtube/add", async (req, res) => {
     broadcastUpdate(roomId);
 
     try {
-      await Track.create({ roomId, title, url: youtubeWatchUrl, type: "youtube-proxy" });
+      // Fix: Added videoId and duration when creating YouTube track
+      await Track.create({ 
+        roomId, 
+        title, 
+        url: youtubeWatchUrl, 
+        type: "youtube-proxy",
+        videoId: videoId,
+        duration: durationSeconds 
+      });
     } catch (e) {
       logger.warn(`Track DB save skipped: ${e.message}`);
     }
