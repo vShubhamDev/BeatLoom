@@ -95,7 +95,8 @@ export default function MobileRoom({
     isLoadingPublicPlaylists = false,
     handlePlayPublicPlaylist,
     selectedPlaylist,
-    setSelectedPlaylist
+    setSelectedPlaylist,
+    onCreatePlaylist
 }) {
 
     const [activeTab, setActiveTab] = useState("Home");
@@ -537,7 +538,11 @@ export default function MobileRoom({
                         >
                             <div className="flex items-center justify-between mb-4">
                                 <h1 className="text-3xl font-black tracking-tight">Library</h1>
-                                <button className="p-2 bg-white/10 rounded-full active:scale-95 transition-all">
+                                <button 
+                                    onClick={onCreatePlaylist}
+                                    className="p-2 bg-white/10 rounded-full active:scale-95 transition-all"
+                                    aria-label="Create playlist"
+                                >
                                     <Plus size={20} />
                                 </button>
                             </div>
@@ -551,7 +556,7 @@ export default function MobileRoom({
                                     <p className="text-xs font-bold text-white/70 mt-1">0 tracks</p>
                                 </div>
                                 <div 
-                                    onClick={handleUploadClick}
+                                    onClick={onCreatePlaylist}
                                     className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all cursor-pointer"
                                 >
                                     <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3 text-white/50">

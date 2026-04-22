@@ -15,6 +15,7 @@ server/uploads/
 *.webm
 graphify-out/
 document/
+report/
 
 # Next.js build output
 client/.next/

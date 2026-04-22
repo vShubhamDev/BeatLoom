@@ -329,7 +329,8 @@ const optionalAuth = async (req, res, next) => {
 };
 
 app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) => {
-  const { roomId, playlistName } = req.body;
+  const { roomId, playlistName, isPublic: isPublicRaw } = req.body;
+  const isPublic = isPublicRaw === "true" || isPublicRaw === true;
   const userId = req.user?._id;
   const files = Array.isArray(req.files) ? req.files : [];
 
@@ -369,7 +370,7 @@ app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) =
           name: playlistName.trim(),
           owner: userId,
           tracks: [],
-          isPublic: false
+          isPublic: isPublic
         });
       }
 

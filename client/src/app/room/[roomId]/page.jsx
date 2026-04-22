@@ -473,7 +473,7 @@ export default function DashboardPage() {
         playlistInputRef.current?.click();
     };
 
-    const uploadLocalFiles = async (files, playlistName = null) => {
+    const uploadLocalFiles = async (files, playlistName = null, isPublic = false) => {
         const audioFiles = Array.from(files || []).filter((file) => file.type.startsWith("audio/"));
         if (!audioFiles.length) {
             setUploadFeedback("No audio files were selected.");
@@ -491,6 +491,7 @@ export default function DashboardPage() {
             formData.append("roomId", roomCode);
             if (playlistName) {
                 formData.append("playlistName", playlistName);
+                formData.append("isPublic", isPublic ? "true" : "false");
             }
 
             const socketUrl = getApiUrl();
@@ -527,6 +528,34 @@ export default function DashboardPage() {
             setUploadFeedback(error.message || "Upload failed");
         } finally {
             setUploading(false);
+        }
+    };
+
+    // Create an empty playlist (no files) via the API
+    const createEmptyPlaylist = async (name, isPublic = false) => {
+        if (!name?.trim()) return;
+        try {
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+            const res = await fetch(`${apiUrl}/api/playlists`, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ name: name.trim(), isPublic })
+            });
+            const data = await res.json();
+            if (data.success) {
+                setPlaylists(prev => [data.playlist, ...prev]);
+                setCurrentView("Your Library");
+                setActiveItem("Your Library");
+            } else {
+                console.error("Create playlist failed:", data.message);
+                alert(data.message || "Failed to create playlist");
+            }
+        } catch (error) {
+            console.error("Create playlist error:", error);
         }
     };
 
@@ -799,6 +828,13 @@ export default function DashboardPage() {
                     handlePlayPublicPlaylist={handlePlayPublicPlaylist}
                     selectedPlaylist={selectedPlaylist}
                     setSelectedPlaylist={setSelectedPlaylist}
+                    onCreatePlaylist={() => {
+                        setNewPlaylistName("");
+                        setNewPlaylistPublic(false);
+                        setCreateModalFiles(null);
+                        setCreatePlaylistType("create");
+                        setIsCreateModalOpen(true);
+                    }}
                 />
             ) : (
                 <>
@@ -2160,6 +2196,15 @@ export default function DashboardPage() {
                 accept="audio/*"
                 multiple
             />
+            <input
+                type="file"
+                ref={playlistInputRef}
+                onChange={handlePlaylistChange}
+                className="hidden"
+                accept="audio/*"
+                multiple
+                webkitdirectory=""
+            />
             {/* Playlist Preview Modal */}
             <AnimatePresence>
                 {selectedPlaylist && (
@@ -2339,12 +2384,26 @@ export default function DashboardPage() {
                                         <button
                                             disabled={!newPlaylistName || (createPlaylistType === "import" && !createModalFiles)}
                                             onClick={() => {
-                                                uploadLocalFiles(createModalFiles, newPlaylistName);
+                                                if (createPlaylistType === "import" && createModalFiles) {
+                                                    // Import: upload files and create playlist
+                                                    uploadLocalFiles(createModalFiles, newPlaylistName, newPlaylistPublic);
+                                                } else if (createPlaylistType === "create") {
+                                                    if (createModalFiles && createModalFiles.length > 0) {
+                                                        // Files were picked — upload and create
+                                                        uploadLocalFiles(createModalFiles, newPlaylistName, newPlaylistPublic);
+                                                    } else {
+                                                        // No files — create an empty playlist directly
+                                                        createEmptyPlaylist(newPlaylistName, newPlaylistPublic);
+                                                    }
+                                                }
                                                 setIsCreateModalOpen(false);
+                                                setNewPlaylistName("");
+                                                setNewPlaylistPublic(false);
+                                                setCreateModalFiles(null);
                                             }}
                                             className="flex-2 py-4 px-8 rounded-2xl bg-[#1ed760] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_10px_30px_rgba(30,215,96,0.2)] disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
                                         >
-                                            {createPlaylistType === "import" ? "IMPORT NOW" : "CREATE & UPLOAD"}
+                                            {createPlaylistType === "import" ? "IMPORT NOW" : "CREATE PLAYLIST"}
                                         </button>
                                     </div>
                                 </div>
