@@ -90,6 +90,7 @@ export const forgotPassword = async (req, res) => {
     await userService.requestPasswordReset(email);
     res.status(200).json({ success: true, message: 'If an account exists, a reset link has been sent.' });
   } catch (_err) {
+    logger.error('reset password error', _err);
     res.status(200).json({ success: true, message: 'If an account exists, a reset link has been sent.' });
   }
 };

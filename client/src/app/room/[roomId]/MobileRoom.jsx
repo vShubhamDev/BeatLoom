@@ -8,7 +8,7 @@ import {
     Music, Music4, Library, FolderUp, Upload, Pause, SkipBack, SkipForward,
     VolumeX, MonitorSpeaker, Link2, LifeBuoy, CreditCard, LogOut, QrCode, Menu, Sparkles,
     MessageCircle, Play, Plus, Search, Send, Smile, Users, Volume2, X, Youtube, Crown,
-    ChevronLeft, ChevronRight, Copy, ChevronsUpDown, BadgeCheck, Bell, Home, Settings2
+    ChevronLeft, ChevronRight, Copy, ChevronsUpDown, BadgeCheck, Bell, Home, Settings2, Globe, Lock
 } from "lucide-react";
 import UserList from "../../../components/UserList";
 import MyLibrary from "../../../components/MyLibrary";
@@ -574,7 +574,7 @@ export default function MobileRoom({
                                                 onClick={(e) => { e.stopPropagation(); handleTogglePlaylistPublic?.(playlist._id, !playlist.isPublic); }} 
                                                 className="p-1.5 bg-black/50 rounded-full text-white/50 hover:text-white transition"
                                             >
-                                                {playlist.isPublic ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                                                {playlist.isPublic ? <Globe size={14} /> : <Lock size={14} />}
                                             </button>
                                             <button 
                                                 onClick={(e) => { e.stopPropagation(); handleDeletePlaylist?.(playlist._id); }} 
@@ -582,9 +582,6 @@ export default function MobileRoom({
                                             >
                                                 <X size={14} />
                                             </button>
-                                        </div>
-                                        <div className="absolute top-3 right-3 text-[#1ed760]/20 opacity-0 relative z-0">
-                                            <ListMusic size={24} />
                                         </div>
                                         <h3 className="text-base font-bold text-white truncate w-full relative z-0">{playlist.name}</h3>
                                         <p className="text-[10px] font-bold text-white/40 relative z-0">{playlist.tracks?.length || 0} tracks</p>

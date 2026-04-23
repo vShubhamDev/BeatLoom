@@ -23,7 +23,7 @@ export const registerSyncHandlers = (io, socket, deps) => {
     const t1 = epochNow();
 
     // BeatLoom Ref: Track individual RTT per client for dynamic buffering
-    const effectiveRTT = rtt || clientRTT;
+    const effectiveRTT = rtt ?? clientRTT;
     if (roomId && effectiveRTT) {
       const room = rooms[roomId];
       if (room) {
@@ -38,12 +38,7 @@ export const registerSyncHandlers = (io, socket, deps) => {
 
   // Reporting loop from client
   socket.on("report_playback_status", ({ roomId, _currentPosition }) => {
-    const room = rooms[roomId];
-    if (!room) return;
-
-    // BeatLoom Ref: Handle drift check and correction 
-    // This is optional—normally server acts as master clock but provides sync info
-    // For now we just log it or notify if large drift detected
+    // TODO: Implement playback drift detection and correction
   });
 };
 

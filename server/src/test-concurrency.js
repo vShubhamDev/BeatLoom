@@ -7,6 +7,10 @@ import Playlist from './models/Playlist.js';
 dotenv.config({ path: '.env' });
 
 async function run() {
+  if (!process.env.MONGODB_URI?.includes('test') && !process.env.MONGODB_URI?.includes('localhost')) {
+    console.error('Aborting: MONGODB_URI must contain "test" or "localhost" for safety.');
+    process.exit(1);
+  }
   try {
     console.log('Connecting to MongoDB...');
     await mongoose.connect(process.env.MONGODB_URI);
@@ -23,6 +27,7 @@ async function run() {
       isPublic: false
     });
     console.log(`Created source playlist: ${sourcePlaylist.name}`);
+    const createdIds = [sourcePlaylist._id];
 
     // Mock Express req and res
     const req = {
@@ -36,17 +41,15 @@ async function run() {
 
     for (let i = 0; i < numRequests; i++) {
       promises.push(new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Timeout')), 1000);
         const res = {
-          status: function(code) {
-            this.statusCode = code;
-            return this;
-          },
-          json: function(data) {
-            resolve({ statusCode: this.statusCode, data });
-          }
+          status: function(code) { this.statusCode = code; return this; },
+          json: function(data) { clearTimeout(timeout); resolve({ statusCode: this.statusCode, data }); },
+          send: function(data) { clearTimeout(timeout); resolve({ statusCode: this.statusCode, data }); },
+          end: function() { clearTimeout(timeout); resolve({ statusCode: this.statusCode }); }
         };
         // Run clonePlaylist
-        clonePlaylist(req, res).catch(reject);
+        clonePlaylist(req, res).catch(e => { clearTimeout(timeout); reject(e); });
       }));
     }
 
@@ -56,21 +59,24 @@ async function run() {
     let successCount = 0;
     
     for (const r of results) {
-      if (r.statusCode === 201) successCount++;
-      else console.log('Failed:', r);
+      if (r.statusCode === 201) {
+        successCount++;
+        if (r.data?.playlist?._id) createdIds.push(r.data.playlist._id);
+      } else {
+        console.log('Failed:', r);
+      }
     }
     
-    console.log(`Success: ${successCount}`);
+    console.log(`${successCount}/${numRequests} succeeded.`);
     
-    // Check the DB
-    const copies = await Playlist.find({ owner: userId, name: { $regex: sourcePlaylist.name } });
-    console.log(`Playlists found in DB with base name: ${copies.length} (including original)`);
-    copies.forEach(c => console.log(` - ${c.name}`));
-
   } catch (err) {
-    console.error(err);
+    console.error('Test failed with error:', err);
   } finally {
-    await mongoose.disconnect();
+    if (typeof Playlist !== 'undefined' && typeof createdIds !== 'undefined' && createdIds.length) {
+       await Playlist.deleteMany({ _id: { $in: createdIds } });
+       console.log('Cleaned up test playlists.');
+    }
+    mongoose.disconnect();
     console.log('Disconnected.');
   }
 }

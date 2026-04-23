@@ -112,11 +112,11 @@ export const UserList = ({
                 {/* Avatar with Status */}
                 <div className="relative shrink-0">
                   <div
-                    className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold ${isAdmin
-                        ? 'bg-gradient-to-br from-yellow-500 to-yellow-600 text-black'
-                        : isCurrentUser
+                    className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold ${isCurrentUser
                           ? 'bg-[#1ed760] text-black'
-                          : 'bg-gradient-to-br from-white/30 to-white/10 text-white'
+                          : isAdmin
+                            ? 'bg-gradient-to-br from-yellow-500 to-yellow-600 text-black'
+                            : 'bg-gradient-to-br from-white/30 to-white/10 text-white'
                       }`}
                   >
                     {getUserDisplayName(user.username)}
@@ -137,7 +137,7 @@ export const UserList = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`text-sm font-medium truncate ${isAdmin ? 'text-yellow-400' : isCurrentUser ? 'text-[#1ed760]' : 'text-white'
+                      className={`text-sm font-medium truncate ${isCurrentUser ? 'text-[#1ed760]' : isAdmin ? 'text-yellow-400' : 'text-white'
                         }`}
                     >
                       {user.username}

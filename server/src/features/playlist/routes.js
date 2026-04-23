@@ -18,7 +18,7 @@ import {
   removeTrackFromPlaylist,
   reorderTracks,           // PATCH /:id/reorder - Issue #1: Reordering API
   addPlaylistToRoom,       // POST /:id/add_to_room - Add playlist tracks to room
-  addRoomToPlaylist,       // POST /:id/add_room - Issue #1: Save room tracks to playlist
+  addRoomToPlaylist,       // POST /:id/add_room - Issue #5: Save room tracks to playlist
   clonePlaylist            // POST /:id/clone - Issue #6: Duplicate playlist feature
 } from './controller.js';
 import { protect } from '../../middleware/auth.js';

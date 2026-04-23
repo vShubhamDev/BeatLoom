@@ -27,11 +27,10 @@ const playlistSchema = new mongoose.Schema({
       type: Date,
       default: Date.now,
     },
-    // Fix: Added index to order for sorting optimization (Issue #13)
+    // Fix: Removed index from order to avoid multikey overhead (Issue #13)
     order: {
       type: Number,
-      default: 0,
-      index: true,
+      default: 0
     }
   }],
   thumbnail: {
@@ -61,11 +60,8 @@ playlistSchema.index({ owner: 1, name: 1 }, { unique: true });
 // Fast queries for public playlists sorted by creation date (home page discovery)
 playlistSchema.index({ isPublic: 1, createdAt: -1 });
 
-// Optimize track reordering operations - compound index for playlist + track lookups
-playlistSchema.index({ "_id": 1, "tracks.trackId": 1 });
-
-// Optimize ordered track retrieval (used when populating playlist tracks)
-playlistSchema.index({ "_id": 1, "tracks.order": 1 });
+// Optimize track lookups across playlists
+playlistSchema.index({ "tracks.trackId": 1 });
 
 const Playlist = mongoose.model('Playlist', playlistSchema);
 

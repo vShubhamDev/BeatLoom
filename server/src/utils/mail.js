@@ -5,7 +5,7 @@ const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    pass: process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD,
   },
 });
 
@@ -14,9 +14,11 @@ const transporter = nodemailer.createTransport({
  * @param {string} email 
  * @param {string} otp 
  */
-export const sendOTPEmail = async (email, otp) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    logger.warn(`Email credentials missing. Skipping OTP email to ${email}. OTP: ${otp}`);
+  const emailPass = process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  
+  if (!process.env.EMAIL_USER || !emailPass) {
+    const keys = Object.keys(process.env).filter(k => k.includes('EMAIL') || k.includes('MAIL'));
+    logger.warn(`Email credentials missing. Available related keys: ${keys.join(', ') || 'none'}. Skipping OTP email to ${email}. OTP: ${otp}`);
     return;
   }
 
@@ -51,7 +53,9 @@ export const sendOTPEmail = async (email, otp) => {
  * @param {string} token 
  */
 export const sendResetEmail = async (email, token) => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+  const emailPass = process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+
+  if (!process.env.EMAIL_USER || !emailPass) {
     logger.warn(`Email credentials missing. Skipping reset email to ${email}. Token: ${token}`);
     return;
   }

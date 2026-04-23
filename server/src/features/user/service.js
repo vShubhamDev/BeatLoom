@@ -5,8 +5,8 @@ import { OAuth2Client } from 'google-auth-library';
 import { sendOTPEmail, sendResetEmail } from '../../utils/mail.js';
 import bcrypt from 'bcryptjs';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'beatloom_access_secret_123';
-const _REFRESH_SECRET = process.env.REFRESH_SECRET || 'beatloom_refresh_secret_123';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error("JWT_SECRET must be defined in environment variables");
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);

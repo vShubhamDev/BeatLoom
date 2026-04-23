@@ -78,7 +78,8 @@ export const initializeSocket = (httpServer) => {
           socket.data.participantId = decoded.id;
           socket.data.username = decoded.fullName || decoded.name || socket.handshake.query.username || "User";
           return next();
-        } catch (_e) {
+        } catch (e) {
+          logger.debug(`[SOCKET_AUTH_WARN] Dev token verification failed: ${e.message}`);
           // Fall through to guest identity
         }
       }
@@ -108,7 +109,8 @@ export const initializeSocket = (httpServer) => {
       socket.data.participantId = decoded.id;
       socket.data.username = decoded.fullName || decoded.name || socket.handshake.query.username || "User";
       next();
-    } catch (_err) {
+    } catch (err) {
+      logger.error(`[SOCKET_AUTH_ERROR] ${err.message}`, err);
       next(new Error("Authentication error: Invalid token"));
     }
   });

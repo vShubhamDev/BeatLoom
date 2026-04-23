@@ -328,7 +328,7 @@ app.post("/api/tracks/find-or-create", protect, async (req, res) => {
     res.status(200).json({ success: true, track });
   } catch (error) {
     logger.error(`[TRACK_FIND_OR_CREATE] ${error.message}`);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: "Internal server error" });
   }
 });
 
