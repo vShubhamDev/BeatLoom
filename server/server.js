@@ -11,6 +11,10 @@ import app from "./src/app.js";
 import { initializeSocket } from "./src/socket/index.js";
 import { connectDB } from "./src/config/db.js";
 
+// Diagnostic log for email setup
+const emailSet = !!(process.env.EMAIL_USER && (process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD));
+console.log(`[BOOT] Email service status: ${emailSet ? 'READY' : 'CREDENTIALS_MISSING'}`);
+
 const PORT = Number(process.env.PORT || 5000);
 const httpServer = http.createServer(app);
 

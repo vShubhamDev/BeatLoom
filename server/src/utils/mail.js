@@ -14,11 +14,12 @@ const transporter = nodemailer.createTransport({
  * @param {string} email 
  * @param {string} otp 
  */
+export const sendOTPEmail = async (email, otp) => {
   const emailPass = process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
   
   if (!process.env.EMAIL_USER || !emailPass) {
     const keys = Object.keys(process.env).filter(k => k.includes('EMAIL') || k.includes('MAIL'));
-    logger.warn(`Email credentials missing. Available related keys: ${keys.join(', ') || 'none'}. Skipping OTP email to ${email}. OTP: ${otp}`);
+    logger.warn(`[MAIL] Credentials missing! EMAIL_USER: ${process.env.EMAIL_USER ? 'FOUND' : 'MISSING'}, EMAIL_PASS: ${process.env.EMAIL_PASS ? 'FOUND' : 'MISSING'}, EMAIL_PASSWORD: ${process.env.EMAIL_PASSWORD ? 'FOUND' : 'MISSING'}. Found keys: [${keys.join(', ')}]. Skipping OTP email to ${email}`);
     return;
   }
 

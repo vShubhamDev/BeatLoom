@@ -34,3 +34,5 @@ services:
         sync: false
       - key: EMAIL_PASS
         sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
