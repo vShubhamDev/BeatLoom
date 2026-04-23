@@ -185,7 +185,9 @@ export const requestOTP = async (email) => {
 export const loginWithOTP = async (email, otp) => {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({ email: normalizedEmail });
+  
   if (!user || !user.otp || !user.otpExpires) {
+    console.error(`[AUTH] OTP Login failed for ${email}. User found: ${!!user}, OTP present: ${!!(user?.otp)}, Expires present: ${!!(user?.otpExpires)}`);
     throw new Error('OTP not requested or invalid');
   }
 
@@ -195,8 +197,11 @@ export const loginWithOTP = async (email, otp) => {
 
   const isMatch = await bcrypt.compare(otp, user.otp);
   if (!isMatch) {
+    console.warn(`[AUTH] OTP mismatch for ${email}`);
     throw new Error('Invalid OTP');
   }
+
+  console.info(`[AUTH] OTP login successful for ${email}`);
 
   user.otp = undefined;
   user.otpExpires = undefined;

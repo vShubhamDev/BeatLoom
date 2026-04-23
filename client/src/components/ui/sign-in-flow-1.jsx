@@ -421,7 +421,7 @@ export const SignInPage = ({ className }) => {
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    if (!email) return;
+    if (isLoading || !email) return;
     if (loginMethod === "password" && !password) return;
     setError("");
     setIsLoading(true);
@@ -496,6 +496,7 @@ export const SignInPage = ({ className }) => {
   };
 
   const verifyOTP = async (otpCode) => {
+    if (isLoading) return;
     setIsLoading(true);
     setError("");
     try {
