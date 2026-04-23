@@ -554,12 +554,12 @@ export default function MobileRoom({
                                 </div>
                                 <div 
                                     onClick={onCreatePlaylist}
-                                    className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all cursor-pointer"
+                                    className="group relative flex flex-col items-center justify-center p-5 rounded-3xl bg-gradient-to-br from-[#1ed760]/10 to-transparent border border-white/10 hover:border-[#1ed760]/40 hover:from-[#1ed760]/20 aspect-square active:scale-95 transition-all cursor-pointer overflow-hidden"
                                 >
-                                    <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mb-3 text-white/50">
-                                        <Plus size={24} />
+                                    <div className="w-12 h-12 rounded-full bg-[#1ed760]/20 flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-[#1ed760]/30 transition-all duration-500 shadow-[0_0_15px_rgba(30,215,96,0.2)]">
+                                        <Plus size={24} className="text-[#1ed760]" />
                                     </div>
-                                    <h3 className="text-sm font-bold text-white/70">Add New</h3>
+                                    <h3 className="text-sm font-black uppercase tracking-widest text-white group-hover:text-[#1ed760] transition-colors">Add New</h3>
                                 </div>
 
                                 {/* User Playlists in Grid */}

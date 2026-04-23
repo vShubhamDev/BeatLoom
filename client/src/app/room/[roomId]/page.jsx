@@ -15,7 +15,7 @@ import {
     Settings2, Shuffle, SkipBack, SkipForward, Smile,
     Upload, Users, Volume2, VolumeX, Waves, Youtube, FolderUp,
     Sparkles, Zap, Smartphone, ExternalLink, ChevronsUpDown,
-    BadgeCheck, CreditCard, LogOut, QrCode, Menu, X, Heart, ListMusic
+    BadgeCheck, CreditCard, LogOut, QrCode, Menu, X, Heart, ListMusic, Globe, Lock
 } from "lucide-react";
 
 import { useRoomSession } from "../../../hooks/useRoomSession";
@@ -2040,7 +2040,7 @@ export default function DashboardPage() {
                                                             className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all"
                                                             title={viewingPlaylist.isPublic ? "Make Private" : "Make Public"}
                                                         >
-                                                            {viewingPlaylist.isPublic ? <Volume2 size={20} /> : <VolumeX size={20} />}
+                                                            {viewingPlaylist.isPublic ? <Globe size={20} /> : <Lock size={20} />}
                                                         </motion.button>
 
                                                         <motion.button 
@@ -2110,23 +2110,23 @@ export default function DashboardPage() {
                                                             setNewPlaylistName("");
                                                             setIsCreateModalOpen(true);
                                                         }}
-                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-gradient-to-br from-[#1ed760]/10 to-transparent border border-white/10 hover:border-[#1ed760]/40 hover:from-[#1ed760]/20 transition-all cursor-pointer aspect-video overflow-hidden"
                                                     >
-                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500 border border-white/5">
-                                                            <Plus size={32} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                        <div className="w-16 h-16 rounded-full bg-[#1ed760]/20 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-[#1ed760]/30 transition-all duration-500 shadow-[0_0_20px_rgba(30,215,96,0.2)] group-hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]">
+                                                            <Plus size={32} className="text-[#1ed760]" />
                                                         </div>
-                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">Create Playlist</h3>
+                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white group-hover:text-[#1ed760] transition-colors">Create Playlist</h3>
                                                     </div>
 
                                                     {/* Import Playlist Card */}
                                                     <div
                                                         onClick={handlePlaylistClick}
-                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-gradient-to-br from-[#3b82f6]/10 to-transparent border border-white/10 hover:border-[#3b82f6]/40 hover:from-[#3b82f6]/20 transition-all cursor-pointer aspect-video overflow-hidden"
                                                     >
-                                                        <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-500 border border-white/5">
-                                                            <FolderUp size={32} className="text-white/40 group-hover:text-[#1ed760]" />
+                                                        <div className="w-16 h-16 rounded-full bg-[#3b82f6]/20 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-[#3b82f6]/30 transition-all duration-500 shadow-[0_0_20px_rgba(59,130,246,0.2)] group-hover:shadow-[0_0_30px_rgba(59,130,246,0.4)]">
+                                                            <FolderUp size={32} className="text-[#3b82f6]" />
                                                         </div>
-                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">Import Playlist</h3>
+                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white group-hover:text-[#3b82f6] transition-colors">Import Playlist</h3>
                                                     </div>
 
                                                     {/* Dynamic Playlists */}
@@ -2149,7 +2149,7 @@ export default function DashboardPage() {
                                                                     className="w-10 h-10 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-black/80 transition-all backdrop-blur-sm"
                                                                     title={playlist.isPublic ? "Make Private" : "Make Public"}
                                                                 >
-                                                                    {playlist.isPublic ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                                                                    {playlist.isPublic ? <Globe size={18} /> : <Lock size={18} />}
                                                                 </button>
                                                                 <button 
                                                                     onClick={(e) => {
@@ -2368,7 +2368,6 @@ export default function DashboardPage() {
                 className="hidden"
                 accept="audio/*"
                 multiple
-                webkitdirectory=""
             />
             {/* Playlist Preview Modal */}
             <AnimatePresence>
