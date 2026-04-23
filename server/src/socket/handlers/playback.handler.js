@@ -132,7 +132,7 @@ export const registerPlaybackHandlers = (io, socket, deps) => {
     if (!room || room.audioSources.length === 0) return;
 
     const currentIdx = room.audioSources.findIndex(s => s.url === room.currentAudio);
-    let nextIdx = -1;
+    let nextIdx;
 
     if (room.isShuffle && room.audioSources.length > 1) {
         // Random pick excluding current to feel like "shuffle"

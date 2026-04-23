@@ -4,23 +4,23 @@
  */
 
 export const SYNC_CONSTANTS = {
-  // Beatsync Ref: Fixed buffer for play commands (default)
+  // BeatLoom Ref: Fixed buffer for play commands (default)
   DEFAULT_BUFFER_MS: 1000,
-  
-  // Beatsync Ref: Drift correction thresholds (in ms)
+
+  // BeatLoom Ref: Drift correction thresholds (in ms)
   SOFT_DRIFT: 30,      // Below 30ms is fine (DEAD_ZONE)
   HARD_DRIFT: 200,     // Above 200ms needs a hard seek
-  
+
   // High precision thresholds
   DEAD_ZONE_MS: 20,    // No correction if under 20ms drift
-  
-  // Beatsync Ref: Playback rate adjustments for soft correction
+
+  // BeatLoom Ref: Playback rate adjustments for soft correction
   MAX_RATE: 1.05,
   MIN_RATE: 0.95
 };
 
 export const NTP_CONSTANTS = {
-  // Beatsync Ref: NTP poll intervals
+  // BeatLoom Ref: NTP poll intervals
   POLL_INTERVAL: 5000,
   TIMEOUT: 3000
 };

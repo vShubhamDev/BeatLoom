@@ -6,6 +6,11 @@ import { ensureRoom } from '../room/service.js';
 import { getIo } from '../../socket/index.js';
 import { getRoomState } from '../../socket/handlers/room.handler.js';
 
+/**
+ * Create a new playlist
+ * Issue Fix #11: Added validation limits (name: 100 chars, desc: 1000, tracks: 1000 max)
+ * Body: { name: string, description?: string, tracks?: string[], isPublic?: boolean }
+ */
 export const createPlaylist = async (req, res) => {
   try {
     const { name, description, tracks, isPublic } = req.body;
@@ -24,32 +29,38 @@ export const createPlaylist = async (req, res) => {
       return res.status(400).json({ success: false, message: "A playlist cannot contain more than 1000 tracks" });
     }
 
-    const existing = await Playlist.findOne({ owner: userId, name: name.trim() });
-    if (existing) {
-      return res.status(400).json({ success: false, message: "You already have a playlist with this name" });
-    }
-
     const structuredTracks = (tracks || []).map((id, index) => ({
       trackId: id,
       order: index,
       addedAt: new Date()
     }));
 
-    const playlist = await Playlist.create({
-      name: name.trim(),
-      description: description ? description.trim() : "",
-      owner: userId,
-      tracks: structuredTracks,
-      isPublic: isPublic || false
-    });
+    try {
+      const playlist = await Playlist.create({
+        name: name.trim(),
+        description: description ? description.trim() : "",
+        owner: userId,
+        tracks: structuredTracks,
+        isPublic: isPublic || false
+      });
 
-    res.status(201).json({ success: true, playlist });
+      res.status(201).json({ success: true, playlist });
+    } catch (err) {
+      if (err.code === 11000) {
+        return res.status(400).json({ success: false, message: "You already have a playlist with this name" });
+      }
+      throw err;
+    }
   } catch (error) {
     logger.error(`[CREATE_PLAYLIST] ${error.message}`);
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
+/**
+ * Get all playlists owned by the authenticated user
+ * Returns playlists sorted by track order for each playlist
+ */
 export const getUserPlaylists = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -68,6 +79,11 @@ export const getUserPlaylists = async (req, res) => {
   }
 };
 
+/**
+ * Get public playlists with pagination support
+ * Query params: page (default 1), limit (default 20, max 50)
+ * Issue Fix #12: Added pagination for scalability
+ */
 export const getPublicPlaylists = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
@@ -99,6 +115,11 @@ export const getPublicPlaylists = async (req, res) => {
   }
 };
 
+/**
+ * Get single playlist by ID
+ * Security: Private playlists only accessible by owner
+ * Issue Fix #9: Tracks are returned sorted by order field
+ */
 export const getPlaylistById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -123,6 +144,12 @@ export const getPlaylistById = async (req, res) => {
   }
 };
 
+/**
+ * Update playlist metadata
+ * Issue Fix #4: Duplicate name check on update prevents naming conflicts
+ * Supports partial updates: any combination of name, description, isPublic
+ * Body: { name?: string, description?: string, isPublic?: boolean }
+ */
 export const updatePlaylist = async (req, res) => {
   try {
     const { id } = req.params;
@@ -172,6 +199,13 @@ export const updatePlaylist = async (req, res) => {
   }
 };
 
+/**
+ * Add track(s) to a playlist
+ * Issue Fix #2: Supports both single trackId and bulk trackIds array
+ * Issue Fix #11: Enforces maximum 1000 tracks per playlist limit
+ * Body: { trackId?: string } or { trackIds?: string[] }
+ * Automatically assigns order, updates thumbnail, and increments totalDuration
+ */
 export const addTrackToPlaylist = async (req, res) => {
   try {
     const { id } = req.params;
@@ -241,6 +275,12 @@ export const addTrackToPlaylist = async (req, res) => {
   }
 };
 
+/**
+ * Remove a track from playlist and auto-reorder remaining tracks
+ * Issue Fix #2: Order values are recalculated after removal to maintain sequence
+ * Issue Fix #5: Thumbnail is updated when removing the track that provided it
+ * When last track is removed, thumbnail is cleared
+ */
 export const removeTrackFromPlaylist = async (req, res) => {
   try {
     const { id, trackId } = req.params;
@@ -289,6 +329,11 @@ export const removeTrackFromPlaylist = async (req, res) => {
   }
 };
 
+/**
+ * Delete a playlist permanently
+ * Only the playlist owner can delete their playlists
+ * Note: This does not delete the underlying Track documents (they may be shared)
+ */
 export const deletePlaylist = async (req, res) => {
   try {
     const { id } = req.params;
@@ -307,6 +352,12 @@ export const deletePlaylist = async (req, res) => {
   }
 };
 
+/**
+ * Reorder tracks within a playlist
+ * Issue Fix #1: Full track reordering API
+ * Body: { trackOrders: [{ trackId: string, order: number }, ...] }
+ * After applying new orders, tracks are re-sorted and sequential order reassigned
+ */
 export const reorderTracks = async (req, res) => {
   try {
     const { id } = req.params;
@@ -355,6 +406,12 @@ export const reorderTracks = async (req, res) => {
   }
 };
 
+/**
+ * Add all tracks from a playlist to a room's audio queue
+ * Issue Fix #9: Tracks are added in correct order (sorted by order field before adding)
+ * Security: Public playlists can be added by anyone; private only by owner
+ * Broadcasts updated room state to all connected clients via socket
+ */
 export const addPlaylistToRoom = async (req, res) => {
   try {
     const { id } = req.params;
@@ -409,6 +466,222 @@ export const addPlaylistToRoom = async (req, res) => {
     res.status(200).json({ success: true, message: `Added ${addedCount} tracks to room` });
   } catch (error) {
     logger.error(`[ADD_PLAYLIST_TO_ROOM] ${error.message}`);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Add all tracks from a room queue to a playlist
+ * Issue Fix #1: Save room tracks to playlist functionality
+ * Finds or creates Track documents for each room track, then adds to playlist
+ * Body: { roomId: string, roomTracks: Array<{title, url, type, videoId?, durationSeconds?, cloudinaryId?}> }
+ * Authentication required (only playlist owner can add tracks)
+ */
+export const addRoomToPlaylist = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { roomId, roomTracks } = req.body;
+    const userId = req.user.id;
+
+    if (!roomId && !roomTracks) {
+      return res.status(400).json({ success: false, message: "roomId or roomTracks required" });
+    }
+
+    // Find the playlist and verify ownership
+    const playlist = await Playlist.findOne({ _id: id, owner: userId });
+    if (!playlist) {
+      return res.status(404).json({ success: false, message: "Playlist not found or unauthorized" });
+    }
+
+    // Get tracks from room state or use provided tracks
+    let tracksToProcess = roomTracks;
+    if (!tracksToProcess && roomId && rooms[roomId]) {
+      tracksToProcess = rooms[roomId].audioSources;
+    }
+
+    if (!tracksToProcess || tracksToProcess.length === 0) {
+      return res.status(400).json({ success: false, message: "No tracks to add" });
+    }
+
+    // Check playlist track limit
+    if (playlist.tracks.length + tracksToProcess.length > 1000) {
+      return res.status(400).json({ success: false, message: "Would exceed 1000 track limit" });
+    }
+
+    let addedCount = 0;
+    let skippedCount = 0;
+    let addedDuration = 0;
+    const trackIds = [];
+
+    const urls = tracksToProcess
+      .map(t => typeof t.url === 'string' ? t.url.trim() : '')
+      .filter(url => url !== '');
+
+    const existingTracks = await Track.find({ url: { $in: urls } });
+    const trackByUrl = new Map();
+    existingTracks.forEach(t => trackByUrl.set(t.url, t));
+
+    const missingSources = tracksToProcess.filter(s => 
+      typeof s.url === 'string' && s.url.trim() !== '' && !trackByUrl.has(s.url.trim())
+    );
+    const newTracksToInsert = missingSources.map(source => ({
+      roomId: roomId || 'unknown',
+      userId: userId,
+      title: source.title || 'Untitled',
+      url: source.url.trim(),
+      type: source.type || 'unknown',
+      duration: source.durationSeconds || 0,
+      videoId: source.videoId || null,
+      cloudinaryId: source.cloudinaryId || null,
+      thumbnail: source.thumbnail || ''
+    }));
+
+    let insertedTracks = [];
+    if (newTracksToInsert.length > 0) {
+      insertedTracks = await Track.insertMany(newTracksToInsert);
+      insertedTracks.forEach(t => trackByUrl.set(t.url, t));
+    }
+
+    const existingPlaylistTrackIds = new Set(playlist.tracks.map(t => t.trackId.toString()));
+
+    for (const source of tracksToProcess) {
+      if (typeof source.url !== 'string' || source.url.trim() === '') continue;
+      const track = trackByUrl.get(source.url.trim());
+      if (track) {
+        if (!existingPlaylistTrackIds.has(track._id.toString())) {
+          trackIds.push(track._id);
+          existingPlaylistTrackIds.add(track._id.toString());
+          addedDuration += track.duration || 0;
+          addedCount++;
+        } else {
+          skippedCount++;
+        }
+      }
+    }
+
+    // Use bulk add logic if tracks found
+    if (trackIds.length > 0) {
+      const nextOrder = playlist.tracks.length > 0 
+        ? Math.max(...playlist.tracks.map(t => t.order || 0)) + 1 
+        : 0;
+
+      const newTracks = trackIds.map((trackId, idx) => ({
+        trackId,
+        order: nextOrder + idx,
+        addedAt: new Date()
+      }));
+
+      await Playlist.updateOne(
+        { _id: id, owner: userId },
+        { 
+          $push: { tracks: { $each: newTracks } },
+          $inc: { totalDuration: addedDuration }
+        }
+      );
+
+      // Update thumbnail if playlist was empty
+      if (!playlist.thumbnail && trackIds.length > 0) {
+        const firstTrack = await Track.findById(trackIds[0]);
+        if (firstTrack?.thumbnail) {
+          await Playlist.updateOne({ _id: id }, { thumbnail: firstTrack.thumbnail });
+        }
+      }
+    }
+
+    // Return updated playlist
+    const updated = await Playlist.findById(id).populate('tracks.trackId');
+    if (updated?.tracks) {
+      updated.tracks.sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    res.status(200).json({
+      success: true,
+      playlist: updated,
+      added: addedCount,
+      skipped: skippedCount,
+      message: `Added ${addedCount} tracks (${skippedCount} duplicates skipped)`
+    });
+
+  } catch (error) {
+    logger.error(`[ADD_ROOM_TO_PLAYLIST] ${error.message}`);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Clone an existing playlist to user's library
+ * Issue Fix #6: Duplicate/Clone playlist feature
+ * Creates a copy with " (Copy)" suffix on name
+ */
+export const clonePlaylist = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    // Find source playlist
+    const sourcePlaylist = await Playlist.findById(id);
+    if (!sourcePlaylist) {
+      return res.status(404).json({ success: false, message: "Playlist not found" });
+    }
+
+    // Check permissions: public playlists can be cloned by anyone, private only by owner
+    if (!sourcePlaylist.isPublic && sourcePlaylist.owner.toString() !== userId) {
+      return res.status(403).json({ success: false, message: "Cannot clone private playlist" });
+    }
+
+    // Clone tracks array with new ObjectIds
+    const clonedTracks = sourcePlaylist.tracks.map(t => ({
+      trackId: t.trackId,
+      order: t.order,
+      addedAt: new Date()
+    }));
+
+    let newName = `${sourcePlaylist.name} (Copy)`;
+    let suffix = 1;
+    let clonedPlaylist = null;
+    let retries = 0;
+    const maxRetries = 10;
+
+    while (retries < maxRetries) {
+      try {
+        clonedPlaylist = await Playlist.create({
+          name: newName,
+          description: sourcePlaylist.description,
+          owner: userId,
+          tracks: clonedTracks,
+          thumbnail: sourcePlaylist.thumbnail,
+          totalDuration: sourcePlaylist.totalDuration,
+          isPublic: false // Cloned playlists default to private
+        });
+        break; // Success
+      } catch (err) {
+        if (err.code === 11000) { // Duplicate key error
+          suffix++;
+          newName = `${sourcePlaylist.name} (Copy ${suffix})`;
+          retries++;
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    if (!clonedPlaylist) {
+      throw new Error("Failed to generate unique playlist name after multiple attempts");
+    }
+
+    // Populate and return
+    const populated = await Playlist.findById(clonedPlaylist._id).populate('tracks.trackId');
+    if (populated.tracks) {
+      populated.tracks.sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    res.status(201).json({
+      success: true,
+      playlist: populated,
+      message: `Playlist cloned as "${newName}"`
+    });
+  } catch (error) {
+    logger.error(`[CLONE_PLAYLIST] ${error.message}`);
     res.status(500).json({ success: false, message: error.message });
   }
 };

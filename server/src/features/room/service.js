@@ -5,12 +5,11 @@
 
 import { rooms, socketToRoom } from "./state.js";
 import { SYNC_CONSTANTS, ROOM_CONSTANTS } from "../../config/constants.js";
-import { calculateCurrentPosition } from "../../utils/sync.utils.js";
 
 // Helper to find the room a socket belongs to
 export const getJoinedRoomId = (socketId) => socketToRoom.get(socketId);
 
-// Beatsync Ref: Create a new room with starting state
+// BeatLoom Ref: Create a new room with starting state
 export const ensureRoom = (roomId) => {
   if (!rooms[roomId]) {
     rooms[roomId] = {
@@ -38,13 +37,13 @@ export const ensureRoom = (roomId) => {
   return rooms[roomId];
 };
 
-// Beatsync Ref: Host-only playback control logic
+// BeatLoom Ref: Host-only playback control logic
 export const isHost = (socketParticipantId, room) => socketParticipantId === room.hostId;
 
-// Beatsync Ref: Join room with capacity limit and host check
+// BeatLoom Ref: Join room with capacity limit and host check
 export const joinRoom = ({ socketId, participantId, roomId, username }) => {
   const room = ensureRoom(roomId);
-  
+
   if (room.users.length >= ROOM_CONSTANTS.MAX_USERS) {
     throw new Error("Room capacity reached");
   }
@@ -65,14 +64,14 @@ export const joinRoom = ({ socketId, participantId, roomId, username }) => {
   return room;
 };
 
-// Beatsync Ref: Room Cleanup and Host Re-election
+// BeatLoom Ref: Room Cleanup and Host Re-election
 export const leaveRoom = ({ socketId, participantId }) => {
   const roomId = getJoinedRoomId(socketId);
   if (!roomId || !rooms[roomId]) return { roomId: null };
 
   const room = rooms[roomId];
   const wasHost = room.hostId === participantId;
-  
+
   room.users = room.users.filter(u => u.participantId !== participantId);
   socketToRoom.delete(socketId);
 
@@ -81,10 +80,10 @@ export const leaveRoom = ({ socketId, participantId }) => {
     const cloudinaryIds = room.audioSources
       .filter(source => source.type === "local" && source.cloudinaryId)
       .map(source => source.cloudinaryId);
-      
+
     if (cloudinaryIds.length > 0) {
       console.log(`[Room ${roomId}] Scheduling cleanup for ${cloudinaryIds.length} Cloudinary audios in 30 minutes`);
-      
+
       const localSources = room.audioSources.filter(source => source.type === "local" && source.cloudinaryId);
 
       // Schedule cleanup for 30 minutes later matching user request (30 min of 1 hr)
@@ -96,11 +95,11 @@ export const leaveRoom = ({ socketId, participantId }) => {
           if (localSources.length > 0) {
             const { v2: cloudinary } = await import("cloudinary");
             console.log(`[Room ${roomId}] Executing scheduled Cloudinary cleanup...`);
-            
+
             for (const source of localSources) {
               const track = await Track.findOne({ url: source.url, roomId });
               let shouldDelete = true;
-              
+
               if (track) {
                 const inPlaylist = await Playlist.exists({ "tracks.trackId": track._id });
                 if (inPlaylist) {
@@ -110,9 +109,9 @@ export const leaveRoom = ({ socketId, participantId }) => {
                   await Track.findByIdAndDelete(track._id);
                 }
               }
-              
+
               if (shouldDelete) {
-                await cloudinary.uploader.destroy(source.cloudinaryId, { resource_type: "video" }).catch(() => {});
+                await cloudinary.uploader.destroy(source.cloudinaryId, { resource_type: "video" }).catch(() => { });
               }
             }
             console.log(`[Room ${roomId}] Completed Cloudinary cleanup.`);
@@ -130,17 +129,17 @@ export const leaveRoom = ({ socketId, participantId }) => {
     return { roomId, wasDeleted: true };
   }
 
-  // Beatsync Ref: Automatic host reelection
+  // BeatLoom Ref: Automatic host reelection
   if (wasHost) room.hostId = room.users[0].participantId;
-  
+
   return { roomId, wasDeleted: false, nextHostId: room.hostId, room };
 };
 
-// Beatsync Ref: Dynamic buffer playback calculation
+// BeatLoom Ref: Dynamic buffer playback calculation
 export const preparePlay = ({ room, currentAudio, position }) => {
   room.currentAudio = currentAudio ?? room.currentAudio;
   const startPos = position ?? room.currentPosition;
-  
+
   // Calculate dynamic buffer
   let maxRTT = 0;
   room.clientStats.forEach(stats => {
@@ -211,11 +210,11 @@ export const getRoomStateWithPermissions = (room) => {
     const now = Date.now();
     const elapsed = now - room.startTime;
     const interpolated = room.currentPosition + (elapsed > 0 ? elapsed : 0);
-    
+
     // FIX: Cap the interpolated position to the track duration if known
     const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
     const durationMs = (currentSource?.durationSeconds || 0) * 1000;
-    
+
     if (durationMs > 0) {
       currentPosition = Math.min(interpolated, durationMs);
     } else {

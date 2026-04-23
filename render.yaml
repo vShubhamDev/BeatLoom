@@ -30,3 +30,7 @@ services:
         sync: false
       - key: B2_APP_KEY
         sync: false
+      - key: EMAIL_USER
+        value: a82149903@gmail.com
+      - key: EMAIL_PASS
+        value: jcukfsvcpvrxfpxg

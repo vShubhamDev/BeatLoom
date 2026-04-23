@@ -225,10 +225,20 @@ export default function DashboardPage() {
     const [viewingPlaylist, setViewingPlaylist] = useState(null);
     const [selectedPlaylist, setSelectedPlaylist] = useState(null);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isAddQueueModalOpen, setIsAddQueueModalOpen] = useState(false);
     const [createModalFiles, setCreateModalFiles] = useState(null);
     const [createPlaylistType, setCreatePlaylistType] = useState("create"); // "create" or "import"
     const [newPlaylistName, setNewPlaylistName] = useState("");
     const [newPlaylistPublic, setNewPlaylistPublic] = useState(false);
+
+    // Add to Playlist modal state
+    const [isAddToPlaylistModalOpen, setIsAddToPlaylistModalOpen] = useState(false);
+    const [trackToAdd, setTrackToAdd] = useState(null); // Track being added to playlist
+
+    // Edit Playlist modal state
+    const [isEditPlaylistModalOpen, setIsEditPlaylistModalOpen] = useState(false);
+    const [editPlaylistName, setEditPlaylistName] = useState("");
+    const [editPlaylistDescription, setEditPlaylistDescription] = useState("");
 
     const isDraggingVolume = useRef(false);
     const [sliderVolume, setSliderVolume] = useState(0.7);
@@ -328,9 +338,7 @@ export default function DashboardPage() {
     const canControlPlay = isHost || permissions?.playControl === 'everyone';
 
     const [chatInput, setChatInput] = useState("");
-    const [replyTo, setReplyTo] = useState(null);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [hoveredMessage, setHoveredMessage] = useState(null);
     const chatEndRef = useRef(null);
     const [floatingReactions, setFloatingReactions] = useState([]);
     const [showReactionPanel, setShowReactionPanel] = useState(false);
@@ -354,13 +362,6 @@ export default function DashboardPage() {
 
     const emojis = ["👍", "❤️", "😂", "😮", "😢", "🙏", "🔥", "👏"];
 
-    const handleReply = (msg) => {
-        setReplyTo(msg);
-    };
-
-    const cancelReply = () => {
-        setReplyTo(null);
-    };
 
     const insertEmoji = (emoji) => {
         setChatInput(prev => prev + emoji);
@@ -662,6 +663,178 @@ export default function DashboardPage() {
         }
     };
 
+    /**
+     * Add a single track to a playlist
+     * Opens modal to select which playlist to add to
+     */
+    const openAddToPlaylistModal = (trackData) => {
+        setTrackToAdd(trackData);
+        setIsAddToPlaylistModalOpen(true);
+    };
+
+    /**
+     * Perform the actual add track to playlist API call
+     */
+    const performAddTrackToPlaylist = async (playlistId) => {
+        if (!trackToAdd) return;
+
+        try {
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+
+            // First, create/find the track in the database
+            const trackRes = await fetch(`${apiUrl}/api/tracks/find-or-create`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    title: trackToAdd.title,
+                    url: trackToAdd.url,
+                    type: trackToAdd.type || 'youtube-proxy',
+                    duration: trackToAdd.durationSeconds || 0,
+                    videoId: trackToAdd.videoId,
+                    thumbnail: trackToAdd.thumbnail
+                })
+            });
+
+            const trackResult = await trackRes.json();
+            if (!trackRes.ok || !trackResult.success) {
+                throw new Error(trackResult.message || "Failed to prepare track");
+            }
+
+            // Now add the track to the playlist
+            const res = await fetch(`${apiUrl}/api/playlists/${playlistId}/tracks`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({ trackId: trackResult.track._id })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                setPlaylists(prev => prev.map(p => p._id === playlistId ? data.playlist : p));
+                if (viewingPlaylist?._id === playlistId) {
+                    setViewingPlaylist(data.playlist);
+                }
+                alert("Track added to playlist!");
+            } else {
+                alert(data.message || "Failed to add track");
+            }
+        } catch (error) {
+            console.error("Failed to add track to playlist", error);
+            alert("Failed to add track to playlist");
+        }
+    };
+
+    /**
+     * Open edit playlist modal with current data
+     */
+    const openEditPlaylistModal = () => {
+        if (!viewingPlaylist) return;
+        setEditPlaylistName(viewingPlaylist.name || "");
+        setEditPlaylistDescription(viewingPlaylist.description || "");
+        setIsEditPlaylistModalOpen(true);
+    };
+
+    /**
+     * Save edited playlist name and description
+     */
+    const handleSavePlaylistEdit = async () => {
+        if (!viewingPlaylist) return;
+        if (!editPlaylistName.trim()) {
+            alert("Playlist name is required");
+            return;
+        }
+
+        try {
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+
+            const res = await fetch(`${apiUrl}/api/playlists/${viewingPlaylist._id}`, {
+                method: "PATCH",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name: editPlaylistName.trim(),
+                    description: editPlaylistDescription.trim()
+                })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                setViewingPlaylist(data.playlist);
+                setPlaylists(prev => prev.map(p => p._id === viewingPlaylist._id ? data.playlist : p));
+                setIsEditPlaylistModalOpen(false);
+                setEditPlaylistName("");
+                setEditPlaylistDescription("");
+            } else {
+                alert(data.message || "Failed to update playlist");
+            }
+        } catch (error) {
+            console.error("Failed to edit playlist", error);
+            alert("Failed to update playlist");
+        }
+    };
+
+    /**
+     * Add all current room queue tracks to a playlist
+     * Issue Fix #1: Save room tracks to playlist functionality
+     * Sends audioSources array to backend which finds/creates Track docs and adds to playlist
+     */
+    const handleAddRoomQueueToPlaylist = async (playlistId) => {
+        if (!audioSources || audioSources.length === 0) {
+            alert("Room queue is empty");
+            return;
+        }
+        
+        try {
+            const apiUrl = getApiUrl();
+            const token = localStorage.getItem("token");
+            
+            // Send room tracks to be saved to playlist
+            // Backend will find/create Track documents and add them to the playlist
+            const res = await fetch(`${apiUrl}/api/playlists/${playlistId}/add_room`, {
+                method: "POST",
+                headers: { 
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({ 
+                    roomId: roomCode,
+                    roomTracks: audioSources 
+                })
+            });
+            
+            const data = await res.json();
+            if (res.ok && data.success) {
+                // Refresh playlists to show updated track count
+                const refreshRes = await fetch(`${apiUrl}/api/playlists`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                const refreshData = await refreshRes.json();
+                if (refreshData.success) {
+                    setPlaylists(refreshData.playlists);
+                }
+                alert(`Added ${data.added} tracks to playlist! (${data.skipped} duplicates skipped)`);
+            } else {
+                alert(data.message || "Failed to add tracks to playlist");
+            }
+        } catch (error) {
+            console.error("Failed to add queue to playlist", error);
+            alert("Network error while adding tracks");
+        }
+    };
+
+    const handleShowAddQueueModal = () => {
+        setIsAddQueueModalOpen(true);
+    };
+
     const handleYouTubeAdd = async (urlOverride, titleOverride, durationSeconds, durationStr) => {
         const urlToUse = typeof urlOverride === 'string' ? urlOverride : ytInput;
         if (!urlToUse) return;
@@ -788,7 +961,6 @@ export default function DashboardPage() {
                     currentTrack={currentTrack}
                     uiPosition={uiPosition}
                     permissions={permissions}
-                    launchReaction={launchReaction}
                     globalVolume={globalVolume}
                     updateGlobalVolume={updateGlobalVolume}
                     ytInput={ytInput}
@@ -826,6 +998,8 @@ export default function DashboardPage() {
                     publicPlaylists={publicPlaylists}
                     isLoadingPublicPlaylists={isLoadingPublicPlaylists}
                     handlePlayPublicPlaylist={handlePlayPublicPlaylist}
+                    handleTogglePlaylistPublic={handleTogglePlaylistPublic}
+                    handleDeletePlaylist={handleDeletePlaylist}
                     selectedPlaylist={selectedPlaylist}
                     setSelectedPlaylist={setSelectedPlaylist}
                     onCreatePlaylist={() => {
@@ -1394,6 +1568,19 @@ export default function DashboardPage() {
                                             </div>
                                         </div>
 
+                                        {/* Add Queue to Playlist Button */}
+                                        {audioSources.length > 0 && (
+                                            <div className="mb-6">
+                                                <button 
+                                                    onClick={handleShowAddQueueModal}
+                                                    className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-[#1ed760]/10 border border-[#1ed760]/30 text-[#1ed760] font-bold text-sm hover:bg-[#1ed760]/20 transition-all"
+                                                >
+                                                    <Plus size={18} />
+                                                    SAVE ROOM QUEUE TO PLAYLIST
+                                                </button>
+                                            </div>
+                                        )}
+
                                         {uploadFeedback && (
                                             <div className="mb-4 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/70">
                                                 {uploadFeedback}
@@ -1574,8 +1761,6 @@ export default function DashboardPage() {
                                                         animate={{ opacity: 1, y: 0 }}
                                                         key={msg.id}
                                                         className={`flex items-end gap-3 ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}
-                                                        onMouseEnter={() => setHoveredMessage(msg.id)}
-                                                        onMouseLeave={() => setHoveredMessage(null)}
                                                     >
                                                         {/* Avatar - only show for others */}
                                                         {!isOwnMessage && (
@@ -1585,13 +1770,6 @@ export default function DashboardPage() {
                                                         )}
 
                                                         <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} max-w-[75%] relative group`}>
-                                                            {/* Reply indicator */}
-                                                            {msg.replyTo && (
-                                                                <div className={`mb-1 px-3 py-1.5 rounded-lg text-[11px] opacity-70 max-w-[200px] truncate ${isOwnMessage ? 'bg-white/20 mr-1' : 'bg-white/10 ml-1'}`}>
-                                                                    <span className="text-white/60">Replying to {msg.replyTo.username}:</span>
-                                                                    <span className="text-white/80 ml-1">{msg.replyTo.message}</span>
-                                                                </div>
-                                                            )}
 
                                                             {/* Username and time */}
                                                             <div className="flex items-center gap-2 mb-1 px-1">
@@ -1607,52 +1785,7 @@ export default function DashboardPage() {
                                                                 {msg.message}
                                                             </div>
 
-                                                            {/* Reactions display */}
-                                                            {msg.reactions && msg.reactions.length > 0 && (
-                                                                <div className={`flex gap-1 mt-1 ${isOwnMessage ? 'mr-1' : 'ml-1'}`}>
-                                                                    {msg.reactions.map((reaction, rIdx) => (
-                                                                        <span key={rIdx} className="text-[14px] bg-white/10 px-1.5 py-0.5 rounded-full border border-white/5">
-                                                                            {reaction}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            )}
 
-                                                            {/* Hover menu - Reply & Reaction options */}
-                                                            <AnimatePresence>
-                                                                {hoveredMessage === msg.id && (
-                                                                    <motion.div
-                                                                        initial={{ opacity: 0, y: 5 }}
-                                                                        animate={{ opacity: 1, y: 0 }}
-                                                                        exit={{ opacity: 0, y: 5 }}
-                                                                        className={`absolute ${isOwnMessage ? 'right-full mr-2' : 'left-full ml-2'} bottom-0 flex items-center gap-1 bg-[#1a1a1e] border border-white/10 rounded-lg p-1 shadow-xl z-20 whitespace-nowrap`}
-                                                                    >
-                                                                        <button
-                                                                            onClick={() => handleReply(msg)}
-                                                                            className="p-1.5 hover:bg-white/10 rounded-md transition-colors"
-                                                                            title="Reply"
-                                                                        >
-                                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-white/70">
-                                                                                <path d="M9 14L4 9l5-5" />
-                                                                                <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
-                                                                            </svg>
-                                                                        </button>
-                                                                        <div className="w-px h-4 bg-white/10"></div>
-                                                                        {emojis.slice(0, 4).map((emoji) => (
-                                                                            <button
-                                                                                key={emoji}
-                                                                                onClick={() => {
-                                                                                    const updatedMsg = { ...msg, reactions: [...(msg.reactions || []), emoji] };
-                                                                                    // Update message with reaction (would need server support)
-                                                                                }}
-                                                                                className="text-[14px] hover:scale-125 transition-transform p-0.5"
-                                                                            >
-                                                                                {emoji}
-                                                                            </button>
-                                                                        ))}
-                                                                    </motion.div>
-                                                                )}
-                                                            </AnimatePresence>
                                                         </div>
                                                     </motion.div>
                                                 );
@@ -1662,41 +1795,12 @@ export default function DashboardPage() {
 
                                         {/* Input Area */}
                                         <div className="p-4 bg-[#0d0d0f] border-t border-white/5">
-                                            {/* Reply Context */}
-                                            <AnimatePresence>
-                                                {replyTo && (
-                                                    <motion.div
-                                                        initial={{ opacity: 0, height: 0 }}
-                                                        animate={{ opacity: 1, height: 'auto' }}
-                                                        exit={{ opacity: 0, height: 0 }}
-                                                        className="mb-3 pl-3 pr-2 py-2 bg-[#1ed760]/10 border-l-2 border-[#1ed760] rounded-r-lg"
-                                                    >
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="text-[11px] text-[#1ed760] font-medium">Replying to {replyTo.username}</span>
-                                                                <span className="text-[11px] text-white/50 truncate max-w-[150px]">{replyTo.message}</span>
-                                                            </div>
-                                                            <button
-                                                                onClick={cancelReply}
-                                                                className="p-1 hover:bg-white/10 rounded-full transition-colors"
-                                                            >
-                                                                <X size={14} className="text-white/50" />
-                                                            </button>
-                                                        </div>
-                                                    </motion.div>
-                                                )}
-                                            </AnimatePresence>
-
                                             <form
                                                 onSubmit={(e) => {
                                                     e.preventDefault();
                                                     if (chatInput.trim()) {
-                                                        const messageData = replyTo
-                                                            ? `${chatInput} (reply:${replyTo.id})`
-                                                            : chatInput;
-                                                        sendMessage(messageData);
+                                                        sendMessage(chatInput);
                                                         setChatInput("");
-                                                        setReplyTo(null);
                                                     }
                                                 }}
                                                 className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-2 focus-within:border-[#1ed760]/50 focus-within:bg-white/[0.08] transition-all"
@@ -1751,7 +1855,7 @@ export default function DashboardPage() {
 
                                                 <input
                                                     type="text"
-                                                    placeholder={replyTo ? "Type your reply..." : "Type a message..."}
+                                                    placeholder="Type a message..."
                                                     value={chatInput}
                                                     onChange={(e) => setChatInput(e.target.value)}
                                                     onFocus={() => setShowEmojiPicker(false)}
@@ -1791,43 +1895,67 @@ export default function DashboardPage() {
                                             {searchResults.map((video, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="group relative flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/10 transition-all cursor-pointer overflow-hidden"
-                                                    onClick={() => handleYouTubeAdd(video.url, video.title, video.durationSeconds, video.duration)}
+                                                    className="group relative flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/10 transition-all overflow-hidden"
                                                 >
                                                     {/* Green glow on hover overlay */}
                                                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-[inset_0_0_20px_rgba(30,215,96,0.05)] rounded-2xl"></div>
 
-                                                    {/* Index Column */}
-                                                    <div className="w-6 shrink-0 text-center text-white/30 group-hover:text-[#1ed760] font-semibold text-sm transition-colors relative flex items-center justify-center">
-                                                        <span>#{idx + 1}</span>
-                                                    </div>
+                                                    {/* Click area for adding to room */}
+                                                    <div 
+                                                        className="flex-1 flex items-center gap-4 cursor-pointer"
+                                                        onClick={() => handleYouTubeAdd(video.url, video.title, video.durationSeconds, video.duration)}
+                                                    >
+                                                        {/* Index Column */}
+                                                        <div className="w-6 shrink-0 text-center text-white/30 group-hover:text-[#1ed760] font-semibold text-sm transition-colors relative flex items-center justify-center">
+                                                            <span>#{idx + 1}</span>
+                                                        </div>
 
-                                                    {/* Thumbnail Column */}
-                                                    <div className="relative shrink-0">
-                                                        <img src={video.thumbnail} alt={video.title} className="w-20 h-20 object-cover rounded-xl shadow-md border border-white/10 group-hover:shadow-[0_0_15px_rgba(30,215,96,0.2)] transition-shadow" />
-                                                        {/* Play badge overlay */}
-                                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl backdrop-blur-[1px]">
-                                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white" className="drop-shadow-lg"><path d="M8 5v14l11-7z" /></svg>
+                                                        {/* Thumbnail Column */}
+                                                        <div className="relative shrink-0">
+                                                            <img src={video.thumbnail} alt={video.title} className="w-20 h-20 object-cover rounded-xl shadow-md border border-white/10 group-hover:shadow-[0_0_15px_rgba(30,215,96,0.2)] transition-shadow" />
+                                                            {/* Play badge overlay */}
+                                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-xl backdrop-blur-[1px]">
+                                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="white" className="drop-shadow-lg"><path d="M8 5v14l11-7z" /></svg>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Content Column */}
+                                                        <div className="flex flex-col flex-1 min-w-0 pr-2">
+                                                            <h3 className="text-sm md:text-base font-bold text-white/90 group-hover:text-white truncate leading-tight mb-2">{video.title}</h3>
+
+                                                            <div className="flex items-center gap-3 text-xs text-white/70 font-semibold mt-1">
+                                                                <div className="flex items-center gap-1.5 flex-1 min-w-0 group-hover:text-white transition-colors">
+                                                                    <svg className="w-3.5 h-3.5 shrink-0 opacity-80 text-[#1ed760]" viewBox="0 0 24 24" fill="currentColor">
+                                                                        <path d="M21.582,6.186c-0.23-1.12-1.124-2.015-2.245-2.245C17.359,3.5,12,3.5,12,3.5s-5.359,0-7.337,0.441 c-1.12,0.23-2.015,1.124-2.245,2.245C2,8.165,2,12,2,12s0,3.835,0.418,5.814c0.23,1.12,1.124,2.015,2.245,2.245 C6.641,20.5,12,20.5,12,20.5s5.359,0,7.337-0.441c1.12-0.23,2.015-1.124,2.245-2.245C22,15.835,22,12,22,12 S22,8.165,21.582,6.186z M9.996,15.005l0-6.01l5.518,3.005L9.996,15.005z" />
+                                                                    </svg>
+                                                                    <span className="truncate tracking-wide">{video.author}</span>
+                                                                </div>
+                                                                <div className="flex items-center gap-1.5 shrink-0 bg-white/10 px-2 py-0.5 rounded-sm shadow-sm group-hover:bg-white/20 transition-colors text-white/90">
+                                                                    <svg className="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+                                                                    <span className="tracking-widest">{video.duration || "Live"}</span>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
 
-                                                    {/* Content Column */}
-                                                    <div className="flex flex-col flex-1 min-w-0 pr-2">
-                                                        <h3 className="text-sm md:text-base font-bold text-white/90 group-hover:text-white truncate leading-tight mb-2">{video.title}</h3>
-
-                                                        <div className="flex items-center gap-3 text-xs text-white/70 font-semibold mt-1">
-                                                            <div className="flex items-center gap-1.5 flex-1 min-w-0 group-hover:text-white transition-colors">
-                                                                <svg className="w-3.5 h-3.5 shrink-0 opacity-80 text-[#1ed760]" viewBox="0 0 24 24" fill="currentColor">
-                                                                    <path d="M21.582,6.186c-0.23-1.12-1.124-2.015-2.245-2.245C17.359,3.5,12,3.5,12,3.5s-5.359,0-7.337,0.441 c-1.12,0.23-2.015,1.124-2.245,2.245C2,8.165,2,12,2,12s0,3.835,0.418,5.814c0.23,1.12,1.124,2.015,2.245,2.245 C6.641,20.5,12,20.5,12,20.5s5.359,0,7.337-0.441c1.12-0.23,2.015-1.124,2.245-2.245C22,15.835,22,12,22,12 S22,8.165,21.582,6.186z M9.996,15.005l0-6.01l5.518,3.005L9.996,15.005z" />
-                                                                </svg>
-                                                                <span className="truncate tracking-wide">{video.author}</span>
-                                                            </div>
-                                                            <div className="flex items-center gap-1.5 shrink-0 bg-white/10 px-2 py-0.5 rounded-sm shadow-sm group-hover:bg-white/20 transition-colors text-white/90">
-                                                                <svg className="w-3.5 h-3.5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                                                                <span className="tracking-widest">{video.duration || "Live"}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
+                                                    {/* Add to Playlist Button */}
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            openAddToPlaylistModal({
+                                                                title: video.title,
+                                                                url: video.url,
+                                                                type: 'youtube-proxy',
+                                                                durationSeconds: video.durationSeconds,
+                                                                videoId: video.videoId,
+                                                                thumbnail: video.thumbnail
+                                                            });
+                                                        }}
+                                                        className="p-2 rounded-xl bg-white/5 hover:bg-[#1ed760]/20 text-white/50 hover:text-[#1ed760] transition-all shrink-0"
+                                                        title="Add to Playlist"
+                                                    >
+                                                        <ListMusic size={18} />
+                                                    </button>
                                                 </div>
                                             ))}
                                         </div>
@@ -1892,6 +2020,17 @@ export default function DashboardPage() {
                                                         >
                                                             <Play fill="black" size={20} />
                                                             Add to Room
+                                                        </motion.button>
+
+                                                        {/* Edit Playlist Button */}
+                                                        <motion.button 
+                                                            whileHover={{ scale: 1.1 }}
+                                                            whileTap={{ scale: 0.9 }}
+                                                            onClick={openEditPlaylistModal}
+                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-[#1ed760] hover:border-[#1ed760]/30 transition-all"
+                                                            title="Edit Playlist"
+                                                        >
+                                                            <Settings2 size={20} />
                                                         </motion.button>
                                                         
                                                         <motion.button 
@@ -1994,9 +2133,35 @@ export default function DashboardPage() {
                                                     {playlists.map((playlist) => (
                                                         <div
                                                             key={playlist._id}
-                                                            onClick={() => setViewingPlaylist(playlist)}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setViewingPlaylist(playlist);
+                                                            }}
                                                             className="group relative flex flex-col items-start justify-end p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#1ed760]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
                                                         >
+                                                            {/* Top-right action buttons */}
+                                                            <div className="absolute top-6 right-6 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-[15]">
+                                                                <button 
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleTogglePlaylistPublic(playlist._id, !playlist.isPublic);
+                                                                    }}
+                                                                    className="w-10 h-10 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-black/80 transition-all backdrop-blur-sm"
+                                                                    title={playlist.isPublic ? "Make Private" : "Make Public"}
+                                                                >
+                                                                    {playlist.isPublic ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                                                                </button>
+                                                                <button 
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleDeletePlaylist(playlist._id);
+                                                                    }}
+                                                                    className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/30 transition-all backdrop-blur-sm"
+                                                                    title="Delete Playlist"
+                                                                >
+                                                                    <X size={18} />
+                                                                </button>
+                                                            </div>
                                                             {playlist.thumbnail ? (
                                                                 <img src={playlist.thumbnail} className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-40 group-hover:scale-110 transition-all duration-700" alt="" />
                                                             ) : (
@@ -2311,6 +2476,63 @@ export default function DashboardPage() {
                 )}
             </AnimatePresence>
 
+            {/* Add Queue to Playlist Modal */}
+            <AnimatePresence>
+                {isAddQueueModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl"
+                        onClick={() => setIsAddQueueModalOpen(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md bg-[#121214] border border-white/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden"
+                        >
+                            <h2 className="text-2xl font-black text-white mb-6">Select Playlist</h2>
+                            <p className="text-sm text-white/50 mb-6">Choose a playlist to save the current room queue ({audioSources.length} tracks).</p>
+                            
+                            <div className="flex flex-col gap-3 max-h-60 overflow-y-auto mb-6 pr-2">
+                                {playlists.map(playlist => (
+                                    <button
+                                        key={playlist._id}
+                                        onClick={() => {
+                                            handleAddRoomQueueToPlaylist(playlist._id);
+                                            setIsAddQueueModalOpen(false);
+                                        }}
+                                        className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#1ed760]/30 transition-all text-left group"
+                                    >
+                                        <div className="w-10 h-10 rounded-xl bg-black/50 flex flex-shrink-0 items-center justify-center">
+                                            <ListMusic size={18} className="text-[#1ed760]/50 group-hover:text-[#1ed760]" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <h4 className="text-white font-bold truncate">{playlist.name}</h4>
+                                            <p className="text-xs text-white/40">{playlist.tracks?.length || 0} tracks</p>
+                                        </div>
+                                    </button>
+                                ))}
+                                {playlists.length === 0 && (
+                                    <div className="text-center py-6 text-white/40 text-sm">
+                                        No playlists available. Create one first!
+                                    </div>
+                                )}
+                            </div>
+
+                            <button
+                                onClick={() => setIsAddQueueModalOpen(false)}
+                                className="w-full py-4 rounded-xl font-bold text-white/50 hover:text-white hover:bg-white/5 transition-all outline-none"
+                            >
+                                Cancel
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
             {/* Create Playlist/Import Modal */}
             <AnimatePresence>
                 {isCreateModalOpen && (
@@ -2413,7 +2635,142 @@ export default function DashboardPage() {
                 )}
             </AnimatePresence>
 
+            {/* Add to Playlist Modal */}
+            <AnimatePresence>
+                {isAddToPlaylistModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl"
+                        onClick={() => setIsAddToPlaylistModalOpen(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md bg-[#121212] border border-white/10 rounded-[2.5rem] p-8 shadow-2xl"
+                        >
+                            <h2 className="text-2xl font-black text-white mb-2">Add to Playlist</h2>
+                            <p className="text-white/50 text-sm mb-6">
+                                Select a playlist to add "{trackToAdd?.title?.substring(0, 30)}{trackToAdd?.title?.length > 30 ? '...' : ''}"
+                            </p>
 
+                            <div className="flex flex-col gap-3 max-h-60 overflow-y-auto mb-6 pr-2">
+                                {playlists.length === 0 ? (
+                                    <div className="text-center py-8 text-white/40">
+                                        No playlists found. Create one first!
+                                    </div>
+                                ) : (
+                                    playlists.map(playlist => (
+                                        <button
+                                            key={playlist._id}
+                                            onClick={() => {
+                                                performAddTrackToPlaylist(playlist._id);
+                                                setIsAddToPlaylistModalOpen(false);
+                                            }}
+                                            className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#1ed760]/30 transition-all text-left group"
+                                        >
+                                            <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                                                {playlist.thumbnail ? (
+                                                    <img src={playlist.thumbnail} alt="" className="w-full h-full object-cover rounded-xl" />
+                                                ) : (
+                                                    <ListMusic size={20} className="text-white/40" />
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="text-white font-bold truncate">{playlist.name}</h3>
+                                                <p className="text-white/40 text-sm">{playlist.tracks?.length || 0} tracks</p>
+                                            </div>
+                                            <div className="w-8 h-8 rounded-full bg-[#1ed760]/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Plus size={16} className="text-[#1ed760]" />
+                                            </div>
+                                        </button>
+                                    ))
+                                )}
+                            </div>
+
+                            <button
+                                onClick={() => setIsAddToPlaylistModalOpen(false)}
+                                className="w-full py-4 rounded-xl font-bold text-white/50 hover:text-white hover:bg-white/5 transition-all"
+                            >
+                                Cancel
+                            </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Edit Playlist Modal */}
+            <AnimatePresence>
+                {isEditPlaylistModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[1001] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl"
+                        onClick={() => setIsEditPlaylistModalOpen(false)}
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full max-w-md bg-[#121212] border border-white/10 rounded-[2.5rem] p-8 shadow-2xl"
+                        >
+                            <div className="mb-8">
+                                <h2 className="text-2xl font-black text-white mb-2">Edit Playlist</h2>
+                                <p className="text-white/50 text-sm">Update your playlist details</p>
+                            </div>
+
+                            <div className="space-y-4 mb-8">
+                                <div>
+                                    <label className="block text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Playlist Name</label>
+                                    <input
+                                        type="text"
+                                        value={editPlaylistName}
+                                        onChange={(e) => setEditPlaylistName(e.target.value)}
+                                        placeholder="Playlist name"
+                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#1ed760]/50 focus:bg-white/[0.08] transition-all"
+                                        maxLength={100}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-white/60 text-xs font-bold uppercase tracking-wider mb-2">Description</label>
+                                    <textarea
+                                        value={editPlaylistDescription}
+                                        onChange={(e) => setEditPlaylistDescription(e.target.value)}
+                                        placeholder="Add a description (optional)"
+                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#1ed760]/50 focus:bg-white/[0.08] transition-all resize-none"
+                                        rows={3}
+                                        maxLength={1000}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setIsEditPlaylistModalOpen(false)}
+                                    className="flex-1 py-4 rounded-xl font-bold text-white/60 hover:text-white hover:bg-white/5 transition-all"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSavePlaylistEdit}
+                                    disabled={!editPlaylistName.trim()}
+                                    className="flex-1 py-4 rounded-xl bg-[#1ed760] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:grayscale"
+                                >
+                                    Save Changes
+                                </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
         </div>
     );

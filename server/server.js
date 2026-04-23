@@ -14,7 +14,7 @@ import { connectDB } from "./src/config/db.js";
 const PORT = Number(process.env.PORT || 5000);
 const httpServer = http.createServer(app);
 
-// Initialize high-precision socket logic (Beatsync ref)
+// Initialize high-precision socket logic (BeatLoom ref)
 initializeSocket(httpServer);
 
 // Connect to MongoDB

@@ -9,7 +9,7 @@ import { logger } from "../../utils/logger.js";
 export const registerRoomHandlers = (io, socket, deps) => {
   const { roomService, rooms } = deps;
 
-  const broadcastRoomUpdate = (leaveResult, socketId) => {
+  const broadcastRoomUpdate = (leaveResult, _socketId) => {
     if (leaveResult.wasDeleted) {
       logger.info(`[ROOM_DELETE] room=${leaveResult.roomId}`);
       io.to(leaveResult.roomId).emit("room_deleted", { roomId: leaveResult.roomId });
@@ -26,38 +26,38 @@ export const registerRoomHandlers = (io, socket, deps) => {
   socket.on("join_room", ({ roomId, participantId }, ack) => {
     try {
       const normalizedParticipantId = participantId ?? socket.id;
-      
+
       // Store on socket for easy access
       socket.data.participantId = normalizedParticipantId;
 
-      const room = roomService.joinRoom({ 
-        socketId: socket.id, 
-        participantId: normalizedParticipantId, 
+      const room = roomService.joinRoom({
+        socketId: socket.id,
+        participantId: normalizedParticipantId,
         roomId,
         username: socket.data.username
       });
-      
+
       socket.join(roomId);
 
       // CHANGE: Use getRoomStateWithPermissions to include permissions in sync_state
       // Antigravity: ONLY send full sync_state to the joining socket to avoid interrupting others
       socket.emit("sync_state", roomService.getRoomStateWithPermissions(room));
 
-      // 🎯 CHANGE: Beatsync Late Joiner Solution
+      // 🎯 CHANGE: BeatLoom Late Joiner Solution
       // If room is playing, schedule a future play command specifically for this new user
       if (room.isPlaying && room.currentAudio) {
         const LATENCY_BUFFER_MS = 1500; // 1.5 seconds buffer for loading/sync
         const serverTimeToExecute = Date.now() + LATENCY_BUFFER_MS;
-        
+
         // Calculate where the track will be at serverTimeToExecute
         const elapsedSinceStart = serverTimeToExecute - room.startTime;
         const futurePosition = room.currentPosition + elapsedSinceStart;
 
         logger.info(`[SYNC_LATE_JOINER] socket=${socket.id} room=${roomId} scheduledStartIn=${LATENCY_BUFFER_MS}ms futurePos=${futurePosition}ms`);
-        
+
         // Find metadata for the current track
         const currentSource = room.audioSources.find(s => s.url === room.currentAudio);
-        
+
         socket.emit("play", {
           currentAudio: room.currentAudio,
           position: futurePosition,
@@ -75,7 +75,7 @@ export const registerRoomHandlers = (io, socket, deps) => {
         isAdmin: room.hostId === normalizedParticipantId,
         users: room.users.map(u => ({ participantId: u.participantId, socketId: u.socketId, username: u.username, isAdmin: room.hostId === u.participantId }))
       });
-      
+
       logger.info(`[JOIN] user=${socket.id} participantId=${normalizedParticipantId} room=${roomId}`);
       if (ack) ack({ success: true, roomId, participantId: normalizedParticipantId });
 

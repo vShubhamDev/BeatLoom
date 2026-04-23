@@ -172,7 +172,7 @@ export const useSyncStore = create((set, get) => ({
 
   /**
    * Load audio buffer from URL
-   * Follows beatsync pattern of waiting for ongoing loads
+   * Follows BeatLoom pattern of waiting for ongoing loads
    */
   loadAudioBuffer: async (url) => {
     // 1. If we are already fetching this exact URL, return the existing promise
@@ -203,11 +203,11 @@ export const useSyncStore = create((set, get) => ({
 
       try {
         let fetchUrl = url;
-        
+
         // Handle environment-specific URL resolution (localhost vs LAN IP)
         if (typeof window !== 'undefined') {
           const currentHostname = window.location.hostname;
-          
+
           if (fetchUrl.startsWith('http')) {
             try {
               const parsed = new URL(fetchUrl);
@@ -236,7 +236,7 @@ export const useSyncStore = create((set, get) => ({
         }
 
         const arrayBuffer = await response.arrayBuffer();
-        
+
         // Use the managed audio context to decode
         const audioBuffer = await audioContextManager.decodeAudioData(arrayBuffer);
 
@@ -314,12 +314,12 @@ export const useSyncStore = create((set, get) => ({
     // Time calculations
     const offset = get().getEffectiveOffset();
     const serverNow = epochNow() + offset;
-    
+
     // Calculate raw wait time in seconds
     let delaySec = (startTime - serverNow) / 1000;
     let offsetSec = position / 1000;
 
-    // Local Retry Logic (from Beatsync):
+    // Local Retry Logic (from BeatLoom):
     // If the scheduled time has already passed or is too close (missed deadline),
     // reschedule locally with a small buffer to ensure smooth startup.
     const SCHEDULING_BUFFER_SEC = 0.050; // 50ms buffer
@@ -329,14 +329,14 @@ export const useSyncStore = create((set, get) => ({
       // Reschedule in the future (e.g. 200ms from now) and skip the track forward accordingly.
       const retryDelayMs = Math.min(missedByMs + 200, 2000);
       const retryDelaySec = retryDelayMs / 1000;
-      
+
       const elapsedSinceTargetSec = (serverNow - startTime) / 1000;
       const trackPositionAtRetry = offsetSec + elapsedSinceTargetSec + retryDelaySec;
 
       console.warn(
         `[WebAudio] Missed deadline by ${missedByMs.toFixed(0)}ms, rescheduling in ${retryDelayMs.toFixed(0)}ms at track position ${trackPositionAtRetry.toFixed(2)}s`
       );
-      
+
       // Update parameters for the actual start
       delaySec = retryDelaySec;
       offsetSec = trackPositionAtRetry;
@@ -361,7 +361,7 @@ export const useSyncStore = create((set, get) => ({
     // Schedule playback with output latency compensation
     const outputLatencyMs = audioContextManager.getFilteredOutputLatencyMs();
     const targetCtxTime = ctx.currentTime + Math.max(0, delaySec - (outputLatencyMs / 1000));
-    
+
     try {
       sourceNode.start(targetCtxTime, offsetSec);
     } catch (e) {
@@ -369,14 +369,14 @@ export const useSyncStore = create((set, get) => ({
       return;
     }
 
-    // Handle end of track (Natural end detection from Beatsync)
+    // Handle end of track (Natural end detection from BeatLoom)
     sourceNode.onended = () => {
       const currentState = get();
       if (currentState.activeSourceNode === sourceNode) {
         // Calculate if it ended naturally or was stopped
         const expectedEndTime = currentState.ctxStartTime + (buffer.duration - currentState.ctxStartOffset) / currentState.playbackRate;
         const endedNaturally = Math.abs(ctx.currentTime - expectedEndTime) < 0.5;
-        
+
         if (endedNaturally) {
           console.log('[WebAudio] Track ended naturally');
         }
@@ -435,7 +435,7 @@ export const useSyncStore = create((set, get) => ({
 
     const ctx = audioContextManager.getContext();
     const ctxTime = ctx.currentTime;
-    
+
     if (ctxTime < state.ctxStartTime) {
       // Scheduled but not started yet
       return state.ctxStartOffset * 1000;
@@ -444,7 +444,7 @@ export const useSyncStore = create((set, get) => ({
     const elapsedSec = ctxTime - state.ctxStartTime;
     // Account for playbackRate in position calculation
     const positionSec = state.ctxStartOffset + (elapsedSec * state.playbackRate);
-    
+
     // Clamp to buffer duration if available
     const duration = state.activeSourceNode.buffer?.duration || Infinity;
     return Math.min(positionSec, duration) * 1000;
@@ -530,7 +530,7 @@ export const useSyncStore = create((set, get) => ({
     if (Math.abs(drift) > HARD_SEEK_THRESHOLD_MS) {
       // Large desync detected. Playback rate adjustment won't be enough.
       console.warn(`[Sync] Large drift (${drift.toFixed(0)}ms), performing hard seek to catch up`);
-      
+
       const state = get();
       if (!state.currentAudioUrl) return;
 
@@ -546,7 +546,7 @@ export const useSyncStore = create((set, get) => ({
 
     // Proportional playback rate adjustment:
     // This allows devices to "catch up" or "wait" without audible gaps.
-    
+
     const state = get();
     let targetRate = 1.0;
 
@@ -555,7 +555,7 @@ export const useSyncStore = create((set, get) => ({
        * DRIFT < 0: ONE DEVICE IS SLOW (Lagging behind cluster time).
        * We need to speed up slightly (catch up).
        */
-      targetRate = 1.015; 
+      targetRate = 1.015;
       if (state.playbackRate !== targetRate) {
         console.log(`[Sync] Device is SLOW (${drift.toFixed(0)}ms), speeding up to 1.015`);
       }

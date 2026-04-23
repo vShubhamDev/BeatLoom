@@ -4,7 +4,7 @@
  */
 
 // Central store for all room data
-// Beatsync Ref: Using a Map or plain object to track room statuses and playback
+// BeatLoom Ref: Using a Map or plain object to track room statuses and playback
 export const rooms = {};
 
 // Mapper to find roomId quickly using socketId

@@ -4,7 +4,7 @@
  * Implements coded probe pair NTP synchronization for high-precision
  * clock offset estimation between client and server.
  * 
- * Based on beatsync reference implementation:
+ * Based on BeatLoom reference implementation:
  * - Sends probe pairs with known inter-departure gap
  * - Validates server inter-arrival gap matches (filters queuing delays)
  * - Uses min-RTT selection for offset estimation (RFC 5905 §10)
@@ -61,7 +61,7 @@ export const getProbeStats = () => ({
 /**
  * Get current time (epoch milliseconds)
  * Uses performance.now() and timeOrigin for sub-millisecond precision
- * matching the high-precision implementation in BeatSync.
+ * matching the high-precision implementation in BeatLoom.
  */
 export const epochNow = () => {
   if (typeof performance !== 'undefined' && performance.now && performance.timeOrigin) {
@@ -216,7 +216,7 @@ export const calculateOffsetEstimate = (measurements) => {
 
   let minRTT = Infinity;
   let bestOffset = 0;
-  
+
   for (const m of measurements) {
     if (m.roundTripDelay < minRTT) {
       minRTT = m.roundTripDelay;

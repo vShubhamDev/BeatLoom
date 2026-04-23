@@ -56,7 +56,6 @@ export default function MobileRoom({
     currentTrack,
     uiPosition,
     permissions,
-    launchReaction,
     globalVolume,
     updateGlobalVolume,
     ytInput,
@@ -94,9 +93,11 @@ export default function MobileRoom({
     publicPlaylists = [],
     isLoadingPublicPlaylists = false,
     handlePlayPublicPlaylist,
+    handleTogglePlaylistPublic,
+    handleDeletePlaylist,
     selectedPlaylist,
     setSelectedPlaylist,
-    onCreatePlaylist
+    onCreatePlaylist = () => {}
 }) {
 
     const [activeTab, setActiveTab] = useState("Home");
@@ -104,8 +105,6 @@ export default function MobileRoom({
     const chatEndRef = useRef(null);
     const [chatInput, setChatInput] = useState("");
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [replyTo, setReplyTo] = useState(null);
-    const [hoveredMessage, setHoveredMessage] = useState(null);
 
 
 
@@ -120,8 +119,6 @@ export default function MobileRoom({
     }, [messages, activeTab]);
 
 
-    const handleReply = (msg) => setReplyTo(msg);
-    const cancelReply = () => setReplyTo(null);
     const insertEmoji = (emoji) => {
         setChatInput(prev => prev + emoji);
         setShowEmojiPicker(false);
@@ -569,16 +566,31 @@ export default function MobileRoom({
                                 {playlists.map(playlist => (
                                     <div 
                                         key={playlist._id}
+                                        onClick={() => { setSelectedPlaylist?.(playlist); handlePlaylistClick(playlist); }}
                                         className="group relative flex flex-col items-start justify-end p-5 rounded-3xl bg-white/5 border border-white/5 aspect-square active:scale-95 transition-all overflow-hidden"
                                     >
-                                        <div className="absolute top-3 right-3 text-[#1ed760]/20">
+                                        <div className="absolute top-3 right-3 flex gap-2 z-20">
+                                            <button 
+                                                onClick={(e) => { e.stopPropagation(); handleTogglePlaylistPublic?.(playlist._id, !playlist.isPublic); }} 
+                                                className="p-1.5 bg-black/50 rounded-full text-white/50 hover:text-white transition"
+                                            >
+                                                {playlist.isPublic ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                                            </button>
+                                            <button 
+                                                onClick={(e) => { e.stopPropagation(); handleDeletePlaylist?.(playlist._id); }} 
+                                                className="p-1.5 bg-black/50 rounded-full text-red-500/50 hover:text-red-500 transition"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        </div>
+                                        <div className="absolute top-3 right-3 text-[#1ed760]/20 opacity-0 relative z-0">
                                             <ListMusic size={24} />
                                         </div>
-                                        <h3 className="text-base font-bold text-white truncate w-full">{playlist.name}</h3>
-                                        <p className="text-[10px] font-bold text-white/40">{playlist.tracks?.length || 0} tracks</p>
+                                        <h3 className="text-base font-bold text-white truncate w-full relative z-0">{playlist.name}</h3>
+                                        <p className="text-[10px] font-bold text-white/40 relative z-0">{playlist.tracks?.length || 0} tracks</p>
                                         
                                         {/* Simple overlay for mobile active state */}
-                                        <div className="absolute inset-0 bg-[#1ed760]/10 opacity-0 active:opacity-100 transition-opacity" />
+                                        <div className="absolute inset-0 bg-[#1ed760]/10 opacity-0 active:opacity-100 transition-opacity z-10" />
                                     </div>
                                 ))}
                             </div>
@@ -632,7 +644,7 @@ export default function MobileRoom({
                                         <div key={msg.id} className={`flex items-end gap-2.5 ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}>
                                             {!isOwnMessage && (
                                                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-white/20 to-white/5 flex items-center justify-center text-white text-[10px] font-bold shrink-0 shadow-sm">
-                                                    {msg.username[0].toUpperCase()}
+                                                    {msg.username?.[0]?.toUpperCase() || '?'}
                                                 </div>
                                             )}
                                             <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} max-w-[80%]`}>

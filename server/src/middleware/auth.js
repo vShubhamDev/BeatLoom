@@ -4,7 +4,7 @@ import User from '../models/User.js';
 const JWT_SECRET = process.env.JWT_SECRET || 'beatloom_access_secret_123';
 
 export const protect = async (req, res, next) => {
-  let token = null;
+  let token;
 
   // Prioritize Bearer token for modern clients/localStorage usage
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
@@ -25,7 +25,7 @@ export const protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
     next();
-  } catch (err) {
+  } catch (_err) {
     return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
   }
 };

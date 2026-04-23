@@ -27,9 +27,11 @@ const playlistSchema = new mongoose.Schema({
       type: Date,
       default: Date.now,
     },
+    // Fix: Added index to order for sorting optimization (Issue #13)
     order: {
       type: Number,
       default: 0,
+      index: true,
     }
   }],
   thumbnail: {
@@ -49,10 +51,21 @@ const playlistSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-// Ensure a user cannot have two playlists with the same name
+// ============================================================================
+// INDEXES FOR QUERY OPTIMIZATION
+// ============================================================================
+
+// Prevent duplicate playlist names per user (business rule enforcement)
 playlistSchema.index({ owner: 1, name: 1 }, { unique: true });
-// Index for public playlists on home page
+
+// Fast queries for public playlists sorted by creation date (home page discovery)
 playlistSchema.index({ isPublic: 1, createdAt: -1 });
+
+// Optimize track reordering operations - compound index for playlist + track lookups
+playlistSchema.index({ "_id": 1, "tracks.trackId": 1 });
+
+// Optimize ordered track retrieval (used when populating playlist tracks)
+playlistSchema.index({ "_id": 1, "tracks.order": 1 });
 
 const Playlist = mongoose.model('Playlist', playlistSchema);
 

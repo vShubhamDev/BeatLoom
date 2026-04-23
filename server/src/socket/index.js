@@ -78,7 +78,7 @@ export const initializeSocket = (httpServer) => {
           socket.data.participantId = decoded.id;
           socket.data.username = decoded.fullName || decoded.name || socket.handshake.query.username || "User";
           return next();
-        } catch (e) {
+        } catch (_e) {
           // Fall through to guest identity
         }
       }
@@ -108,12 +108,12 @@ export const initializeSocket = (httpServer) => {
       socket.data.participantId = decoded.id;
       socket.data.username = decoded.fullName || decoded.name || socket.handshake.query.username || "User";
       next();
-    } catch (err) {
+    } catch (_err) {
       next(new Error("Authentication error: Invalid token"));
     }
   });
 
-  // Background sync loop (Beatsync pattern)
+  // Background sync loop (BeatLoom pattern)
   startSyncLoop(io, handlerDeps);
 
   io.on("connection", (socket) => {

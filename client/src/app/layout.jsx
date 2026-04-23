@@ -1,4 +1,4 @@
-import { Toaster } from "react-hot-toast";
+import { ToastProvider } from "../context/ToastContext";
 import Script from "next/script";
 import "./globals.css";
 
@@ -20,26 +20,9 @@ export default function RootLayout({ children }) {
         className="antialiased bg-black text-white relative"
         suppressHydrationWarning
       >
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            duration: 4000,
-            style: {
-              background: "#14120f",
-              color: "#E8E3D9",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              borderRadius: "12px",
-              fontSize: "14px",
-            },
-            success: {
-              iconTheme: {
-                primary: "#1ed760",
-                secondary: "#050505",
-              },
-            },
-          }}
-        />
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

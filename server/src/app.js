@@ -109,7 +109,7 @@ const AUDIO_RESOLVE_TTL_MS = 10 * 60 * 1000;
 const audioResolveCache = new Map();
 
 const extractYouTubeVideoId = (url) => {
-  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?\/\s]{11})/);
+  const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([^"&?/\s]{11})/);
   return match ? match[1] : null;
 };
 
@@ -278,10 +278,13 @@ app.get('/api/search', async (req, res) => {
     const result = await ytSearch(query);
     const videos = result.videos.slice(0, 10).map(v => ({
       id: v.videoId,
+      videoId: v.videoId,
       title: v.title,
       thumbnail: v.thumbnail,
       duration: v.timestamp,
-      author: v.author.name
+      durationSeconds: v.seconds,
+      author: v.author?.name || "Unknown",
+      url: v.url
     }));
     res.json(videos);
   } catch (error) {
@@ -293,6 +296,41 @@ app.get('/api/search', async (req, res) => {
 // ─── Auth Routes ──────────────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
 app.use("/api/playlists", playlistRoutes);
+
+// ─── Track Routes ─────────────────────────────────────────────────────────
+// Find or create a track (used when adding individual tracks to playlists)
+app.post("/api/tracks/find-or-create", protect, async (req, res) => {
+  try {
+    const { title, url, type, duration, videoId, thumbnail } = req.body;
+    
+    if (!title || !url) {
+      return res.status(400).json({ success: false, message: "Title and URL required" });
+    }
+
+    // Atomic find-or-create using upsert
+    const track = await Track.findOneAndUpdate(
+      { url },
+      { 
+        $setOnInsert: { 
+          roomId: 'playlist-add',
+          userId: req.user.id,
+          title: title.trim(),
+          url,
+          type: type || 'youtube-proxy',
+          duration: duration || 0,
+          videoId: videoId || null,
+          thumbnail: thumbnail || ''
+        } 
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    res.status(200).json({ success: true, track });
+  } catch (error) {
+    logger.error(`[TRACK_FIND_OR_CREATE] ${error.message}`);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 
 // ─── Helper: broadcast room update to all sockets in room ─────────────────
@@ -321,7 +359,7 @@ const optionalAuth = async (req, res, next) => {
       const User = (await import('./models/User.js')).default;
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'beatloom_access_secret_123');
       req.user = await User.findById(decoded.id);
-    } catch (err) {
+    } catch (_err) {
       // Ignore error for optional auth
     }
   }
