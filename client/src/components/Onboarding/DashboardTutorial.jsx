@@ -41,9 +41,9 @@ const CustomTooltip = ({
                             key={i}
                             className={`h-1.5 rounded-full transition-all duration-300 ${
                                 i === index
-                                    ? "w-6 bg-[#ef4444]"
+                                    ? "w-6 bg-[#22c55e]"
                                     : i < index
-                                    ? "w-3 bg-[#ef4444]/50"
+                                    ? "w-3 bg-[#22c55e]/50"
                                     : "w-3 bg-white/20"
                             }`}
                         />
@@ -86,7 +86,7 @@ const CustomTooltip = ({
                     )}
                     <button
                         {...primaryProps}
-                        className="px-5 py-2 bg-[#ef4444] hover:bg-[#ef4444]/90 text-black font-bold text-sm rounded-lg transition-all"
+                        className="px-5 py-2 bg-[#22c55e] hover:bg-[#22c55e]/90 text-black font-bold text-sm rounded-lg transition-all"
                     >
                         {isLastStep ? "Let's Go!" : "Next"}
                     </button>
@@ -115,7 +115,7 @@ const tutorialSteps = [
         target: '[data-tutorial="room-code"]',
         content: (
             <p>
-                This is your <strong className="text-[#ef4444]">room code</strong>. 
+                This is your <strong className="text-[#22c55e]">room code</strong>. 
                 Share it with friends to sync music across all devices in real-time. 
                 Anyone with this code can join your listening session!
             </p>
@@ -130,8 +130,8 @@ const tutorialSteps = [
         target: '[data-tutorial="share-options"]',
         content: (
             <p>
-                Use the <strong className="text-[#ef4444]">QR code</strong> for quick 
-                mobile pairing, or copy the <strong className="text-[#ef4444]">share link</strong> to 
+                Use the <strong className="text-[#22c55e]">QR code</strong> for quick 
+                mobile pairing, or copy the <strong className="text-[#22c55e]">share link</strong> to 
                 send to friends. It&apos;s that easy to start a listening party!
             </p>
         ),
@@ -145,7 +145,7 @@ const tutorialSteps = [
         content: (
             <div>
                 <p className="mb-3">
-                    Paste any <strong className="text-red-400">YouTube link</strong> here 
+                    Paste any <strong className="text-[#22c55e]">YouTube link</strong> here 
                     to add songs to your synchronized queue. Everyone in the room will 
                     hear it at the exact same moment!
                 </p>
@@ -217,7 +217,7 @@ export default function DashboardTutorial({
                     arrowColor: "#1e1e1e",
                     backgroundColor: "#1e1e1e",
                     overlayColor: "rgba(0, 0, 0, 0.85)",
-                    primaryColor: "#ef4444",
+                    primaryColor: "#22c55e",
                     textColor: "#ffffff",
                     spotlightShadow: "0 0 40px rgba(30, 215, 96, 0.3)",
                     zIndex: 1000,

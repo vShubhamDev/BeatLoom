@@ -106,8 +106,8 @@ export const Player = ({
          <div className="flex items-center gap-1.5 mb-2 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 shrink-0">
             {isEveryonePlay ? (
                 <>
-                    <Users size={11} className="text-[#ef4444] font-bold" />
-                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-[#ef4444]">Open Control: Everyone</span>
+                    <Users size={11} className="text-[#22c55e] font-bold" />
+                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-bold text-[#22c55e]">Open Control: Everyone</span>
                 </>
             ) : (
                 <>
@@ -126,15 +126,15 @@ export const Player = ({
             disabled={!canControl && !isEveryonePlay}
             className={`p-3 md:p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isShuffle
-                ? "text-[#ef4444]"
+                ? "text-[#22c55e]"
                 : "text-neutral-400 hover:text-white"
             } ${(!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"}`}
             title="Suffle (Global)"
           >
             <div className="relative">
-              <Shuffle className={`w-4 h-4 ${isShuffle ? "text-[#ef4444]" : ""}`} />
+              <Shuffle className={`w-4 h-4 ${isShuffle ? "text-[#22c55e]" : ""}`} />
               {isShuffle && (
-                <div className="absolute w-1 h-1 bg-[#ef4444] rounded-full bottom-0 left-1/2 transform -translate-x-1/2 translate-y-2" />
+                <div className="absolute w-1 h-1 bg-[#22c55e] rounded-full bottom-0 left-1/2 transform -translate-x-1/2 translate-y-2" />
               )}
             </div>
           </button>
@@ -185,15 +185,15 @@ export const Player = ({
             disabled={!canControl && !isEveryonePlay}
             className={`p-3 md:p-2 rounded-lg transition-all duration-200 hover:scale-105 ${
               isRepeat
-                ? "text-[#ef4444]"
+                ? "text-[#22c55e]"
                 : "text-neutral-400 hover:text-white"
             } ${(!canControl && !isEveryonePlay) && "opacity-30 cursor-not-allowed"}`}
             title="Repeat/Loop (Global)"
           >
             <div className="relative">
-              <Repeat className={`w-4 h-4 ${isRepeat ? "text-[#ef4444]" : ""}`} />
+              <Repeat className={`w-4 h-4 ${isRepeat ? "text-[#22c55e]" : ""}`} />
               {isRepeat && (
-                <div className="absolute w-1 h-1 bg-[#ef4444] rounded-full bottom-0 left-1/2 transform -translate-x-1/2 translate-y-2" />
+                <div className="absolute w-1 h-1 bg-[#22c55e] rounded-full bottom-0 left-1/2 transform -translate-x-1/2 translate-y-2" />
               )}
             </div>
           </button>
@@ -212,7 +212,7 @@ export const Player = ({
           >
             <div className="absolute -inset-y-3 inset-x-0 z-0 md:hidden" /> {/* Mobile touch hit area expansion */}
             <motion.div
-              className="h-full bg-white rounded-full relative group-hover:bg-[#ef4444] transition-colors"
+              className="h-full bg-white rounded-full relative group-hover:bg-[#22c55e] transition-colors"
               style={{ width: `${progress}%` }}
               layoutId="progress"
             >

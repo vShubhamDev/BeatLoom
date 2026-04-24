@@ -36,13 +36,13 @@ function BackgroundOrbs() {
             <Canvas camera={{ position: [0, 0, 5], fov: 75 }}>
                 <Suspense fallback={null}>
                     <ambientLight intensity={0.5} />
-                    <pointLight position={[10, 10, 10]} intensity={1} color="#ef4444" />
+                    <pointLight position={[10, 10, 10]} intensity={1} color="#22c55e" />
                     <pointLight position={[-10, -10, -10]} intensity={0.5} color="#1db954" />
 
                     <Float speed={2} rotationIntensity={1} floatIntensity={2}>
                         <Sphere args={[1, 32, 32]} position={[4, 2, -2]}>
                             <MeshDistortMaterial
-                                color="#ef4444"
+                                color="#22c55e"
                                 speed={4}
                                 distort={0.4}
                                 radius={1}
@@ -972,14 +972,14 @@ export default function DashboardPage() {
                             animate={{ scale: 1, y: 0 }}
                             className="text-center p-8 rounded-3xl border border-white/10 bg-[#121214] shadow-2xl max-w-sm"
                         >
-                            <div className="w-16 h-16 bg-[#ef4444]/20 rounded-full flex items-center justify-center mx-auto mb-6">
-                                <Headphones className="text-[#ef4444] w-8 h-8" />
+                            <div className="w-16 h-16 bg-[#22c55e]/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Headphones className="text-[#22c55e] w-8 h-8" />
                             </div>
                             <h2 className="text-2xl font-bold text-white mb-2">Ready to listen?</h2>
                             <p className="text-white/60 mb-8 text-sm">
                                 Tap anywhere to unlock audio and join the synchronized playback session.
                             </p>
-                            <button className="w-full py-4 bg-[#ef4444] text-black font-bold rounded-xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-[#ef4444]/20">
+                            <button className="w-full py-4 bg-[#22c55e] text-black font-bold rounded-xl hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-[#22c55e]/20">
                                 JOIN SESSION
                             </button>
                         </motion.div>
@@ -1113,7 +1113,7 @@ export default function DashboardPage() {
 
                             {/* Room Code Display */}
                             <div className="w-full text-center justify-center flex mb-6">
-                                <div className="text-3xl md:text-4xl font-black text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/20 rounded-xl px-6 md:px-12 py-3 inline-block tracking-widest shadow-[0_0_30px_rgba(30,215,96,0.15)]">
+                                <div className="text-3xl md:text-4xl font-black text-[#22c55e] bg-[#22c55e]/10 border border-[#22c55e]/20 rounded-xl px-6 md:px-12 py-3 inline-block tracking-widest shadow-[0_0_30px_rgba(30,215,96,0.15)]">
                                     {roomCode}
                                 </div>
                             </div>
@@ -1159,7 +1159,7 @@ export default function DashboardPage() {
                                 className="w-full flex items-center justify-between px-4 py-3 bg-white/5 hover:bg-white/10 active:bg-white/5 border border-white/10 rounded-2xl transition-all duration-200 group cursor-pointer mb-3 overflow-hidden"
                             >
                                 <div className="flex items-center gap-3 min-w-0 flex-1 mr-3">
-                                    <div className="text-[#ef4444] bg-[#ef4444]/10 p-2 rounded-lg shrink-0">
+                                    <div className="text-[#22c55e] bg-[#22c55e]/10 p-2 rounded-lg shrink-0">
                                         <QrCode size={18} />
                                     </div>
                                     <div className="flex flex-col items-start min-w-0 flex-1 text-left">
@@ -1169,7 +1169,7 @@ export default function DashboardPage() {
                                         </span>
                                     </div>
                                 </div>
-                                <div className="text-neutral-500 group-hover:text-[#ef4444] transition-colors p-2.5 bg-white/10 rounded-xl shrink-0">
+                                <div className="text-neutral-500 group-hover:text-[#22c55e] transition-colors p-2.5 bg-white/10 rounded-xl shrink-0">
                                     <Copy size={16} />
                                 </div>
                             </button>
@@ -1242,7 +1242,7 @@ export default function DashboardPage() {
                                 <li className="menu-item" onClick={() => { setCurrentView("Members"); setActiveItem("Members"); setIsMobileSidebarOpen(false); }}>
                                     <Users size={18} />
                                     <span>{listeners.length} Joined</span>
-                                    {listeners.length > 0 && <span className="ml-auto w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_red] animate-pulse" />}
+                                    {listeners.length > 0 && <span className="ml-auto w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_green] animate-pulse" />}
                                 </li>
                                 <div className="relative flex flex-col" onMouseLeave={() => setIsShareOpen(false)}>
                                     <li className="menu-item" onClick={() => setIsShareOpen(!isShareOpen)}>
@@ -1310,7 +1310,7 @@ export default function DashboardPage() {
                                 {/* Active Slider indicator */}
                                 <div
                                     className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg transition-all duration-300 ease-in-out ${roomPermissions.playControl === 'admin'
-                                        ? 'bg-[#d97706] left-[calc(50%+2px)]'
+                                        ? 'bg-[#22c55e] left-[calc(50%+2px)]'
                                         : 'bg-[#3b3b3b] left-1'
                                         }`}
                                 />
@@ -1342,7 +1342,7 @@ export default function DashboardPage() {
                                         updatePermissions(newPermissions);
                                     }}
                                     className={`flex-1 flex items-center justify-center gap-2 py-1.5 rounded-lg text-[12px] font-medium transition-all z-10 ${roomPermissions.playControl === 'admin' ? 'text-white' : 'text-white/40'
-                                        } ${!isHost ? 'cursor-default' : 'hover:text-[#d97706]'}`}
+                                        } ${!isHost ? 'cursor-default' : 'hover:text-[#22c55e]'}`}
                                 >
                                     <Crown size={14} className={roomPermissions.playControl === 'admin' ? 'text-white' : 'currentColor'} /> Admins
                                 </button>
@@ -1382,8 +1382,8 @@ export default function DashboardPage() {
                                     </div>
 
                                     <div className="px-1 py-1 space-y-0.5">
-                                        <Link href="/account?tab=billing" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-semibold text-white bg-gradient-to-r from-[#ef4444]/20 to-transparent hover:from-[#ef4444]/30 rounded-lg transition-all text-left group">
-                                            <Sparkles size={16} className="text-[#ef4444] group-hover:scale-110 transition-transform" />
+                                        <Link href="/account?tab=billing" className="flex items-center gap-3 w-full px-2 py-2.5 text-[13px] font-semibold text-white bg-gradient-to-r from-[#22c55e]/20 to-transparent hover:from-[#22c55e]/30 rounded-lg transition-all text-left group">
+                                            <Sparkles size={16} className="text-[#22c55e] group-hover:scale-110 transition-transform" />
                                             Upgrade to Pro
                                         </Link>
 
@@ -1468,7 +1468,7 @@ export default function DashboardPage() {
 
                         {currentView === "Search" ? (
                             <div className="search-bar" data-tutorial="youtube-input">
-                                <Youtube size={18} className="text-red-500 shrink-0" />
+                                <Youtube size={18} className="text-green-500 shrink-0" />
                                 <input
                                     type="text"
                                     placeholder="Search YouTube or paste link..."
@@ -1487,7 +1487,7 @@ export default function DashboardPage() {
                                 />
                                 {ytInput && !uploading ? (
                                     <button className="focus:outline-none shrink-0" onClick={handleYouTubeSearch}>
-                                        <Search size={16} className="text-[#ef4444] hover:text-white transition-colors" />
+                                        <Search size={16} className="text-[#22c55e] hover:text-white transition-colors" />
                                     </button>
                                 ) : uploading ? (
                                     <PremiumLoader size="small" />
@@ -1580,14 +1580,14 @@ export default function DashboardPage() {
                                                                         className="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-70 group-hover:scale-105 transition-all duration-700"
                                                                     />
                                                                 ) : (
-                                                                    <div className="absolute inset-0 bg-gradient-to-br from-[#ef4444]/20 to-black/80 group-hover:scale-105 transition-all duration-700" />
+                                                                    <div className="absolute inset-0 bg-gradient-to-br from-[#22c55e]/20 to-black/80 group-hover:scale-105 transition-all duration-700" />
                                                                 )}
                                                                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
                                                                 <div className="relative z-10 w-full transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                                                                    <div className="bg-[#ef4444] text-black w-12 h-12 rounded-full flex items-center justify-center mb-4 shadow-[0_0_30px_rgba(30,215,96,0.3)] opacity-0 group-hover:opacity-100 scale-75 group-hover:scale-100 transition-all duration-300">
+                                                                    <div className="bg-[#22c55e] text-black w-12 h-12 rounded-full flex items-center justify-center mb-4 shadow-[0_0_30px_rgba(30,215,96,0.3)] opacity-0 group-hover:opacity-100 scale-75 group-hover:scale-100 transition-all duration-300">
                                                                         <Play fill="black" size={20} className="ml-1" />
                                                                     </div>
-                                                                    <h3 className="font-bold text-white text-lg leading-tight drop-shadow-md line-clamp-2 mb-1 group-hover:text-[#ef4444] transition-colors">{playlist.name}</h3>
+                                                                    <h3 className="font-bold text-white text-lg leading-tight drop-shadow-md line-clamp-2 mb-1 group-hover:text-[#22c55e] transition-colors">{playlist.name}</h3>
                                                                     <p className="text-[11px] text-white/50 font-bold uppercase tracking-[0.1em]">{playlist.tracks?.length || 0} Tracks</p>
                                                                 </div>
                                                             </div>
@@ -1618,7 +1618,7 @@ export default function DashboardPage() {
                                             <div className="mb-6">
                                                 <button 
                                                     onClick={handleShowAddQueueModal}
-                                                    className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-[#ef4444]/10 border border-[#ef4444]/30 text-[#ef4444] font-bold text-sm hover:bg-[#ef4444]/20 transition-all"
+                                                    className="flex items-center gap-3 px-6 py-3 rounded-2xl bg-[#22c55e]/10 border border-[#22c55e]/30 text-[#22c55e] font-bold text-sm hover:bg-[#22c55e]/20 transition-all"
                                                 >
                                                     <Plus size={18} />
                                                     SAVE ROOM QUEUE TO PLAYLIST
@@ -1654,18 +1654,18 @@ export default function DashboardPage() {
                                                             <motion.div
                                                                 animate={{ scaleY: [1, 1.5, 0.8, 1.2, 1] }}
                                                                 transition={{ repeat: Infinity, duration: 0.8 }}
-                                                                className="w-1 h-3 bg-[#ef4444]"
+                                                                className="w-1 h-3 bg-[#22c55e]"
                                                             />
                                                         ) : (
                                                             index + 1
                                                         )}
                                                     </span>
                                                     <div className="flex items-center gap-4">
-                                                        <div className="track-image-small overflow-hidden ring-1 ring-white/10 group-hover:ring-[#ef4444]/30 transition-all">
-                                                            {track.type === "youtube" ? <Youtube className="text-red-500" size={20} /> : <Music className="text-white/40" size={20} />}
+                                                        <div className="track-image-small overflow-hidden ring-1 ring-white/10 group-hover:ring-[#22c55e]/30 transition-all">
+                                                            {track.type === "youtube" ? <Youtube className="text-green-500" size={20} /> : <Music className="text-white/40" size={20} />}
                                                         </div>
                                                         <div>
-                                                            <p className="track-name group-hover:text-[#ef4444] transition-colors">
+                                                            <p className="track-name group-hover:text-[#22c55e] transition-colors">
                                                                 {track.title || "Encoded stream " + (index + 1)}
                                                             </p>
                                                             <p className="track-artist">Live Protocol v2</p>
@@ -1675,7 +1675,7 @@ export default function DashboardPage() {
                                                         {track.type === "youtube" ? "Cloud Sync" : "Local Link"}
                                                         <ExternalLink size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                                                     </span>
-                                                    <span className={`text-xs font-bold ${playbackState.audioSource === track.url ? "text-[#ef4444] shadow-[0_0_10px_rgba(30,215,96,0.3)]" : "text-white/20"}`}>
+                                                    <span className={`text-xs font-bold ${playbackState.audioSource === track.url ? "text-[#22c55e] shadow-[0_0_10px_rgba(30,215,96,0.3)]" : "text-white/20"}`}>
                                                         {playbackState.audioSource === track.url ? "BROADCASTING" : "STANDBY"}
                                                     </span>
                                                 </motion.div>
@@ -1712,8 +1712,8 @@ export default function DashboardPage() {
                                                 {/* Panel Header */}
                                                 <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-[#0d0d0f] shrink-0">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-7 h-7 rounded-lg bg-[#ef4444]/10 flex items-center justify-center">
-                                                            <Users size={14} className="text-[#ef4444]" />
+                                                        <div className="w-7 h-7 rounded-lg bg-[#22c55e]/10 flex items-center justify-center">
+                                                            <Users size={14} className="text-[#22c55e]" />
                                                         </div>
                                                         <span className="text-sm font-bold text-white">Connected</span>
                                                         <span className="text-[11px] font-semibold text-white/40 bg-white/5 px-2 py-0.5 rounded-full">{listeners.length}</span>
@@ -1735,7 +1735,7 @@ export default function DashboardPage() {
                                                                     alt={u.username}
                                                                     className="w-10 h-10 md:w-8 md:h-8 rounded-lg bg-white/10 object-cover border border-white/5"
                                                                 />
-                                                                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 md:w-2 md:h-2 bg-[#ef4444] rounded-full border-[1.5px] border-[#0d0d0f]"></span>
+                                                                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 md:w-2 md:h-2 bg-[#22c55e] rounded-full border-[1.5px] border-[#0d0d0f]"></span>
                                                             </div>
                                                             <div className="flex-1 min-w-0">
                                                                 <div className="flex items-center gap-1">
@@ -1769,8 +1769,8 @@ export default function DashboardPage() {
                                         {/* Chat Header */}
                                         <div className="p-4 border-b border-white/5 bg-[#0d0d0f] flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#ef4444]/20 to-[#ef4444]/5 flex items-center justify-center border border-[#ef4444]/20">
-                                                    <MessageCircle size={20} className="text-[#ef4444]" />
+                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#22c55e]/20 to-[#22c55e]/5 flex items-center justify-center border border-[#22c55e]/20">
+                                                    <MessageCircle size={20} className="text-[#22c55e]" />
                                                 </div>
                                                 <div>
                                                     <h3 className="text-sm font-bold text-white">Live Chat</h3>
@@ -1778,8 +1778,8 @@ export default function DashboardPage() {
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-2">
-                                                <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-pulse shadow-[0_0_10px_#ef4444]"></span>
-                                                <span className="text-[11px] text-[#ef4444] font-medium">Live</span>
+                                                <span className="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse shadow-[0_0_10px_#22c55e]"></span>
+                                                <span className="text-[11px] text-[#22c55e] font-medium">Live</span>
                                             </div>
                                         </div>
 
@@ -1792,7 +1792,7 @@ export default function DashboardPage() {
                                                     className="h-full flex flex-col items-center justify-center opacity-40"
                                                 >
                                                     <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
-                                                        <MessageCircle size={32} className="text-[#ef4444]" />
+                                                        <MessageCircle size={32} className="text-[#22c55e]" />
                                                     </div>
                                                     <p className="text-sm font-semibold text-white">No messages yet</p>
                                                     <p className="text-xs text-white/50 mt-1">Start the conversation!</p>
@@ -1818,10 +1818,10 @@ export default function DashboardPage() {
 
                                                             {/* Username and time */}
                                                             <div className="flex items-center gap-2 mb-1 px-1">
-                                                                <span className={`text-[11px] font-medium ${msg.isAdmin ? 'text-[#ef4444]' : 'text-white/50'}`}>
+                                                                <span className={`text-[11px] font-medium ${msg.isAdmin ? 'text-[#22c55e]' : 'text-white/50'}`}>
                                                                     {isOwnMessage ? 'You' : msg.username}
                                                                 </span>
-                                                                {msg.isAdmin && <Crown size={10} className="text-[#ef4444]" />}
+                                                                {msg.isAdmin && <Crown size={10} className="text-[#22c55e]" />}
                                                                 <span className="text-[9px] text-white/30">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                             </div>
 
@@ -1848,14 +1848,14 @@ export default function DashboardPage() {
                                                         setChatInput("");
                                                     }
                                                 }}
-                                                className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-2 focus-within:border-[#ef4444]/50 focus-within:bg-white/[0.08] transition-all"
+                                                className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-full px-3 py-2 focus-within:border-[#22c55e]/50 focus-within:bg-white/[0.08] transition-all"
                                             >
                                                 {/* Emoji Button */}
                                                 <div className="relative">
                                                     <button
                                                         type="button"
                                                         onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                                        className="h-8 w-8 rounded-full flex items-center justify-center text-white/50 hover:text-[#ef4444] hover:bg-white/10 transition-all"
+                                                        className="h-8 w-8 rounded-full flex items-center justify-center text-white/50 hover:text-[#22c55e] hover:bg-white/10 transition-all"
                                                     >
                                                         <Smile size={18} />
                                                     </button>
@@ -1911,7 +1911,7 @@ export default function DashboardPage() {
                                                     disabled={!chatInput.trim()}
                                                     whileHover={{ scale: 1.05 }}
                                                     whileTap={{ scale: 0.95 }}
-                                                    className="h-9 w-9 rounded-full bg-[#ef4444] disabled:bg-white/10 disabled:opacity-50 flex items-center justify-center text-black transition-all shadow-[0_0_20px_rgba(30,215,96,0.2)] hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]"
+                                                    className="h-9 w-9 rounded-full bg-[#22c55e] disabled:bg-white/10 disabled:opacity-50 flex items-center justify-center text-black transition-all shadow-[0_0_20px_rgba(30,215,96,0.2)] hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]"
                                                 >
                                                     <Send size={18} />
                                                 </motion.button>
@@ -1940,7 +1940,7 @@ export default function DashboardPage() {
                                             {searchResults.map((video, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="group relative flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-[#ef4444]/30 hover:bg-white/10 transition-all overflow-hidden"
+                                                    className="group relative flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-[#22c55e]/30 hover:bg-white/10 transition-all overflow-hidden"
                                                 >
                                                     {/* Green glow on hover overlay */}
                                                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-[inset_0_0_20px_rgba(30,215,96,0.05)] rounded-2xl"></div>
@@ -1951,7 +1951,7 @@ export default function DashboardPage() {
                                                         onClick={() => handleYouTubeAdd(video.url, video.title, video.durationSeconds, video.duration)}
                                                     >
                                                         {/* Index Column */}
-                                                        <div className="w-6 shrink-0 text-center text-white/30 group-hover:text-[#ef4444] font-semibold text-sm transition-colors relative flex items-center justify-center">
+                                                        <div className="w-6 shrink-0 text-center text-white/30 group-hover:text-[#22c55e] font-semibold text-sm transition-colors relative flex items-center justify-center">
                                                             <span>#{idx + 1}</span>
                                                         </div>
 
@@ -1970,7 +1970,7 @@ export default function DashboardPage() {
 
                                                             <div className="flex items-center gap-3 text-xs text-white/70 font-semibold mt-1">
                                                                 <div className="flex items-center gap-1.5 flex-1 min-w-0 group-hover:text-white transition-colors">
-                                                                    <svg className="w-3.5 h-3.5 shrink-0 opacity-80 text-[#ef4444]" viewBox="0 0 24 24" fill="currentColor">
+                                                                    <svg className="w-3.5 h-3.5 shrink-0 opacity-80 text-[#22c55e]" viewBox="0 0 24 24" fill="currentColor">
                                                                         <path d="M21.582,6.186c-0.23-1.12-1.124-2.015-2.245-2.245C17.359,3.5,12,3.5,12,3.5s-5.359,0-7.337,0.441 c-1.12,0.23-2.015,1.124-2.245,2.245C2,8.165,2,12,2,12s0,3.835,0.418,5.814c0.23,1.12,1.124,2.015,2.245,2.245 C6.641,20.5,12,20.5,12,20.5s5.359,0,7.337-0.441c1.12-0.23,2.015-1.124,2.245-2.245C22,15.835,22,12,22,12 S22,8.165,21.582,6.186z M9.996,15.005l0-6.01l5.518,3.005L9.996,15.005z" />
                                                                     </svg>
                                                                     <span className="truncate tracking-wide">{video.author}</span>
@@ -1996,7 +1996,7 @@ export default function DashboardPage() {
                                                                 thumbnail: video.thumbnail
                                                             });
                                                         }}
-                                                        className="p-2 rounded-xl bg-white/5 hover:bg-[#ef4444]/20 text-white/50 hover:text-[#ef4444] transition-all shrink-0"
+                                                        className="p-2 rounded-xl bg-white/5 hover:bg-[#22c55e]/20 text-white/50 hover:text-[#22c55e] transition-all shrink-0"
                                                         title="Add to Playlist"
                                                     >
                                                         <ListMusic size={18} />
@@ -2039,7 +2039,7 @@ export default function DashboardPage() {
 
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-3 mb-2">
-                                                        <span className="px-3 py-1 rounded-full bg-[#ef4444]/10 text-[#ef4444] text-[10px] font-black uppercase tracking-wider border border-[#ef4444]/20">Playlist</span>
+                                                        <span className="px-3 py-1 rounded-full bg-[#22c55e]/10 text-[#22c55e] text-[10px] font-black uppercase tracking-wider border border-[#22c55e]/20">Playlist</span>
                                                         <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${viewingPlaylist.isPublic ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-white/5 text-white/40 border-white/10'}`}>
                                                             {viewingPlaylist.isPublic ? 'Public' : 'Private'}
                                                         </span>
@@ -2061,7 +2061,7 @@ export default function DashboardPage() {
                                                             whileHover={{ scale: 1.05 }}
                                                             whileTap={{ scale: 0.95 }}
                                                             onClick={() => handlePlayPublicPlaylist(viewingPlaylist._id)}
-                                                            className="flex items-center gap-3 px-8 py-4 rounded-full bg-[#ef4444] text-black font-black text-sm shadow-[0_0_30px_rgba(30,215,96,0.3)]"
+                                                            className="flex items-center gap-3 px-8 py-4 rounded-full bg-[#22c55e] text-black font-black text-sm shadow-[0_0_30px_rgba(30,215,96,0.3)]"
                                                         >
                                                             <Play fill="black" size={20} />
                                                             Add to Room
@@ -2072,7 +2072,7 @@ export default function DashboardPage() {
                                                             whileHover={{ scale: 1.1 }}
                                                             whileTap={{ scale: 0.9 }}
                                                             onClick={openEditPlaylistModal}
-                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-[#ef4444] hover:border-[#ef4444]/30 transition-all"
+                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:text-[#22c55e] hover:border-[#22c55e]/30 transition-all"
                                                             title="Edit Playlist"
                                                         >
                                                             <Settings2 size={20} />
@@ -2092,7 +2092,7 @@ export default function DashboardPage() {
                                                             whileHover={{ scale: 1.1 }}
                                                             whileTap={{ scale: 0.9 }}
                                                             onClick={() => handleDeletePlaylist(viewingPlaylist._id)}
-                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-red-500/60 hover:text-red-500 transition-all"
+                                                            className="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-green-500/60 hover:text-green-500 transition-all"
                                                             title="Delete Playlist"
                                                         >
                                                             <X size={20} />
@@ -2110,10 +2110,10 @@ export default function DashboardPage() {
                                                 
                                                 {viewingPlaylist.tracks?.map((pt, idx) => (
                                                     <div key={pt._id || idx} className="grid grid-cols-[48px_1fr_100px] gap-4 items-center px-6 py-4 rounded-2xl hover:bg-white/5 group transition-all">
-                                                        <span className="text-sm font-bold text-white/20 group-hover:text-[#ef4444]/60">{idx + 1}</span>
+                                                        <span className="text-sm font-bold text-white/20 group-hover:text-[#22c55e]/60">{idx + 1}</span>
                                                         <div className="flex items-center gap-4 min-w-0">
                                                             <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
-                                                                {pt.trackId?.type === "youtube" ? <Youtube size={16} className="text-red-500" /> : <Music size={16} className="text-white/40" />}
+                                                                {pt.trackId?.type === "youtube" ? <Youtube size={16} className="text-green-500" /> : <Music size={16} className="text-white/40" />}
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <p className="text-sm font-bold text-white truncate">{pt.trackId?.title || "Unknown Track"}</p>
@@ -2128,7 +2128,7 @@ export default function DashboardPage() {
                                                                     }
                                                                 }}
                                                                 disabled={!pt.trackId?._id}
-                                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-red-500 hover:bg-red-500/10 transition-all disabled:opacity-0 disabled:pointer-events-none"
+                                                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/20 hover:text-green-500 hover:bg-green-500/10 transition-all disabled:opacity-0 disabled:pointer-events-none"
                                                             >
                                                                 <X size={14} />
                                                             </button>
@@ -2155,12 +2155,12 @@ export default function DashboardPage() {
                                                             setNewPlaylistName("");
                                                             setIsCreateModalOpen(true);
                                                         }}
-                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-gradient-to-br from-[#ef4444]/10 to-transparent border border-white/10 hover:border-[#ef4444]/40 hover:from-[#ef4444]/20 transition-all cursor-pointer aspect-video overflow-hidden"
+                                                        className="group relative flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-gradient-to-br from-[#22c55e]/10 to-transparent border border-white/10 hover:border-[#22c55e]/40 hover:from-[#22c55e]/20 transition-all cursor-pointer aspect-video overflow-hidden"
                                                     >
-                                                        <div className="w-16 h-16 rounded-full bg-[#ef4444]/20 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-[#ef4444]/30 transition-all duration-500 shadow-[0_0_20px_rgba(30,215,96,0.2)] group-hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]">
-                                                            <Plus size={32} className="text-[#ef4444]" />
+                                                        <div className="w-16 h-16 rounded-full bg-[#22c55e]/20 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-[#22c55e]/30 transition-all duration-500 shadow-[0_0_20px_rgba(30,215,96,0.2)] group-hover:shadow-[0_0_30px_rgba(30,215,96,0.4)]">
+                                                            <Plus size={32} className="text-[#22c55e]" />
                                                         </div>
-                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white group-hover:text-[#ef4444] transition-colors">Create Playlist</h3>
+                                                        <h3 className="text-sm font-black uppercase tracking-widest text-white group-hover:text-[#22c55e] transition-colors">Create Playlist</h3>
                                                     </div>
 
                                                     {/* Import Playlist Card */}
@@ -2182,7 +2182,7 @@ export default function DashboardPage() {
                                                                 e.stopPropagation();
                                                                 setViewingPlaylist(playlist);
                                                             }}
-                                                            className="group relative flex flex-col items-start justify-end p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#ef4444]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
+                                                            className="group relative flex flex-col items-start justify-end p-8 rounded-[2.5rem] bg-white/5 border border-white/5 hover:border-[#22c55e]/30 hover:bg-white/[0.08] transition-all cursor-pointer aspect-video overflow-hidden"
                                                         >
                                                             {/* Top-right action buttons */}
                                                             <div className="absolute top-6 right-6 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-[15]">
@@ -2201,7 +2201,7 @@ export default function DashboardPage() {
                                                                         e.stopPropagation();
                                                                         handleDeletePlaylist(playlist._id);
                                                                     }}
-                                                                    className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 hover:text-red-300 hover:bg-red-500/30 transition-all backdrop-blur-sm"
+                                                                    className="w-10 h-10 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-400 hover:text-green-300 hover:bg-green-500/30 transition-all backdrop-blur-sm"
                                                                     title="Delete Playlist"
                                                                 >
                                                                     <X size={18} />
@@ -2210,7 +2210,7 @@ export default function DashboardPage() {
                                                             {playlist.thumbnail ? (
                                                                 <img src={playlist.thumbnail} className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-40 group-hover:scale-110 transition-all duration-700" alt="" />
                                                             ) : (
-                                                                <div className="absolute top-8 right-8 text-white/5 group-hover:text-[#ef4444]/10 transition-colors">
+                                                                <div className="absolute top-8 right-8 text-white/5 group-hover:text-[#22c55e]/10 transition-colors">
                                                                     <ListMusic size={80} />
                                                                 </div>
                                                             )}
@@ -2222,12 +2222,12 @@ export default function DashboardPage() {
                                                                     <span className="text-[10px] font-black uppercase tracking-widest text-white/40 group-hover:text-white/60">{playlist.isPublic ? 'Public' : 'Private'}</span>
                                                                 </div>
                                                                 <h3 className="text-2xl font-black text-white truncate max-w-full drop-shadow-lg">{playlist.name}</h3>
-                                                                <p className="text-xs text-white/40 font-bold mt-1 uppercase tracking-widest group-hover:text-[#ef4444] transition-colors">{playlist.tracks?.length || 0} tracks</p>
+                                                                <p className="text-xs text-white/40 font-bold mt-1 uppercase tracking-widest group-hover:text-[#22c55e] transition-colors">{playlist.tracks?.length || 0} tracks</p>
                                                             </div>
 
                                                             {/* Hover Play Button */}
                                                             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 scale-75 group-hover:scale-100">
-                                                                <div className="w-16 h-16 rounded-full bg-[#ef4444] flex items-center justify-center shadow-[0_0_40px_rgba(30,215,96,0.4)]">
+                                                                <div className="w-16 h-16 rounded-full bg-[#22c55e] flex items-center justify-center shadow-[0_0_40px_rgba(30,215,96,0.4)]">
                                                                     <Play fill="black" size={24} className="ml-1" />
                                                                 </div>
                                                             </div>
@@ -2448,14 +2448,14 @@ export default function DashboardPage() {
                                 {selectedPlaylist.thumbnail ? (
                                     <img src={selectedPlaylist.thumbnail} alt={selectedPlaylist.name} className="w-full h-full object-cover" />
                                 ) : (
-                                    <div className="w-full h-full bg-gradient-to-br from-[#ef4444]/20 to-black/80" />
+                                    <div className="w-full h-full bg-gradient-to-br from-[#22c55e]/20 to-black/80" />
                                 )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-[#121212] via-[#121212]/40 to-transparent" />
                                 <div className="absolute top-6 right-6 flex gap-3">
                                     {user?._id === selectedPlaylist.owner && (
                                         <button 
                                             onClick={() => addTracksToPlaylistRef.current?.click()}
-                                            className="px-4 py-2 bg-[#ef4444] rounded-full text-white font-bold text-sm hover:scale-105 transition-all shadow-lg"
+                                            className="px-4 py-2 bg-[#22c55e] rounded-full text-white font-bold text-sm hover:scale-105 transition-all shadow-lg"
                                         >
                                             Upload Tracks
                                         </button>
@@ -2470,8 +2470,8 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="absolute bottom-8 left-10 right-10">
                                     <div className="flex items-center gap-3 mb-3">
-                                        <div className="px-3 py-1 bg-[#ef4444]/20 backdrop-blur-md rounded-full border border-[#ef4444]/30">
-                                            <span className="text-[10px] font-black text-[#ef4444] uppercase tracking-widest">{selectedPlaylist.isPublic ? "Public Playlist" : "Private Playlist"}</span>
+                                        <div className="px-3 py-1 bg-[#22c55e]/20 backdrop-blur-md rounded-full border border-[#22c55e]/30">
+                                            <span className="text-[10px] font-black text-[#22c55e] uppercase tracking-widest">{selectedPlaylist.isPublic ? "Public Playlist" : "Private Playlist"}</span>
                                         </div>
                                         <span className="text-white/40 text-[12px] font-bold">•</span>
                                         <span className="text-white/60 text-[12px] font-bold uppercase tracking-wider">{selectedPlaylist.tracks?.length || 0} Tracks</span>
@@ -2493,7 +2493,7 @@ export default function DashboardPage() {
                                             const trackData = t.trackId;
                                             return (
                                                 <div key={i} className="grid grid-cols-[40px_1fr_120px] items-center gap-3 p-3 rounded-2xl hover:bg-white/5 transition-all group">
-                                                    <div className="flex justify-center text-white/20 font-mono text-sm group-hover:text-[#ef4444] transition-colors">{i + 1}</div>
+                                                    <div className="flex justify-center text-white/20 font-mono text-sm group-hover:text-[#22c55e] transition-colors">{i + 1}</div>
                                                     <div className="flex items-center gap-4 min-w-0">
                                                         {trackData?.thumbnail ? (
                                                             <img src={trackData.thumbnail} className="w-10 h-10 rounded-xl object-cover shadow-lg" />
@@ -2501,7 +2501,7 @@ export default function DashboardPage() {
                                                             <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/5"><Music size={16} className="text-white/20" /></div>
                                                         )}
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-white font-bold text-[14px] truncate group-hover:text-[#ef4444] transition-colors">{trackData?.title || 'Unknown Track'}</p>
+                                                            <p className="text-white font-bold text-[14px] truncate group-hover:text-[#22c55e] transition-colors">{trackData?.title || 'Unknown Track'}</p>
                                                             <p className="text-white/30 text-[11px] font-medium mt-0.5">BeatLoom Original</p>
                                                         </div>
                                                     </div>
@@ -2509,9 +2509,9 @@ export default function DashboardPage() {
                                                         {user?._id === selectedPlaylist.owner && (
                                                             <button 
                                                                 onClick={(e) => { e.stopPropagation(); handleRemoveTrack(selectedPlaylist._id, trackData._id); }}
-                                                                className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#ef4444]/20"
+                                                                className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[#22c55e]/20"
                                                             >
-                                                                <X size={14} className="text-[#ef4444]" />
+                                                                <X size={14} className="text-[#22c55e]" />
                                                             </button>
                                                         )}
                                                     </div>
@@ -2531,7 +2531,7 @@ export default function DashboardPage() {
                             <div className="p-8 bg-[#121212] border-t border-white/5 shrink-0">
                                 <button
                                     onClick={() => handlePlayPublicPlaylist(selectedPlaylist._id)}
-                                    className="w-full py-5 rounded-[1.5rem] bg-[#ef4444] text-black font-black text-lg active:scale-[0.98] transition-all shadow-[0_10px_40px_rgba(30,215,96,0.3)] hover:shadow-[0_15px_50px_rgba(30,215,96,0.4)] hover:scale-[1.01]"
+                                    className="w-full py-5 rounded-[1.5rem] bg-[#22c55e] text-black font-black text-lg active:scale-[0.98] transition-all shadow-[0_10px_40px_rgba(30,215,96,0.3)] hover:shadow-[0_15px_50px_rgba(30,215,96,0.4)] hover:scale-[1.01]"
                                 >
                                     ADD ALL TO ROOM QUEUE
                                 </button>
@@ -2569,10 +2569,10 @@ export default function DashboardPage() {
                                             handleAddRoomQueueToPlaylist(playlist._id);
                                             setIsAddQueueModalOpen(false);
                                         }}
-                                        className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#ef4444]/30 transition-all text-left group"
+                                        className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#22c55e]/30 transition-all text-left group"
                                     >
                                         <div className="w-10 h-10 rounded-xl bg-black/50 flex flex-shrink-0 items-center justify-center">
-                                            <ListMusic size={18} className="text-[#ef4444]/50 group-hover:text-[#ef4444]" />
+                                            <ListMusic size={18} className="text-[#22c55e]/50 group-hover:text-[#22c55e]" />
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <h4 className="text-white font-bold truncate">{playlist.name}</h4>
@@ -2641,7 +2641,7 @@ export default function DashboardPage() {
                                             value={newPlaylistName}
                                             onChange={(e) => setNewPlaylistName(e.target.value)}
                                             placeholder="Enter playlist name..."
-                                            className="w-full bg-white/5 border border-white/5 focus:border-[#ef4444]/40 rounded-2xl py-4 px-6 text-white text-sm font-bold outline-none transition-all placeholder:text-white/10"
+                                            className="w-full bg-white/5 border border-white/5 focus:border-[#22c55e]/40 rounded-2xl py-4 px-6 text-white text-sm font-bold outline-none transition-all placeholder:text-white/10"
                                             autoFocus
                                         />
                                     </div>
@@ -2655,9 +2655,9 @@ export default function DashboardPage() {
                                             role="switch"
                                             aria-checked={newPlaylistPublic}
                                             onClick={() => setNewPlaylistPublic(!newPlaylistPublic)}
-                                            className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#ef4444] focus-visible:ring-offset-2 focus-visible:ring-offset-black outline-none ${newPlaylistPublic ? 'bg-[#ef4444]/20' : 'bg-white/10'}`}
+                                            className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 focus-visible:ring-2 focus-visible:ring-[#22c55e] focus-visible:ring-offset-2 focus-visible:ring-offset-black outline-none ${newPlaylistPublic ? 'bg-[#22c55e]/20' : 'bg-white/10'}`}
                                         >
-                                            <div className={`w-5 h-5 bg-[#ef4444] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${newPlaylistPublic ? 'translate-x-6' : 'translate-x-0'}`} />
+                                            <div className={`w-5 h-5 bg-[#22c55e] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${newPlaylistPublic ? 'translate-x-6' : 'translate-x-0'}`} />
                                         </button>
                                     </div>
 
@@ -2688,7 +2688,7 @@ export default function DashboardPage() {
                                                 setNewPlaylistPublic(false);
                                                 setCreateModalFiles(null);
                                             }}
-                                            className="flex-2 py-4 px-8 rounded-2xl bg-[#ef4444] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_10px_30px_rgba(30,215,96,0.2)] disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
+                                            className="flex-2 py-4 px-8 rounded-2xl bg-[#22c55e] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_10px_30px_rgba(30,215,96,0.2)] disabled:opacity-50 disabled:grayscale disabled:hover:scale-100"
                                         >
                                             {createPlaylistType === "import" ? "IMPORT NOW" : "CREATE PLAYLIST"}
                                         </button>
@@ -2736,7 +2736,7 @@ export default function DashboardPage() {
                                                 performAddTrackToPlaylist(playlist._id);
                                                 setIsAddToPlaylistModalOpen(false);
                                             }}
-                                            className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#ef4444]/30 transition-all text-left group"
+                                            className="flex items-center gap-3 w-full p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-[#22c55e]/30 transition-all text-left group"
                                         >
                                             <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
                                                 {playlist.thumbnail ? (
@@ -2749,8 +2749,8 @@ export default function DashboardPage() {
                                                 <h3 className="text-white font-bold truncate">{playlist.name}</h3>
                                                 <p className="text-white/40 text-sm">{playlist.tracks?.length || 0} tracks</p>
                                             </div>
-                                            <div className="w-8 h-8 rounded-full bg-[#ef4444]/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <Plus size={16} className="text-[#ef4444]" />
+                                            <div className="w-8 h-8 rounded-full bg-[#22c55e]/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Plus size={16} className="text-[#22c55e]" />
                                             </div>
                                         </button>
                                     ))
@@ -2799,7 +2799,7 @@ export default function DashboardPage() {
                                         value={editPlaylistName}
                                         onChange={(e) => setEditPlaylistName(e.target.value)}
                                         placeholder="Playlist name"
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#ef4444]/50 focus:bg-white/[0.08] transition-all"
+                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#22c55e]/50 focus:bg-white/[0.08] transition-all"
                                         maxLength={100}
                                     />
                                 </div>
@@ -2810,7 +2810,7 @@ export default function DashboardPage() {
                                         value={editPlaylistDescription}
                                         onChange={(e) => setEditPlaylistDescription(e.target.value)}
                                         placeholder="Add a description (optional)"
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#ef4444]/50 focus:bg-white/[0.08] transition-all resize-none"
+                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-[#22c55e]/50 focus:bg-white/[0.08] transition-all resize-none"
                                         rows={3}
                                         maxLength={1000}
                                     />
@@ -2827,7 +2827,7 @@ export default function DashboardPage() {
                                 <button
                                     onClick={handleSavePlaylistEdit}
                                     disabled={!editPlaylistName.trim()}
-                                    className="flex-1 py-4 rounded-xl bg-[#ef4444] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:grayscale"
+                                    className="flex-1 py-4 rounded-xl bg-[#22c55e] text-black font-black text-sm hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:grayscale"
                                 >
                                     Save Changes
                                 </button>

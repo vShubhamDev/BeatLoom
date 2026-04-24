@@ -35,7 +35,7 @@ export default function TutorialHelpButton({ onStartTutorial }) {
                 className={`w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 ${
                     isOpen 
                         ? "bg-white/10 border border-white/20" 
-                        : "bg-[#ef4444] hover:bg-[#ef4444]/90"
+                        : "bg-[#22c55e] hover:bg-[#22c55e]/90"
                 }`}
             >
                 <AnimatePresence mode="wait">
@@ -85,8 +85,8 @@ export default function TutorialHelpButton({ onStartTutorial }) {
                                 onClick={handleStartTutorial}
                                 className="w-full flex items-center gap-3 p-3 hover:bg-white/5 rounded-xl transition-colors text-left group"
                             >
-                                <div className="w-9 h-9 rounded-lg bg-[#ef4444]/10 flex items-center justify-center group-hover:bg-[#ef4444]/20 transition-colors">
-                                    <BookOpen size={18} className="text-[#ef4444]" />
+                                <div className="w-9 h-9 rounded-lg bg-[#22c55e]/10 flex items-center justify-center group-hover:bg-[#22c55e]/20 transition-colors">
+                                    <BookOpen size={18} className="text-[#22c55e]" />
                                 </div>
                                 <div>
                                     <p className="text-white text-sm font-medium">

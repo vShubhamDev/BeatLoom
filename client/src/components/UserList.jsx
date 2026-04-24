@@ -32,7 +32,7 @@ export const UserList = ({
     if (rtt === undefined || rtt === null) return 'bg-gray-500';
     if (rtt < 30) return 'bg-green-500';
     if (rtt < 100) return 'bg-yellow-500';
-    return 'bg-red-500';
+    return 'bg-[#22c55e]';
   };
 
   return (
@@ -59,7 +59,7 @@ export const UserList = ({
             <button
               onClick={() => onUpdatePermission?.('playControl', 'everyone')}
               className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-[11px] font-medium transition-all ${roomPermissions.playControl === 'everyone'
-                  ? 'bg-[#ef4444] text-black'
+                  ? 'bg-[#22c55e] text-black'
                   : 'text-white/60 hover:text-white'
                 }`}
             >
@@ -69,7 +69,7 @@ export const UserList = ({
             <button
               onClick={() => onUpdatePermission?.('playControl', 'admin')}
               className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-[11px] font-medium transition-all ${roomPermissions.playControl === 'admin'
-                  ? 'bg-[#ef4444] text-black'
+                  ? 'bg-[#22c55e] text-black'
                   : 'text-white/60 hover:text-white'
                 }`}
             >
@@ -103,7 +103,7 @@ export const UserList = ({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.03 }}
                 className={`flex items-center gap-3 p-2.5 rounded-lg transition-all ${isCurrentUser
-                    ? 'bg-[#ef4444]/10 border border-[#ef4444]/20'
+                    ? 'bg-[#22c55e]/10 border border-[#22c55e]/20'
                     : isAdmin
                       ? 'bg-yellow-500/5 border border-yellow-500/10'
                       : 'bg-[#1a1a1e] border border-white/5 hover:border-white/10'
@@ -113,7 +113,7 @@ export const UserList = ({
                 <div className="relative shrink-0">
                   <div
                     className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold ${isCurrentUser
-                          ? 'bg-[#ef4444] text-black'
+                          ? 'bg-[#22c55e] text-black'
                           : isAdmin
                             ? 'bg-gradient-to-br from-yellow-500 to-yellow-600 text-black'
                             : 'bg-gradient-to-br from-white/30 to-white/10 text-white'
@@ -137,7 +137,7 @@ export const UserList = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`text-sm font-medium truncate ${isCurrentUser ? 'text-[#ef4444]' : isAdmin ? 'text-yellow-400' : 'text-white'
+                      className={`text-sm font-medium truncate ${isCurrentUser ? 'text-[#22c55e]' : isAdmin ? 'text-yellow-400' : 'text-white'
                         }`}
                     >
                       {user.username}
@@ -158,7 +158,7 @@ export const UserList = ({
                 {/* Badge */}
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isCurrentUser
-                      ? 'bg-[#ef4444] text-black'
+                      ? 'bg-[#22c55e] text-black'
                       : isAdmin
                         ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
                         : 'bg-white/10 text-white/60 border border-white/10'
@@ -179,7 +179,7 @@ export const UserList = ({
                         className="w-full flex items-center gap-2 px-3 py-2 text-xs text-white/80 hover:bg-white/5 rounded-lg transition-colors"
                       >
                         <Crown
-                          className={`h-3 w-3 ${isAdmin ? 'text-red-400' : 'text-green-400'}`}
+                          className={`h-3 w-3 ${isAdmin ? 'text-[#22c55e]' : 'text-[#22c55e]'}`}
                         />
                         {isAdmin ? 'Remove Admin' : 'Make Admin'}
                       </button>

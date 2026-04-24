@@ -1,0 +1,64 @@
+# BeatLoom Project Variable Dictionary
+
+This document identifies key variables used across the BeatLoom project for reporting and dictionary purposes.
+
+## Core Identifiers
+- roomId: The unique identifier for a sync room (e.g., "BLM247").
+- clientId: Unique identifier for a browser client (e.g., "client-abcde").
+- sessionId: Stored in localStorage, mapped to the current roomId.
+- participantId: How the server/socket identifies a user in a room.
+- userId / _id: Database identifier for a registered user.
+- playlistId: Database identifier for a playlist.
+- trackId: Database identifier for a specific music track.
+- videoId: YouTube specific video identifier.
+- cloudinaryId: Cloudinary public ID for hosted audio files.
+- hostId: The participantId of the user who created/owns the room.
+
+## Authentication & Authorization
+- token: JWT stored in localStorage for authenticated requests.
+- user: Object containing authenticated user data (id, name, email, etc.).
+- permissions: Object defining room controls (playControl, pauseControl, seekControl, skipControl).
+- isAdmin / isHost: Boolean flag indicating if a user has administrative rights in a room.
+
+## Application State & Flags
+- isConnected: Boolean flag for Socket.IO connection status.
+- isMobile: Boolean flag for mobile device detection.
+- currentView: Tracks the active UI view (e.g., "Home", "Library").
+- activeItem: Tracks the selected sidebar/navigation item.
+- isSearching: Boolean flag for active search operations.
+- uploading: Boolean flag for file upload operations.
+- hasUnreadChat: Boolean flag for new chat messages while the chat window is closed.
+
+## Playback & Audio Variables
+- playbackState: Object containing current playback info.
+  - type: 'playing' or 'paused'.
+  - audioSource: URL of the current audio file/video.
+  - isDownloading: Boolean flag for background buffering.
+  - trackPositionSeconds: Current seek position in the track.
+  - serverTimeToExecute: NTP-synced timestamp for simultaneous playback.
+- globalVolume: Synchronized volume level across all room participants (0.0 to 1.0).
+- sliderVolume: Local volume control state.
+- isShuffle: Boolean flag for random playback order.
+- isRepeat: Boolean flag for looping the current track or queue.
+- ntpStats: Object containing clock synchronization data (offset, rtt).
+
+## Data Collections
+- playlists: Array of playlists owned by the current user.
+- publicPlaylists: Array of playlists available to all users.
+- audioSources / queue: Array of tracks currently in the room queue.
+- messages: Array of chat messages in the room session.
+- listeners: Array of participants currently in the room.
+- searchResults: Array of tracks returned from YouTube search.
+
+## Input & Form States
+- ytInput: The current value of the YouTube search/URL input.
+- chatInput: The current value of the chat message input.
+- newPlaylistName: State for playlist creation name.
+- newPlaylistPublic: State for playlist privacy toggle.
+- editPlaylistName / editPlaylistDescription: States for playlist modification.
+
+## Environment & Infrastructure
+- apiUrl: Base URL for the backend REST API.
+- socketUrl: Base URL for the Socket.IO server.
+- NODE_ENV: Current environment (development/production).
+- CLIENT_URL / CLIENT_URLS: CORS allowed origins for the frontend.

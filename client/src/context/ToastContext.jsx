@@ -64,15 +64,15 @@ export const ToastProvider = ({ children }) => {
 
 const ToastItem = ({ toast, onClose }) => {
   const icons = {
-    success: <CheckCircle2 className="w-5 h-5 text-[#ef4444]" />,
-    error: <AlertCircle className="w-5 h-5 text-red-500" />,
+    success: <CheckCircle2 className="w-5 h-5 text-[#22c55e]" />,
+    error: <AlertCircle className="w-5 h-5 text-[#22c55e]" />,
     warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
     info: <Info className="w-5 h-5 text-blue-500" />,
   };
 
   const bgColors = {
-    success: "bg-[#ef4444]/10 border-[#ef4444]/20",
-    error: "bg-red-500/10 border-red-500/20",
+    success: "bg-[#22c55e]/10 border-[#22c55e]/20",
+    error: "bg-[#22c55e]/10 border-[#22c55e]/20",
     warning: "bg-yellow-500/10 border-yellow-500/20",
     info: "bg-blue-500/10 border-blue-500/20",
   };
