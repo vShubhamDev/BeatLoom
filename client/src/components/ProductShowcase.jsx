@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion, useMotionValue, useSpring } from "framer-motion";
 import { useEffect } from "react";
@@ -82,7 +82,7 @@ export default function ProductShowcase() {
     return (
         <section className="relative overflow-hidden border-t border-white/5 bg-[#070707] px-4 py-16 md:px-10 md:py-24 lg:px-16">
             <div className="pointer-events-none absolute inset-0 opacity-30">
-                <div className="absolute left-[-8rem] top-20 h-72 w-72 rounded-full bg-[#1ed760]/10 blur-3xl"></div>
+                <div className="absolute left-[-8rem] top-20 h-72 w-72 rounded-full bg-[#ef4444]/10 blur-3xl"></div>
                 <div className="absolute right-[-8rem] top-10 h-96 w-96 rounded-full bg-[#E8E3D9]/6 blur-3xl"></div>
                 <div
                     className="absolute inset-0 opacity-20"
@@ -97,13 +97,13 @@ export default function ProductShowcase() {
                 <div className="mb-12 md:mb-16 grid items-center gap-10 md:gap-14 lg:grid-cols-[1.05fr_0.95fr]">
                     <div className="max-w-2xl">
                         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.25em] text-[#E8E3D9]/70">
-                            <Radio size={14} className="text-[#1ed760]" />
+                            <Radio size={14} className="text-[#ef4444]" />
                             Multi-Device Audio Synchronization
                         </div>
 
                         <h2 className="font-shrikhand text-4xl leading-none text-[#E8E3D9] sm:text-5xl md:text-7xl">
                             BeatLoom turns
-                            <span className="mt-2 block text-[#1ed760]">multiple devices into one shared soundstage.</span>
+                            <span className="mt-2 block text-[#ef4444]">multiple devices into one shared soundstage.</span>
                         </h2>
 
                         <p className="mt-8 max-w-xl text-lg leading-relaxed text-white/85 md:text-xl">
@@ -125,7 +125,7 @@ export default function ProductShowcase() {
                         <ul className="mt-10 space-y-4">
                             {highlights.map((item) => (
                                 <li key={item} className="flex items-start gap-4 text-white/80">
-                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#1ed760]/30 bg-[#1ed760]/10 text-[#1ed760]">
+                                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#ef4444]/30 bg-[#ef4444]/10 text-[#ef4444]">
                                         <Check size={14} />
                                     </span>
                                     <span className="text-base leading-relaxed md:text-lg font-medium">{item}</span>
@@ -134,14 +134,14 @@ export default function ProductShowcase() {
                         </ul>
                     </div>
 
-                    {/* Device visualizer — hidden on mobile, shown md+ */}
+                    {/* Device visualizer â€” hidden on mobile, shown md+ */}
                     <div
                         className="hidden md:flex relative min-h-[520px] items-center justify-center"
                         onMouseMove={handleVisualizerMove}
                         onMouseLeave={handleVisualizerLeave}
                     >
                         <motion.div
-                            className="absolute h-72 w-72 rounded-full bg-[#1ed760]/12 blur-[110px]"
+                            className="absolute h-72 w-72 rounded-full bg-[#ef4444]/12 blur-[110px]"
                             animate={{
                                 scale: [1, 1.05, 1],
                                 opacity: [0.4, 0.65, 0.4],
@@ -173,7 +173,7 @@ export default function ProductShowcase() {
                                         <p className="text-xs uppercase tracking-[0.3em] text-white/35">BeatLoom Host</p>
                                         <p className="mt-2 text-lg font-medium text-[#E8E3D9]">Main Listening Room</p>
                                     </div>
-                                    <div className="rounded-full border border-[#1ed760]/20 bg-[#1ed760]/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-[#1ed760]">
+                                    <div className="rounded-full border border-[#ef4444]/20 bg-[#ef4444]/10 px-3 py-1 text-xs uppercase tracking-[0.2em] text-[#ef4444]">
                                         Live
                                     </div>
                                 </div>
@@ -183,7 +183,7 @@ export default function ProductShowcase() {
                                             {[28, 54, 38, 72, 44, 80, 34, 58].map((height, index) => (
                                                 <motion.span
                                                     key={index}
-                                                    className="w-full rounded-full bg-gradient-to-t from-[#1ed760] to-[#E8E3D9]/70"
+                                                    className="w-full rounded-full bg-gradient-to-t from-[#ef4444] to-[#E8E3D9]/70"
                                                     style={{ height: `${height}%` }}
                                                     animate={{
                                                         opacity: [0.55, 1, 0.65],
@@ -209,13 +209,13 @@ export default function ProductShowcase() {
                                             <p className="text-[10px] uppercase tracking-[0.24em] text-white/35">Sync Health</p>
                                             <div className="mt-4 space-y-2">
                                                 <div className="h-2 rounded-full bg-white/10">
-                                                    <div className="h-full w-[84%] rounded-full bg-[#1ed760]"></div>
+                                                    <div className="h-full w-[84%] rounded-full bg-[#ef4444]"></div>
                                                 </div>
                                                 <div className="h-2 rounded-full bg-white/10">
                                                     <div className="h-full w-[68%] rounded-full bg-[#E8E3D9]/75"></div>
                                                 </div>
                                                 <div className="h-2 rounded-full bg-white/10">
-                                                    <div className="h-full w-[92%] rounded-full bg-[#1ed760]/75"></div>
+                                                    <div className="h-full w-[92%] rounded-full bg-[#ef4444]/75"></div>
                                                 </div>
                                             </div>
                                         </div>
@@ -244,14 +244,14 @@ export default function ProductShowcase() {
                                 <div className="mt-4 flex flex-1 flex-col justify-between rounded-[1.25rem] border border-white/6 bg-gradient-to-br from-[#1B1714] to-[#101010] p-4">
                                     <div className="flex items-center justify-between text-[#E8E3D9]">
                                         <span className="text-sm font-medium">Group Session</span>
-                                        <Waves size={18} className="text-[#1ed760]" />
+                                        <Waves size={18} className="text-[#ef4444]" />
                                     </div>
                                     <div className="space-y-2">
                                         <div className="h-2 rounded-full bg-white/10">
                                             <div className="h-full w-[76%] rounded-full bg-[#E8E3D9]"></div>
                                         </div>
                                         <div className="h-2 rounded-full bg-white/10">
-                                            <div className="h-full w-[58%] rounded-full bg-[#1ed760]"></div>
+                                            <div className="h-full w-[58%] rounded-full bg-[#ef4444]"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -277,7 +277,7 @@ export default function ProductShowcase() {
                                 <div className="mx-auto h-1.5 w-16 rounded-full bg-white/10"></div>
                                 <div className="space-y-5">
                                     <motion.div
-                                        className="aspect-square rounded-[1.8rem] bg-gradient-to-br from-[#1ed760] via-[#B74232] to-[#2A1C18] p-[1px]"
+                                        className="aspect-square rounded-[1.8rem] bg-gradient-to-br from-[#ef4444] via-[#B74232] to-[#2A1C18] p-[1px]"
                                         animate={{
                                             boxShadow: [
                                                 "0 0 0 rgba(30,215,96,0.0)",
@@ -302,12 +302,12 @@ export default function ProductShowcase() {
                                 </div>
                                 <div className="space-y-4">
                                     <div className="h-2 rounded-full bg-white/10">
-                                        <div className="h-full w-[64%] rounded-full bg-gradient-to-r from-[#1ed760] to-[#E8E3D9]"></div>
+                                        <div className="h-full w-[64%] rounded-full bg-gradient-to-r from-[#ef4444] to-[#E8E3D9]"></div>
                                     </div>
                                     <div className="flex items-center justify-center gap-6 text-[#E8E3D9]">
                                         <span className="h-8 w-8 rounded-full border border-white/10 bg-white/5"></span>
                                         <motion.span
-                                            className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1ed760] text-black shadow-lg shadow-[#1ed760]/20"
+                                            className="flex h-14 w-14 items-center justify-center rounded-full bg-[#ef4444] text-black shadow-lg shadow-[#ef4444]/20"
                                             animate={{
                                                 scale: [1, 1.06, 1],
                                                 boxShadow: [
@@ -329,18 +329,18 @@ export default function ProductShowcase() {
                         </motion.div>
                     </div>
 
-                    {/* Mobile stats — shown only on small screens */}
+                    {/* Mobile stats â€” shown only on small screens */}
                     <div className="flex md:hidden gap-3 flex-wrap mt-2 mb-2">
                         <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
-                            <p className="text-[#1ed760] text-3xl font-bold">42ms</p>
+                            <p className="text-[#ef4444] text-3xl font-bold">42ms</p>
                             <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Avg Latency</p>
                         </div>
                         <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
-                            <p className="text-[#1ed760] text-3xl font-bold">128+</p>
+                            <p className="text-[#ef4444] text-3xl font-bold">128+</p>
                             <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Listeners / Room</p>
                         </div>
                         <div className="bg-[#14110f] border border-white/8 rounded-2xl p-5 flex-1 min-w-[130px] text-center">
-                            <p className="text-[#1ed760] text-3xl font-bold">3</p>
+                            <p className="text-[#ef4444] text-3xl font-bold">3</p>
                             <p className="text-white/50 text-xs mt-1 uppercase tracking-widest">Listen Modes</p>
                         </div>
                     </div>
@@ -355,7 +355,7 @@ export default function ProductShowcase() {
                                 key={card.title}
                                 className={`rounded-[2rem] border border-white/8 p-7 transition-colors hover:border-white/15 ${card.className}`}
                             >
-                                <div className="mb-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-[#1ed760]">
+                                <div className="mb-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-[#ef4444]">
                                     <Icon size={22} />
                                 </div>
                                 <p className="text-[11px] uppercase tracking-[0.3em] text-white/50">{card.stat}</p>
@@ -369,3 +369,4 @@ export default function ProductShowcase() {
         </section>
     );
 }
+

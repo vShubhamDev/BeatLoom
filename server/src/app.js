@@ -367,7 +367,7 @@ const optionalAuth = async (req, res, next) => {
 };
 
 app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) => {
-  const { roomId, playlistName, isPublic: isPublicRaw } = req.body;
+  const { roomId, playlistName, playlistId, isPublic: isPublicRaw } = req.body;
   const isPublic = isPublicRaw === "true" || isPublicRaw === true;
   const userId = req.user?._id;
   const files = Array.isArray(req.files) ? req.files : [];
@@ -402,12 +402,20 @@ app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) =
     
     const savedTracks = await Track.insertMany(trackDocs);
 
-    // If playlistName is provided and user is logged in, create/update playlist
-    if (playlistName && userId) {
+    // If playlistId or playlistName is provided and user is logged in, create/update playlist
+    if ((playlistId || playlistName) && userId) {
       // Find existing playlist or create new one
-      let playlist = await Playlist.findOne({ owner: userId, name: playlistName.trim() });
+      let playlist;
+      if (playlistId) {
+        playlist = await Playlist.findById(playlistId);
+        if (playlist && playlist.owner.toString() !== userId.toString()) {
+          playlist = null; // Don't allow adding to someone else's playlist this way
+        }
+      } else {
+        playlist = await Playlist.findOne({ owner: userId, name: playlistName.trim() });
+      }
       
-      if (!playlist) {
+      if (!playlist && playlistName) {
         playlist = new Playlist({
           name: playlistName.trim(),
           owner: userId,
@@ -416,25 +424,27 @@ app.post("/upload", optionalAuth, upload.array("audio", 100), async (req, res) =
         });
       }
 
-      for (const track of savedTracks) {
-        // Only add if not already in playlist
-        if (!playlist.tracks.some(t => t.trackId.toString() === track._id.toString())) {
-          playlist.tracks.push({
-            trackId: track._id,
-            order: playlist.tracks.length,
-            addedAt: new Date()
-          });
-          playlist.totalDuration = (playlist.totalDuration || 0) + (track.duration || 0);
-          
-          // Use first song's thumbnail for playlist if not set
-          if (!playlist.thumbnail && track.thumbnail) {
-            playlist.thumbnail = track.thumbnail;
+      if (playlist) {
+        for (const track of savedTracks) {
+          // Only add if not already in playlist
+          if (!playlist.tracks.some(t => t.trackId.toString() === track._id.toString())) {
+            playlist.tracks.push({
+              trackId: track._id,
+              order: playlist.tracks.length,
+              addedAt: new Date()
+            });
+            playlist.totalDuration = (playlist.totalDuration || 0) + (track.duration || 0);
+            
+            // Use first song's thumbnail for playlist if not set
+            if (!playlist.thumbnail && track.thumbnail) {
+              playlist.thumbnail = track.thumbnail;
+            }
           }
         }
-      }
 
-      await playlist.save();
-      logger.info(`[AUTO_PLAYLIST] Updated/Created playlist "${playlistName}" for user ${userId}`);
+        await playlist.save();
+        logger.info(`[AUTO_PLAYLIST] Updated/Created playlist "${playlist.name}" for user ${userId}`);
+      }
     }
   } catch (error) {
     logger.warn(`Track/Playlist DB save failed: ${error.message}`);

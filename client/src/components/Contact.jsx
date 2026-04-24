@@ -39,7 +39,7 @@ export default function Contact() {
                         </div>
                         <h2 className="font-shrikhand text-4xl leading-none text-[#E8E3D9] md:text-5xl lg:text-7xl">
                             Have questions? <br />
-                            <span className="text-[#1ed760]">Let&apos;s talk.</span>
+                            <span className="text-[#ef4444]">Let&apos;s talk.</span>
                         </h2>
                         <p className="mt-8 text-lg leading-relaxed text-white/65 md:text-xl">
                             Whether you&apos;re a creator, an engineer, or just a listener, we&apos;d love to hear
@@ -52,7 +52,7 @@ export default function Contact() {
                                 { label: "Support", value: "support@beatloom.com" },
                             ].map((item) => (
                                 <div key={item.label} className="group cursor-pointer">
-                                    <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#1ed760]/60 transition-colors group-hover:text-[#1ed760]">
+                                    <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#ef4444]/60 transition-colors group-hover:text-[#ef4444]">
                                         {item.label}
                                     </div>
                                     <div className="mt-1 text-xl font-medium text-[#E8E3D9]">
@@ -73,7 +73,7 @@ export default function Contact() {
                                     <input
                                         name="name"
                                         type="text"
-                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#ef4444] focus:outline-none"
                                         placeholder="Your name"
                                     />
                                 </div>
@@ -84,7 +84,7 @@ export default function Contact() {
                                     <input
                                         name="email"
                                         type="email"
-                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                        className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#ef4444] focus:outline-none"
                                         placeholder="hello@example.com"
                                         required
                                     />
@@ -97,7 +97,7 @@ export default function Contact() {
                                 <textarea
                                     name="message"
                                     rows={4}
-                                    className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#1ed760] focus:outline-none"
+                                    className="w-full border-b border-white/10 bg-transparent py-3 text-white transition-colors focus:border-[#ef4444] focus:outline-none"
                                     placeholder="What's on your mind?"
                                     required
                                 />
@@ -105,11 +105,11 @@ export default function Contact() {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="group relative mt-4 inline-flex items-center gap-3 rounded-full bg-[#1ed760] px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#050505] transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="group relative mt-4 inline-flex items-center gap-3 rounded-full bg-[#ef4444] px-8 py-4 text-sm font-bold uppercase tracking-widest text-[#050505] transition-all hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {submitting ? "Sending..." : "Send Message"}
                                 <span className="text-xl transition-transform group-hover:translate-x-1">
-                                    →
+                                    â†’
                                 </span>
                             </button>
                         </form>
@@ -122,10 +122,10 @@ export default function Contact() {
                         &copy; {new Date().getFullYear()} BeatLoom. All rights reserved.
                     </div>
                     <div className="mt-6 flex gap-8 text-xs font-bold uppercase tracking-widest text-white/40 md:mt-0">
-                        <a href="/privacy-policy" className="transition-colors hover:text-[#1ed760]">Privacy</a>
-                        <a href="/cookie-policy" className="transition-colors hover:text-[#1ed760]">Cookies</a>
-                        <a href="#" className="transition-colors hover:text-[#1ed760]">Twitter</a>
-                        <a href="#" className="transition-colors hover:text-[#1ed760]">Instagram</a>
+                        <a href="/privacy-policy" className="transition-colors hover:text-[#ef4444]">Privacy</a>
+                        <a href="/cookie-policy" className="transition-colors hover:text-[#ef4444]">Cookies</a>
+                        <a href="#" className="transition-colors hover:text-[#ef4444]">Twitter</a>
+                        <a href="#" className="transition-colors hover:text-[#ef4444]">Instagram</a>
                     </div>
                 </div>
             </div>

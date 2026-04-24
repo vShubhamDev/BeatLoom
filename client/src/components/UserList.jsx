@@ -59,7 +59,7 @@ export const UserList = ({
             <button
               onClick={() => onUpdatePermission?.('playControl', 'everyone')}
               className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-[11px] font-medium transition-all ${roomPermissions.playControl === 'everyone'
-                  ? 'bg-[#1ed760] text-black'
+                  ? 'bg-[#ef4444] text-black'
                   : 'text-white/60 hover:text-white'
                 }`}
             >
@@ -69,7 +69,7 @@ export const UserList = ({
             <button
               onClick={() => onUpdatePermission?.('playControl', 'admin')}
               className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-[11px] font-medium transition-all ${roomPermissions.playControl === 'admin'
-                  ? 'bg-[#1ed760] text-black'
+                  ? 'bg-[#ef4444] text-black'
                   : 'text-white/60 hover:text-white'
                 }`}
             >
@@ -103,7 +103,7 @@ export const UserList = ({
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.03 }}
                 className={`flex items-center gap-3 p-2.5 rounded-lg transition-all ${isCurrentUser
-                    ? 'bg-[#1ed760]/10 border border-[#1ed760]/20'
+                    ? 'bg-[#ef4444]/10 border border-[#ef4444]/20'
                     : isAdmin
                       ? 'bg-yellow-500/5 border border-yellow-500/10'
                       : 'bg-[#1a1a1e] border border-white/5 hover:border-white/10'
@@ -113,7 +113,7 @@ export const UserList = ({
                 <div className="relative shrink-0">
                   <div
                     className={`h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold ${isCurrentUser
-                          ? 'bg-[#1ed760] text-black'
+                          ? 'bg-[#ef4444] text-black'
                           : isAdmin
                             ? 'bg-gradient-to-br from-yellow-500 to-yellow-600 text-black'
                             : 'bg-gradient-to-br from-white/30 to-white/10 text-white'
@@ -137,7 +137,7 @@ export const UserList = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`text-sm font-medium truncate ${isCurrentUser ? 'text-[#1ed760]' : isAdmin ? 'text-yellow-400' : 'text-white'
+                      className={`text-sm font-medium truncate ${isCurrentUser ? 'text-[#ef4444]' : isAdmin ? 'text-yellow-400' : 'text-white'
                         }`}
                     >
                       {user.username}
@@ -150,7 +150,7 @@ export const UserList = ({
                       <span>Guest</span>
                     )}
                     {user.rtt !== undefined && (
-                      <span>• {Math.round(user.rtt)}ms</span>
+                      <span>â€¢ {Math.round(user.rtt)}ms</span>
                     )}
                   </div>
                 </div>
@@ -158,7 +158,7 @@ export const UserList = ({
                 {/* Badge */}
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${isCurrentUser
-                      ? 'bg-[#1ed760] text-black'
+                      ? 'bg-[#ef4444] text-black'
                       : isAdmin
                         ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
                         : 'bg-white/10 text-white/60 border border-white/10'

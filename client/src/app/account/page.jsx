@@ -330,10 +330,10 @@ function AccountContent() {
     const avatarSeed = user?.id || user?.email || "user";
 
     return (
-        <div className="min-h-screen bg-[#030303] text-white selection:bg-[#1ed760] selection:text-black font-sans antialiased overflow-x-hidden">
+        <div className="min-h-screen bg-[#030303] text-white selection:bg-[#ef4444] selection:text-black font-sans antialiased overflow-x-hidden">
             {/* Background effects */}
             <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute top-[20%] -right-[10%] w-[50%] h-[50%] bg-[#1ed760]/5 blur-[120px] rounded-full" />
+                <div className="absolute top-[20%] -right-[10%] w-[50%] h-[50%] bg-[#ef4444]/5 blur-[120px] rounded-full" />
             </div>
 
             <div className="relative z-10 max-w-[1200px] mx-auto px-6 py-12 md:py-20">
@@ -372,7 +372,7 @@ function AccountContent() {
                                         }`}
                                     >
                                         <div className="flex items-center gap-3.5">
-                                            <Icon size={18} className={isActive ? "text-[#1ed760]" : "opacity-70"} />
+                                            <Icon size={18} className={isActive ? "text-[#ef4444]" : "opacity-70"} />
                                             <span className="text-sm font-semibold tracking-wide">{tab.label}</span>
                                         </div>
                                         {isActive && <ChevronRight size={16} className="text-white/30" />}
@@ -428,7 +428,7 @@ function AccountContent() {
                                                     />
                                                     <button 
                                                         onClick={() => fileInputRef.current?.click()}
-                                                        className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#050505] bg-[#1ed760] text-black transition-transform hover:scale-110 active:scale-95 shadow-lg"
+                                                        className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-[#050505] bg-[#ef4444] text-black transition-transform hover:scale-110 active:scale-95 shadow-lg"
                                                     >
                                                         <Camera className="h-5 w-5" />
                                                     </button>
@@ -439,14 +439,14 @@ function AccountContent() {
                                                 <div>
                                                     <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">Display Name</label>
                                                     <div className="relative group/input">
-                                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#ef4444] transition-colors">
                                                             <UserIcon size={18} />
                                                         </div>
                                                         <input
                                                             type="text"
                                                             value={formData.fullName}
                                                             onChange={(e) => handleInputChange("fullName", e.target.value)}
-                                                            className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3.5 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                            className="w-full bg-[#050505] border border-white/5 focus:border-[#ef4444]/40 rounded-xl py-3.5 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
                                                             placeholder="Enter your name"
                                                         />
                                                     </div>
@@ -455,14 +455,14 @@ function AccountContent() {
                                                 <div>
                                                     <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">Email Address</label>
                                                     <div className="relative group/input">
-                                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#ef4444] transition-colors">
                                                             <Mail size={18} />
                                                         </div>
                                                         <input
                                                             type="email"
                                                             value={formData.email}
                                                             onChange={(e) => handleInputChange("email", e.target.value)}
-                                                            className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3.5 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                            className="w-full bg-[#050505] border border-white/5 focus:border-[#ef4444]/40 rounded-xl py-3.5 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
                                                             placeholder="name@email.com"
                                                         />
                                                     </div>
@@ -475,7 +475,7 @@ function AccountContent() {
                                                                 initial={{ opacity: 0, x: -10 }}
                                                                 animate={{ opacity: 1, x: 0 }}
                                                                 exit={{ opacity: 0, x: -10 }}
-                                                                className={`text-xs font-bold ${saveMessage.includes("Error") ? "text-red-400" : "text-[#1ed760]"}`}
+                                                                className={`text-xs font-bold ${saveMessage.includes("Error") ? "text-red-400" : "text-[#ef4444]"}`}
                                                             >
                                                                 {saveMessage}
                                                             </motion.p>
@@ -495,12 +495,12 @@ function AccountContent() {
                                     </div>
 
                                     {/* Upgrade to Pro Card */}
-                                    <div className="bg-[#08150c] border border-[#1ed760]/20 rounded-[2rem] p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden group">
-                                        <div className="absolute inset-0 bg-gradient-to-r from-[#1ed760]/5 to-transparent pointer-events-none group-hover:from-[#1ed760]/10 transition-all duration-500" />
+                                    <div className="bg-[#08150c] border border-[#ef4444]/20 rounded-[2rem] p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative overflow-hidden group">
+                                        <div className="absolute inset-0 bg-gradient-to-r from-[#ef4444]/5 to-transparent pointer-events-none group-hover:from-[#ef4444]/10 transition-all duration-500" />
                                         
                                         <div className="relative z-10">
-                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1ed760]/10 border border-[#1ed760]/20 text-[#1ed760] text-[10px] font-bold uppercase tracking-widest mb-4">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-[#1ed760] shadow-[0_0_8px_#1ed760]" />
+                                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] text-[10px] font-bold uppercase tracking-widest mb-4">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-[#ef4444] shadow-[0_0_8px_#ef4444]" />
                                                 Beatloom Free
                                             </div>
                                             <h3 className="text-2xl font-bold mb-2 text-white tracking-tight">Upgrade to Pro</h3>
@@ -509,7 +509,7 @@ function AccountContent() {
                                             </p>
                                         </div>
                                         
-                                        <button className="relative z-10 shrink-0 bg-[#1ed760] text-black px-6 py-3 rounded-full font-bold text-sm hover:scale-105 active:scale-95 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(30,215,96,0.3)]">
+                                        <button className="relative z-10 shrink-0 bg-[#ef4444] text-black px-6 py-3 rounded-full font-bold text-sm hover:scale-105 active:scale-95 transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(30,215,96,0.3)]">
                                             <Shield size={16} className="fill-black/20" />
                                             View Plans
                                         </button>
@@ -531,7 +531,7 @@ function AccountContent() {
                                     </div>
 
                                     <div className="relative z-10">
-                                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1ed760]/10 border border-[#1ed760]/20 text-[#1ed760] text-[10px] font-black uppercase tracking-widest mb-8">
+                                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] text-[10px] font-black uppercase tracking-widest mb-8">
                                             Shield Active
                                         </div>
                                         <h2 className="text-3xl font-black mb-8 flex items-center gap-4">
@@ -539,10 +539,10 @@ function AccountContent() {
                                         </h2>
 
                                         <div className="grid grid-cols-1 gap-6">
-                                            <div className="group/sec p-6 sm:p-8 bg-black/40 border border-white/5 rounded-2xl hover:border-[#1ed760]/30 transition-all duration-300">
+                                            <div className="group/sec p-6 sm:p-8 bg-black/40 border border-white/5 rounded-2xl hover:border-[#ef4444]/30 transition-all duration-300">
                                                 <div className="flex items-center gap-4 mb-6">
-                                                    <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center group-hover/sec:bg-[#1ed760]/10 transition-colors">
-                                                        <Key size={24} className="text-white/40 group-hover/sec:text-[#1ed760]" />
+                                                    <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center group-hover/sec:bg-[#ef4444]/10 transition-colors">
+                                                        <Key size={24} className="text-white/40 group-hover/sec:text-[#ef4444]" />
                                                     </div>
                                                     <div>
                                                         <h3 className="text-lg font-bold">Authentication</h3>
@@ -554,15 +554,15 @@ function AccountContent() {
                                                     <div>
                                                         <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">Current Password</label>
                                                         <div className="relative group/input">
-                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#ef4444] transition-colors">
                                                                 <Lock size={18} />
                                                             </div>
                                                             <input
                                                                 type="password"
                                                                 value={passwordData.currentPassword}
                                                                 onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
-                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
-                                                                placeholder="••••••••"
+                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#ef4444]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                                             />
                                                         </div>
                                                     </div>
@@ -570,15 +570,15 @@ function AccountContent() {
                                                     <div>
                                                         <label className="text-[11px] font-bold text-white/40 uppercase tracking-widest mb-2 block ml-1">New Password</label>
                                                         <div className="relative group/input">
-                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#1ed760] transition-colors">
+                                                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 group-focus-within/input:text-[#ef4444] transition-colors">
                                                                 <Key size={18} />
                                                             </div>
                                                             <input
                                                                 type="password"
                                                                 value={passwordData.newPassword}
                                                                 onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#1ed760]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
-                                                                placeholder="••••••••"
+                                                                className="w-full bg-[#050505] border border-white/5 focus:border-[#ef4444]/40 rounded-xl py-3 pl-12 pr-4 text-sm font-medium outline-none transition-all placeholder:text-white/20 focus:shadow-[0_0_20px_rgba(30,215,96,0.05)]"
+                                                                placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                                             />
                                                         </div>
                                                     </div>
@@ -590,7 +590,7 @@ function AccountContent() {
                                                                     initial={{ opacity: 0, x: -10 }}
                                                                     animate={{ opacity: 1, x: 0 }}
                                                                     exit={{ opacity: 0, x: -10 }}
-                                                                    className={`text-xs font-bold ${passwordMessage.includes("Error") ? "text-red-400" : "text-[#1ed760]"}`}
+                                                                    className={`text-xs font-bold ${passwordMessage.includes("Error") ? "text-red-400" : "text-[#ef4444]"}`}
                                                                 >
                                                                     {passwordMessage}
                                                                 </motion.p>
@@ -636,8 +636,8 @@ function AccountContent() {
                                             ].map((item) => (
                                                 <div key={item.id} className="flex items-center justify-between p-5 bg-black/40 border border-white/5 rounded-xl group/notif hover:bg-black/60 transition-all duration-300">
                                                     <div className="flex items-center gap-4">
-                                                        <div className="w-10 h-10 bg-white/5 rounded-lg flex items-center justify-center group-hover/notif:bg-[#1ed760]/10 transition-colors">
-                                                            <item.icon size={18} className="text-white/30 group-hover/notif:text-[#1ed760]" />
+                                                        <div className="w-10 h-10 bg-white/5 rounded-lg flex items-center justify-center group-hover/notif:bg-[#ef4444]/10 transition-colors">
+                                                            <item.icon size={18} className="text-white/30 group-hover/notif:text-[#ef4444]" />
                                                         </div>
                                                         <div>
                                                             <p className="font-bold text-sm">{item.label}</p>
@@ -648,9 +648,9 @@ function AccountContent() {
                                                         role="switch"
                                                         aria-checked={notifications[item.id]}
                                                         onClick={() => toggleNotification(item.id)}
-                                                        className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${notifications[item.id] ? 'bg-[#1ed760]/20' : 'bg-white/10'}`}
+                                                        className={`w-12 h-6 rounded-full relative p-0.5 transition-all duration-300 ${notifications[item.id] ? 'bg-[#ef4444]/20' : 'bg-white/10'}`}
                                                     >
-                                                        <div className={`w-5 h-5 bg-[#1ed760] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${notifications[item.id] ? 'translate-x-6' : 'translate-x-0'}`} />
+                                                        <div className={`w-5 h-5 bg-[#ef4444] rounded-full shadow-[0_0_10px_rgba(30,215,96,0.5)] transition-all duration-300 ${notifications[item.id] ? 'translate-x-6' : 'translate-x-0'}`} />
                                                     </button>
                                                 </div>
                                             ))}
@@ -686,7 +686,7 @@ function AccountContent() {
 
                                             <div className="space-y-2">
                                                 <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
-                                                    <div className="w-1/3 h-full bg-[#1ed760] rounded-full" />
+                                                    <div className="w-1/3 h-full bg-[#ef4444] rounded-full" />
                                                 </div>
                                                 <div className="flex justify-between text-[10px] font-black text-white/40 uppercase tracking-widest">
                                                     <span>12 / 100 Sync Hours</span>

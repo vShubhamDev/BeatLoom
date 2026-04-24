@@ -69,7 +69,7 @@ export const MusicCard = ({ track, onClick, isPlaying, isLoading }) => {
           {isLoading ? (
             <PremiumLoader size="medium" />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-[#1ed760] flex items-center justify-center shadow-xl">
+            <div className="w-14 h-14 rounded-full bg-[#ef4444] flex items-center justify-center shadow-xl">
               {isPlaying ? (
                 <div className="flex items-center gap-0.5">
                   <motion.div
@@ -208,9 +208,9 @@ export const MusicStreaming = () => {
     setHasSearched(false);
   }, []);
 
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // SYNC-READY METHODS - Can be called externally for synchronized playback
-  // ═══════════════════════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   /**
    * External play trigger - for sync integration
@@ -309,7 +309,7 @@ export const MusicStreaming = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search YouTube for songs, artists..."
-              className="w-full pl-10 pr-10 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#1ed760]/50"
+              className="w-full pl-10 pr-10 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#ef4444]/50"
             />
             {searchQuery && (
               <button

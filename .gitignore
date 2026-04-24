@@ -21,6 +21,10 @@ report/
 client/.next/
 client/out/
 .planning/
+diagarams/
+.vscode/
+code_based_db_schema.drawio
+DB_Schema_Multi_Device_Audio_Sync.drawio
 
 # Random / temp files
 client/file.jpe

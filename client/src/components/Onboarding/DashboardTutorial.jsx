@@ -41,9 +41,9 @@ const CustomTooltip = ({
                             key={i}
                             className={`h-1.5 rounded-full transition-all duration-300 ${
                                 i === index
-                                    ? "w-6 bg-[#1ed760]"
+                                    ? "w-6 bg-[#ef4444]"
                                     : i < index
-                                    ? "w-3 bg-[#1ed760]/50"
+                                    ? "w-3 bg-[#ef4444]/50"
                                     : "w-3 bg-white/20"
                             }`}
                         />
@@ -86,7 +86,7 @@ const CustomTooltip = ({
                     )}
                     <button
                         {...primaryProps}
-                        className="px-5 py-2 bg-[#1ed760] hover:bg-[#1ed760]/90 text-black font-bold text-sm rounded-lg transition-all"
+                        className="px-5 py-2 bg-[#ef4444] hover:bg-[#ef4444]/90 text-black font-bold text-sm rounded-lg transition-all"
                     >
                         {isLastStep ? "Let's Go!" : "Next"}
                     </button>
@@ -107,7 +107,7 @@ const tutorialSteps = [
             </p>
         ),
         title: "Welcome to BeatLoom!",
-        icon: "👋",
+        icon: "ðŸ‘‹",
         placement: "center",
         disableBeacon: true,
     },
@@ -115,13 +115,13 @@ const tutorialSteps = [
         target: '[data-tutorial="room-code"]',
         content: (
             <p>
-                This is your <strong className="text-[#1ed760]">room code</strong>. 
+                This is your <strong className="text-[#ef4444]">room code</strong>. 
                 Share it with friends to sync music across all devices in real-time. 
                 Anyone with this code can join your listening session!
             </p>
         ),
         title: "Your Room Code",
-        icon: "🔗",
+        icon: "ðŸ”—",
         placement: "right",
         disableBeacon: true,
         spotlightClicks: true,
@@ -130,13 +130,13 @@ const tutorialSteps = [
         target: '[data-tutorial="share-options"]',
         content: (
             <p>
-                Use the <strong className="text-[#1ed760]">QR code</strong> for quick 
-                mobile pairing, or copy the <strong className="text-[#1ed760]">share link</strong> to 
+                Use the <strong className="text-[#ef4444]">QR code</strong> for quick 
+                mobile pairing, or copy the <strong className="text-[#ef4444]">share link</strong> to 
                 send to friends. It&apos;s that easy to start a listening party!
             </p>
         ),
         title: "Sharing Options",
-        icon: "📲",
+        icon: "ðŸ“²",
         placement: "right",
         disableBeacon: true,
     },
@@ -155,7 +155,7 @@ const tutorialSteps = [
             </div>
         ),
         title: "Add Music",
-        icon: "🎵",
+        icon: "ðŸŽµ",
         placement: "bottom",
         disableBeacon: true,
     },
@@ -168,7 +168,7 @@ const tutorialSteps = [
             </p>
         ),
         title: "Now You're Ready to Go!",
-        icon: "🚀",
+        icon: "ðŸš€",
         placement: "center",
         disableBeacon: true,
     }
@@ -217,7 +217,7 @@ export default function DashboardTutorial({
                     arrowColor: "#1e1e1e",
                     backgroundColor: "#1e1e1e",
                     overlayColor: "rgba(0, 0, 0, 0.85)",
-                    primaryColor: "#1ed760",
+                    primaryColor: "#ef4444",
                     textColor: "#ffffff",
                     spotlightShadow: "0 0 40px rgba(30, 215, 96, 0.3)",
                     zIndex: 1000,

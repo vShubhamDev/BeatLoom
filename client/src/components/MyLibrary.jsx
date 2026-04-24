@@ -14,8 +14,8 @@ export const MyLibrary = ({ tracks = [], currentTrackId, isPlaying, onTrackClick
     <div className="py-8">
       <div className="flex items-center justify-between mb-6 px-2">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#1ed760]/10 flex items-center justify-center">
-            <Library className="w-5 h-5 text-[#1ed760]" />
+          <div className="w-10 h-10 rounded-xl bg-[#ef4444]/10 flex items-center justify-center">
+            <Library className="w-5 h-5 text-[#ef4444]" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-white">In My Library</h2>

@@ -68,7 +68,7 @@ export default function EmptyStateEnhanced() {
                     }}
                     transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
                 >
-                    <Music size={20} className="text-[#1ed760]/30" />
+                    <Music size={20} className="text-[#ef4444]/30" />
                 </motion.div>
                 
                 <motion.div
@@ -79,7 +79,7 @@ export default function EmptyStateEnhanced() {
                     }}
                     transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1 }}
                 >
-                    <Sparkles size={16} className="text-[#1ed760]/20" />
+                    <Sparkles size={16} className="text-[#ef4444]/20" />
                 </motion.div>
             </div>
 
@@ -114,7 +114,7 @@ export default function EmptyStateEnhanced() {
                         repeat: Infinity,
                         ease: "easeInOut",
                     }}
-                    className="text-[#1ed760]/50"
+                    className="text-[#ef4444]/50"
                 >
                     <ArrowUp size={24} />
                 </motion.div>

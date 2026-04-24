@@ -177,7 +177,7 @@ export default function RoomSetupModal({
                             <div className="p-6 pb-4 border-b border-white/5">
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                                        <span>🎵</span>
+                                        <span>ðŸŽµ</span>
                                         <span>Ready to Sync Your Music?</span>
                                     </h2>
                                 </div>
@@ -194,7 +194,7 @@ export default function RoomSetupModal({
                                         onClick={() => setMode("create")}
                                         className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
                                             mode === "create"
-                                                ? "bg-[#1ed760] text-black"
+                                                ? "bg-[#ef4444] text-black"
                                                 : "text-white/60 hover:text-white hover:bg-white/5"
                                         }`}
                                     >
@@ -207,7 +207,7 @@ export default function RoomSetupModal({
                                         onClick={() => setMode("join")}
                                         className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
                                             mode === "join"
-                                                ? "bg-[#1ed760] text-black"
+                                                ? "bg-[#ef4444] text-black"
                                                 : "text-white/60 hover:text-white hover:bg-white/5"
                                         }`}
                                     >
@@ -233,7 +233,7 @@ export default function RoomSetupModal({
                                                     Your Room Code
                                                 </p>
                                                 <div className="relative inline-block w-full max-w-full overflow-hidden">
-                                                    <div className="text-3xl md:text-4xl font-black text-[#1ed760] bg-[#1ed760]/10 border border-[#1ed760]/20 rounded-2xl px-4 md:px-8 py-4 tracking-[0.2em] md:tracking-[0.3em] shadow-[0_0_40px_rgba(30,215,96,0.15)] flex justify-center w-full">
+                                                    <div className="text-3xl md:text-4xl font-black text-[#ef4444] bg-[#ef4444]/10 border border-[#ef4444]/20 rounded-2xl px-4 md:px-8 py-4 tracking-[0.2em] md:tracking-[0.3em] shadow-[0_0_40px_rgba(30,215,96,0.15)] flex justify-center w-full">
                                                         {roomCode}
                                                     </div>
                                                     <motion.div
@@ -246,7 +246,7 @@ export default function RoomSetupModal({
                                                             className="p-2 bg-[#1e1e1e] border border-white/10 rounded-full hover:bg-white/10 transition-colors"
                                                         >
                                                             {copied ? (
-                                                                <Check size={14} className="text-[#1ed760]" />
+                                                                <Check size={14} className="text-[#ef4444]" />
                                                             ) : (
                                                                 <Copy size={14} className="text-white/60" />
                                                             )}
@@ -281,7 +281,7 @@ export default function RoomSetupModal({
                                                     <span className="text-sm text-white/80">Copy Share Link</span>
                                                 </span>
                                                 {linkCopied ? (
-                                                    <Check size={16} className="text-[#1ed760]" />
+                                                    <Check size={16} className="text-[#ef4444]" />
                                                 ) : (
                                                     <Copy size={16} className="text-white/40" />
                                                 )}
@@ -311,7 +311,7 @@ export default function RoomSetupModal({
                                                     onKeyDown={(e) => e.key === "Enter" && handleJoinRoom()}
                                                     placeholder="ABC123"
                                                     maxLength={6}
-                                                    className="w-full text-center text-2xl md:text-3xl font-black tracking-[0.2em] md:tracking-[0.3em] uppercase bg-white/5 border border-white/10 rounded-2xl px-4 md:px-6 py-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#1ed760]/50 focus:ring-2 focus:ring-[#1ed760]/20 transition-all"
+                                                    className="w-full text-center text-2xl md:text-3xl font-black tracking-[0.2em] md:tracking-[0.3em] uppercase bg-white/5 border border-white/10 rounded-2xl px-4 md:px-6 py-4 text-white placeholder:text-white/20 focus:outline-none focus:border-[#ef4444]/50 focus:ring-2 focus:ring-[#ef4444]/20 transition-all"
                                                     autoFocus
                                                 />
                                                 {joinError && (
@@ -324,7 +324,7 @@ export default function RoomSetupModal({
                                             <button
                                                 onClick={handleJoinRoom}
                                                 disabled={joinCode.length !== 6}
-                                                className="w-full py-3 bg-[#1ed760] hover:bg-[#1ed760]/90 disabled:bg-white/10 disabled:text-white/30 text-black font-bold rounded-xl transition-all flex items-center justify-center gap-2"
+                                                className="w-full py-3 bg-[#ef4444] hover:bg-[#ef4444]/90 disabled:bg-white/10 disabled:text-white/30 text-black font-bold rounded-xl transition-all flex items-center justify-center gap-2"
                                             >
                                                 <Users size={18} />
                                                 Join Room
@@ -343,7 +343,7 @@ export default function RoomSetupModal({
                                 {mode === "create" && (
                                     <button
                                         onClick={handleGetStarted}
-                                        className="flex items-center gap-2 px-6 py-2.5 bg-[#1ed760] hover:bg-[#1ed760]/90 text-black font-bold rounded-xl transition-all"
+                                        className="flex items-center gap-2 px-6 py-2.5 bg-[#ef4444] hover:bg-[#ef4444]/90 text-black font-bold rounded-xl transition-all"
                                     >
                                         <Sparkles size={16} />
                                         Get Started

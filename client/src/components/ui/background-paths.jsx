@@ -83,7 +83,7 @@ export function BackgroundPaths({
             router.push("/dashboard");
         } else {
             toast.error("Login required to create rooms", {
-                icon: '🔒',
+                icon: 'ðŸ”’',
                 style: {
                     borderRadius: '12px',
                     background: '#14120f',
@@ -230,7 +230,7 @@ export function BackgroundPaths({
                                         </button>
                                         <Button
                                             onClick={handleJoin}
-                                            className="flex-1 sm:flex-none bg-[#1ed760] hover:bg-[#1db954] text-black font-black rounded-2xl px-8 py-6 text-sm uppercase tracking-widest shadow-[0_0_20px_rgba(30,215,96,0.3)]"
+                                            className="flex-1 sm:flex-none bg-[#ef4444] hover:bg-[#1db954] text-black font-black rounded-2xl px-8 py-6 text-sm uppercase tracking-widest shadow-[0_0_20px_rgba(30,215,96,0.3)]"
                                         >
                                             Join Now
                                         </Button>

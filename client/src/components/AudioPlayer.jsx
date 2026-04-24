@@ -199,7 +199,7 @@ export const AudioPlayer = ({
           
           <button
             onClick={handlePlayPause}
-            className="w-10 h-10 rounded-full bg-[#1ed760] flex items-center justify-center text-black hover:scale-105 transition-transform"
+            className="w-10 h-10 rounded-full bg-[#ef4444] flex items-center justify-center text-black hover:scale-105 transition-transform"
           >
             {isPlaying ? <Pause className="w-5 h-5" fill="currentColor" /> : <Play className="w-5 h-5 ml-0.5" fill="currentColor" />}
           </button>
@@ -226,7 +226,7 @@ export const AudioPlayer = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1ed760]/20 to-transparent">
+              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#ef4444]/20 to-transparent">
                 <ListMusic className="w-16 h-16 text-white/20" />
               </div>
             )}
@@ -238,9 +238,9 @@ export const AudioPlayer = ({
           {/* Permission Status */}
           <div className="flex items-center gap-2 mb-3">
              {isEveryonePlay ? (
-                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1ed760]/10 border border-[#1ed760]/20">
-                      <Users size={10} className="text-[#1ed760]" />
-                      <span className="text-[9px] font-bold text-[#1ed760] uppercase tracking-wider">Public Access</span>
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#ef4444]/10 border border-[#ef4444]/20">
+                      <Users size={10} className="text-[#ef4444]" />
+                      <span className="text-[9px] font-bold text-[#ef4444] uppercase tracking-wider">Public Access</span>
                   </div>
              ) : (
                   <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
@@ -258,7 +258,7 @@ export const AudioPlayer = ({
           {/* Progress Bar */}
           <div className="mb-4">
             <div onClick={handleSeek} className="h-2 bg-white/10 rounded-full cursor-pointer overflow-hidden group">
-              <motion.div className="h-full bg-[#1ed760] rounded-full relative" style={{ width: `${progress}%` }}>
+              <motion.div className="h-full bg-[#ef4444] rounded-full relative" style={{ width: `${progress}%` }}>
                 <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" />
               </motion.div>
             </div>
@@ -273,7 +273,7 @@ export const AudioPlayer = ({
             <button
               onClick={() => onShuffleToggle && onShuffleToggle()}
               disabled={!canControl}
-              className={`p-2 rounded-lg transition-colors ${globalShuffle ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
+              className={`p-2 rounded-lg transition-colors ${globalShuffle ? "text-[#ef4444] bg-[#ef4444]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
             >
               <Shuffle className="w-5 h-5" />
             </button>
@@ -285,7 +285,7 @@ export const AudioPlayer = ({
             <button
               onClick={handlePlayPause}
               disabled={buffering || !canControl}
-              className="w-14 h-14 rounded-full bg-[#1ed760] flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-14 h-14 rounded-full bg-[#ef4444] flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {buffering ? <div className="w-6 h-6 border-2 border-black/30 border-t-black rounded-full animate-spin" /> : 
                isPlaying ? <Pause className="w-7 h-7" fill="currentColor" /> : <Play className="w-7 h-7 ml-0.5" fill="currentColor" />}
@@ -298,7 +298,7 @@ export const AudioPlayer = ({
             <button
               onClick={() => onRepeatToggle && onRepeatToggle()}
               disabled={!canControl}
-              className={`p-2 rounded-lg transition-colors ${globalRepeat ? "text-[#1ed760] bg-[#1ed760]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
+              className={`p-2 rounded-lg transition-colors ${globalRepeat ? "text-[#ef4444] bg-[#ef4444]/10" : "text-white/60 hover:text-white"} ${!canControl ? 'opacity-30 cursor-not-allowed' : ''}`}
             >
               <Repeat className="w-5 h-5" />
             </button>
@@ -328,7 +328,7 @@ export const AudioPlayer = ({
                   </button>
                   <div onClick={handleVolumeChange} className="flex-1 h-1.5 bg-white/10 rounded-full cursor-pointer group overflow-hidden relative">
                     <div 
-                      className="h-full bg-white/60 group-hover:bg-[#1ed760] transition-all rounded-full" 
+                      className="h-full bg-white/60 group-hover:bg-[#ef4444] transition-all rounded-full" 
                       style={{ width: `${isMuted ? 0 : globalVolume * 100}%` }} 
                     />
                   </div>

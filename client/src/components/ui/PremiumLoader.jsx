@@ -23,13 +23,13 @@ export default function PremiumLoader({ className = "", size = "medium", fullScr
             <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                className={`absolute inset-0 rounded-full border-t-2 border-r-2 border-[#1ed760]`}
+                className={`absolute inset-0 rounded-full border-t-2 border-r-2 border-[#ef4444]`}
             />
             <div className="absolute inset-0 flex items-center justify-center">
                 <motion.div
                     animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.4, 0.2] }}
                     transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                    className={`${currentSize.inner} rounded-full bg-[#1ed760]/20`}
+                    className={`${currentSize.inner} rounded-full bg-[#ef4444]/20`}
                 />
             </div>
         </div>

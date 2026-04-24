@@ -88,7 +88,7 @@ export const SongList = ({
               className={`
                 relative group flex-shrink-0 w-44 snap-start cursor-pointer transition-all
                 bg-white/[0.03] border border-white/5 rounded-2xl p-3 hover:bg-white/[0.06] hover:border-white/10
-                ${isCurrentTrack ? "ring-2 ring-[#1ed760]/30" : ""}
+                ${isCurrentTrack ? "ring-2 ring-[#ef4444]/30" : ""}
               `}
             >
               {/* Card Image Wrapper */}
@@ -112,7 +112,7 @@ export const SongList = ({
                 `}>
                   <button
                     onClick={(e) => handlePlayPause(e, track)}
-                    className="w-12 h-12 bg-[#1ed760] text-black rounded-full flex items-center justify-center shadow-xl transform active:scale-90 transition-transform"
+                    className="w-12 h-12 bg-[#ef4444] text-black rounded-full flex items-center justify-center shadow-xl transform active:scale-90 transition-transform"
                   >
                     {isCurrentTrack && isPlaying ? (
                       <Pause className="w-6 h-6" fill="currentColor" />
@@ -131,7 +131,7 @@ export const SongList = ({
               {/* Track Info */}
               <div className="space-y-1">
                 <h4 className={`text-sm font-bold truncate ${
-                  isCurrentTrack ? "text-[#1ed760]" : "text-white"
+                  isCurrentTrack ? "text-[#ef4444]" : "text-white"
                 }`}>
                   {track.title}
                 </h4>
@@ -142,7 +142,7 @@ export const SongList = ({
 
               {/* Now Playing Glow */}
               {isCurrentTrack && isPlaying && (
-                <div className="absolute -inset-px rounded-2xl border border-[#1ed760] opacity-50 pointer-events-none" />
+                <div className="absolute -inset-px rounded-2xl border border-[#ef4444] opacity-50 pointer-events-none" />
               )}
             </motion.div>
           );
@@ -170,7 +170,7 @@ export const SongList = ({
             className={`
               group flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all
               ${isCurrentTrack 
-                ? "bg-[#1ed760]/10 border border-[#1ed760]/30" 
+                ? "bg-[#ef4444]/10 border border-[#ef4444]/30" 
                 : "bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] hover:border-white/10"
               }
             `}
@@ -179,7 +179,7 @@ export const SongList = ({
             <div className="relative w-10 h-10 shrink-0">
               <span className={`
                 absolute inset-0 flex items-center justify-center text-sm font-medium
-                ${isCurrentTrack ? "text-[#1ed760]" : "text-white/40"}
+                ${isCurrentTrack ? "text-[#ef4444]" : "text-white/40"}
                 group-hover:opacity-0 transition-opacity
               `}>
                 {index + 1}
@@ -190,7 +190,7 @@ export const SongList = ({
                 className={`
                   absolute inset-0 flex items-center justify-center rounded-lg
                   ${isCurrentTrack 
-                    ? "bg-[#1ed760] text-black" 
+                    ? "bg-[#ef4444] text-black" 
                     : "bg-white/10 text-white opacity-0 group-hover:opacity-100"
                   }
                   transition-all
@@ -221,14 +221,14 @@ export const SongList = ({
 
             <div className="flex-1 min-w-0">
               <h4 className={`text-sm font-medium truncate ${
-                isCurrentTrack ? "text-[#1ed760]" : "text-white"
+                isCurrentTrack ? "text-[#ef4444]" : "text-white"
               }`}>
                 {track.title}
               </h4>
               <p className="text-xs text-white/50 truncate">
                 {track.artist}
                 {track.genre && (
-                  <span className="ml-2 text-white/30">• {track.genre}</span>
+                  <span className="ml-2 text-white/30">â€¢ {track.genre}</span>
                 )}
               </p>
             </div>
@@ -242,9 +242,9 @@ export const SongList = ({
 
             {isCurrentTrack && isPlaying && (
               <div className="flex items-end gap-0.5 h-4 shrink-0">
-                <motion.div animate={{ height: [4, 12, 4] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-[#1ed760] rounded-full" />
-                <motion.div animate={{ height: [4, 16, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.1 }} className="w-1 bg-[#1ed760] rounded-full" />
-                <motion.div animate={{ height: [4, 10, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.2 }} className="w-1 bg-[#1ed760] rounded-full" />
+                <motion.div animate={{ height: [4, 12, 4] }} transition={{ repeat: Infinity, duration: 0.5 }} className="w-1 bg-[#ef4444] rounded-full" />
+                <motion.div animate={{ height: [4, 16, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.1 }} className="w-1 bg-[#ef4444] rounded-full" />
+                <motion.div animate={{ height: [4, 10, 4] }} transition={{ repeat: Infinity, duration: 0.5, delay: 0.2 }} className="w-1 bg-[#ef4444] rounded-full" />
               </div>
             )}
           </motion.div>

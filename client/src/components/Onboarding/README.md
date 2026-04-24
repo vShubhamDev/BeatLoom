@@ -103,7 +103,7 @@ const [runTutorial, setRunTutorial] = useState(false);
 
 ## Color Theme Used
 
-- Primary Green: `#1ed760` / `#1DB954`
+- Primary Green: `#ef4444` / `#1DB954`
 - Background: `#121212` / `#1e1e1e`
 - Text: `#ffffff` / `#b3b3b3`
 - Border: `white/10` (10% white opacity)
