@@ -12,7 +12,7 @@ BeatLoom is a real-time collaborative music listening platform that allows users
 ### Landing Page
 ![Landing Page](./screenshots/landing.png)
 
-### Dashboard / Home
+### Dashboard 
 ![Dashboard](./screenshots/dashboard.png)
 
 ### Login
