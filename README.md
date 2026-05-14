@@ -61,7 +61,7 @@ BeatLoom is a real-time collaborative music listening platform that allows users
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/BeatLoom.git
+   git clone https://github.com/smverse/BeatLoom.git
    cd BeatLoom/beatloom
    ```
 
